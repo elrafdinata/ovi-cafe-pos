@@ -236,7 +236,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-04 (S1, S2 selesai; S3 file dibuat — menunggu Owner mengekstrak dan membuka halaman login)
+**Terakhir diperbarui:** 2026-12-04 (S1–S3 selesai; S4 file dibuat — menunggu Owner membangun APK)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio: sedang dipasang/menunggu konfirmasi Owner.
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -248,8 +248,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [~] S0 Siapkan laptop (alat sudah ada; Android Studio dan USB debugging HP: Owner bilang sudah)
 - [x] S1 Proyek Laravel + database + Livewire + Git
 - [x] S2 Migration dan seeder dummy (migrate:fresh --seed dijalankan Owner)
-- [~] S3 Login, role/permission, layout mobile-first (file dalam `S3_files.zip`; tinggal diekstrak dan dilihat Owner)
-- [ ] S4 **APK cangkang (Capacitor) terpasang di HP** ← target malam ini
+- [x] S3 Login, role/permission, layout mobile-first (Owner sudah dipandu login)
+- [~] S4 **APK cangkang (Capacitor) terpasang di HP** ← target malam ini (file `capacitor.config.json` + `capacitor-www/index.html` dalam `S4_files.zip`; Owner tinggal mengisi IP dan build di Android Studio)
 - [ ] S5 Kategori dan produk (varian, modifier)
 - [ ] S6 Kasir (POS) + nomor pesanan + pembayaran
 - [ ] S7 Daftar pesanan + status + pembatalan + struk/KOT + dialog cetak
@@ -266,7 +266,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Database MVP + data dummy terisi (S2).
 
 ### Sedang dikerjakan
-- S3: login, middleware hak akses, layout mobile-first, dashboard, halaman sementara.
+- S4: Capacitor Android. `capacitor.config.json` (appId com.ovicafe.pos, webDir `capacitor-www`, `server.url` = `http://IP-LAPTOP:8000`, cleartext true). Placeholder IP `GANTI_IP_LAPTOP` harus diganti Owner. Jika IP laptop berubah: ubah `server.url`, jalankan `npx cap sync android`, build ulang.
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -281,6 +281,9 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `app/Http/Middleware/EnsurePermission.php` (pakai: `EnsurePermission::class . ':pos.use'`), `EnsureOwner.php` — dipanggil dengan nama kelas, tanpa edit `bootstrap/app.php`
 - `resources/views/layouts/app.blade.php` (header cokelat, nama toko dari settings, navigasi bawah sesuai permission, Tailwind via CDN, `@livewireStyles/@livewireScripts`)
 - `resources/views/auth/login.blade.php`, `dashboard.blade.php`, `placeholder.blade.php`
+
+### File dibuat/diubah (S4)
+- `capacitor.config.json`, `capacitor-www/index.html` (halaman cadangan jika server tidak terjangkau), folder `android/` (dibuat `npx cap add android`), `package.json` (tambah paket @capacitor/*)
 
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
@@ -308,7 +311,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika Owner berhasil login di S3:** tandai S3 `[x]`, lanjut **S4 (APK)**: pasang Capacitor di folder proyek (`npm install @capacitor/core @capacitor/cli @capacitor/android`), buat `capacitor.config.ts` (appId `com.ovicafe.pos`, appName `OVI CAFE POS`, `webDir: 'public'`, `server.url = http://IP-LAPTOP:8000`, `cleartext: true`), `npx cap add android`, `npx cap open android`, Build APK, pasang di HP. Perlu: IP laptop (`ipconfig`), firewall Windows mengizinkan port 8000, HP dan laptop satu Wi-Fi, Android Studio sudah selesai terpasang. **Jika error:** perbaiki file S3 sesuai pesan error.
+**Jika APK terpasang dan halaman login tampil di HP:** tandai S4 `[x]`, lanjut **S5**: ganti route placeholder `products` (dan `categories`) di `routes/web.php` dengan route asli; buat `app/Livewire/Products/ProductManager.php` + view (daftar produk, cari, tambah/ubah/nonaktifkan, pilih kategori, harga, upload gambar ke `storage/app/public/products`, kelola varian, pilih grup modifier), halaman kategori, dan `php artisan storage:link`. Permission `products.view` (lihat) dan `products.manage` (ubah). **Jika APK gagal:** cek IP di `capacitor.config.json`, server `php artisan serve --host=0.0.0.0 --port=8000` menyala, firewall port 8000, HP satu Wi-Fi.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**

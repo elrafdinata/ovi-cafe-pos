@@ -1,0 +1,12 @@
+{
+    "appId": "com.ovicafe.pos",
+    "appName": "OVI CAFE POS",
+    "webDir": "capacitor-www",
+    "server": {
+        "url": "http://192.168.56.1:8000",
+        "cleartext": true
+    },
+    "android": {
+        "allowMixedContent": true
+    }
+}

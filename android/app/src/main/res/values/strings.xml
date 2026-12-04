@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">OVI CAFE POS</string>
+    <string name="title_activity_main">OVI CAFE POS</string>
+    <string name="package_name">com.ovicafe.pos</string>
+    <string name="custom_url_scheme">com.ovicafe.pos</string>
+</resources>
