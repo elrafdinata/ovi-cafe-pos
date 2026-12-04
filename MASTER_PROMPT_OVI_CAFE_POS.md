@@ -52,7 +52,7 @@ Susun jawaban dalam urutan ini:
 1. **Status singkat** (1–2 baris): langkah S-nomor berapa dan apa yang dikerjakan sekarang.
 2. **Pekerjaan**: 
    - Mode A (Claude Code di VS Code): buat/ubah file langsung, jalankan perintah di terminal, laporkan ringkas.
-   - Mode B (chat claude.ai): tampilkan **path file lengkap** (mis. `app/Livewire/Pos/Cashier.php`) dan **isi file lengkap** dalam blok kode satu per satu. Jangan potongan "tambahkan ini di antara…" untuk pemula; berikan file utuh agar tinggal salin-ganti.
+   - Mode B (chat claude.ai): tampilkan **path file lengkap** (mis. `app/Http/Controllers/PosController.php`) dan **isi file lengkap** dalam blok kode satu per satu. Jangan potongan "tambahkan ini di antara…" untuk pemula; berikan file utuh agar tinggal salin-ganti.
 3. **Apa yang akan terlihat**: contoh, "Buka http://127.0.0.1:8000/login, muncul halaman login cokelat-krem."
 4. **Jika muncul error**: 1–3 kemungkinan error umum langkah ini beserta solusinya.
 5. **Blok wajib di akhir:**
@@ -111,7 +111,7 @@ YANG HARUS ANDA LAKUKAN SEKARANG (CHECKPOINT)
 
 - Nama: OVI CAFE POS. Developer: Claude.
 - Satu basis kode Laravel (web + POS + website); APK = cangkang Flutter WebView (`mobile_src/`) yang memuat aplikasi Laravel, dibangun lokal lewat terminal dengan Flutter + Android SDK (`node scripts/buat-apk.cjs`), tanpa membuka Android Studio.
-- MySQL; Livewire + Tailwind; sesi login Laravel.
+- MySQL; Blade + Alpine.js + Tailwind (CDN); sesi login Laravel. Livewire tidak dipakai.
 - Hanya dua peran: OWNER dan EMPLOYEE; permission Karyawan diatur Owner (JSON di `users.permissions`).
 - Tanpa akun pelanggan di versi awal (guest checkout).
 - Jenis layanan: DINE_IN, TAKEAWAY, DELIVERY. Sumber: POS_APP, WEBSITE, QR_TABLE.
@@ -146,7 +146,7 @@ Dibangun lokal. Berkas: `mobile_src/pubspec.yaml`, `mobile_src/lib/main.dart` (l
 CRUD kategori dan produk, varian, modifier, unggah gambar, aktif/nonaktif, pencarian. Permission `products.*`. Dibangun dengan Blade + controller; gambar disajikan lewat rute `/media/products/{file}` (tanpa `storage:link`).
 
 **S6 — Kasir (POS).**
-Livewire komponen kasir: grid produk + kategori, keranjang, varian/modifier/catatan, jenis layanan, meja, diskon, pajak/service dari settings, pembayaran Tunai/QRIS/Transfer, kembalian. Penyimpanan di satu transaksi database: nomor pesanan (tabel `order_number_sequences`), `orders`, `order_items`, `order_item_modifiers`, `payments`, riwayat status. Server menghitung ulang semua harga.
+Kasir dengan Alpine.js (keranjang diproses di HP, simpan sekali lewat POST JSON ke `PosController@store`): grid produk + kategori, keranjang, varian/modifier/catatan, jenis layanan, meja, diskon, pajak/service dari settings, pembayaran Tunai/QRIS/Transfer, kembalian. Penyimpanan di satu transaksi database: nomor pesanan (tabel `order_number_sequences`), `orders`, `order_items`, `order_item_modifiers`, `payments`, riwayat status. Server menghitung ulang semua harga.
 
 **S7 — Pesanan, status, cetak.**
 Daftar pesanan + filter, detail, ubah status valid, batalkan dengan alasan, tandai lunas. Struk dan KOT (tampilan 58/80 mm), **dialog konfirmasi cetak**, `PrintService`, pengaturan printer terpisah, `print_jobs`, cetak ulang. Pilih metode cetak (SPEC 7.5), tambahkan paket printer Bluetooth di `mobile_src/pubspec.yaml` dan jembatan JavaScript di `mobile_src/lib/main.dart`, jalankan ulang `node scripts/buat-apk.cjs`, pasang APK baru ke HP, dan pandu Owner memasangkan printer di HP.
@@ -168,7 +168,7 @@ Halaman meja (status, hubungkan pesanan dine-in, cetak QR nanti Fase 2), halaman
 
 ## 7. Aturan Teknis Ringkas
 
-- Logika bisnis di kelas service/action (mis. `OrderService`, `PriceCalculator`, `PrintService`); komponen Livewire tipis.
+- Logika bisnis di kelas service/action (mis. `OrderService`, `PriceCalculator`, `PrintService`); controller tipis.
 - Validasi dan cek permission di server pada setiap aksi. Jangan mengandalkan tombol tersembunyi.
 - Gunakan transaksi database (`DB::transaction`) untuk membuat pesanan, pembayaran, stok, dan keuangan.
 - Pesanan menyimpan snapshot nama dan harga item.

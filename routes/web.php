@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ModifierController;
+use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePermission;
@@ -38,6 +39,12 @@ Route::middleware('auth')->prefix('app')->group(function () {
         ]);
     })->middleware(EnsurePermission::class . ':dashboard.view')->name('dashboard');
 
+    // ----- Kasir (POS) -----
+    Route::middleware(EnsurePermission::class . ':pos.use')->group(function () {
+        Route::get('/pos', [PosController::class, 'index'])->name('pos');
+        Route::post('/pos/orders', [PosController::class, 'store'])->name('pos.orders.store');
+    });
+
     // ----- Produk, kategori, topping: LIHAT -----
     Route::middleware(EnsurePermission::class . ':products.view')->group(function () {
         Route::get('/products', [ProductController::class, 'index'])->name('products');
@@ -66,7 +73,6 @@ Route::middleware('auth')->prefix('app')->group(function () {
 
     // Halaman sementara — akan diganti halaman asli di langkah berikutnya
     $pages = [
-        ['pos',      'Kasir',      'S6', 'pos.use'],
         ['orders',   'Pesanan',    'S7', 'orders.view'],
         ['tables',   'Meja',       'S8', 'tables.view'],
         ['reports',  'Laporan',    'S8', 'reports.sales.view'],

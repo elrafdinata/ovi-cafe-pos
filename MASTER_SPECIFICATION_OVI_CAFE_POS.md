@@ -54,7 +54,7 @@ Prinsip:
 | Komponen | Pilihan |
 |---|---|
 | Backend + web | Laravel (versi stabil terbaru yang kompatibel dengan PHP di laptop) |
-| Tampilan interaktif | Livewire + Tailwind CSS (via Vite) |
+| Tampilan interaktif | Blade + Alpine.js (CDN) + Tailwind CSS (CDN). Livewire terpasang tetapi TIDAK dipakai |
 | Database | MySQL (lokal lewat Laragon) |
 | Login | Sesi bawaan Laravel (tanpa Sanctum di MVP) |
 | APK | Flutter (cangkang WebView, kode di `mobile_src/`) yang memuat URL aplikasi Laravel; alamat server diisi di HP |
@@ -81,7 +81,7 @@ Hanya dua peran: **OWNER** dan **EMPLOYEE (Karyawan/Kasir)**. Jangan menambah pe
 - Owner: akses penuh.
 - Karyawan: akses sesuai daftar permission yang diatur Owner. Permission disimpan di kolom JSON `users.permissions`.
 
-Daftar permission: `dashboard.view`, `pos.use`, `orders.view`, `orders.manage`, `tables.view`, `tables.manage`, `products.view`, `products.manage`, `inventory.view`, `inventory.manage`, `purchases.view`, `purchases.manage`, `reports.sales.view`, `cash_shift.open`, `cash_shift.close`, `printing.manage`.
+Daftar permission: `dashboard.view`, `pos.use`, `pos.discount` (memberi diskon di kasir), `orders.view`, `orders.manage`, `tables.view`, `tables.manage`, `products.view`, `products.manage`, `inventory.view`, `inventory.manage`, `purchases.view`, `purchases.manage`, `reports.sales.view`, `cash_shift.open`, `cash_shift.close`, `printing.manage`.
 
 Owner-only: laporan laba/rugi, keuangan, kelola karyawan dan permission, pengaturan sistem, backup, audit log.
 
@@ -241,7 +241,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-04 (S4 selesai: APK terpasang di HP; S5 file dibuat — menunggu Owner mengekstrak dan mencoba halaman Produk)
+**Terakhir diperbarui:** 2026-12-04 (S5 selesai; S6 file dibuat — menunggu Owner mengekstrak dan mencoba Kasir)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal (sudah pernah dipakai Owner untuk proyek Karaksa Waste). Terverifikasi `flutter doctor -v`: Flutter 3.50.1 (Dart 3.14.0) di `C:\src\flutter`, Android SDK 36.1.0 di `C:\Users\Pongo\AppData\Local\Android\sdk`, JDK Temurin 17.0.18, semua lisensi Android diterima. Visual Studio tidak terpasang (tidak diperlukan).
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -255,8 +255,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [x] S2 Migration dan seeder dummy (migrate:fresh --seed dijalankan Owner)
 - [x] S3 Login, role/permission, layout mobile-first (Owner sudah dipandu login)
 - [x] S4 APK cangkang Flutter WebView terpasang di HP (build release 46 MB sukses; dipasang ke perangkat 2311DRK48G)
-- [~] S5 Kategori dan produk (varian, modifier) (file dalam `S5_files.zip`; tinggal diekstrak dan dicoba Owner)
-- [ ] S6 Kasir (POS) + nomor pesanan + pembayaran
+- [x] S5 Kategori dan produk (varian, modifier) (Owner sudah dipandu mencoba)
+- [~] S6 Kasir (POS) + nomor pesanan + pembayaran (file dalam `S6_files.zip`; tinggal diekstrak dan dicoba Owner)
 - [ ] S7 Daftar pesanan + status + pembatalan + struk/KOT + dialog cetak
 - [ ] S8 Meja, pengaturan toko, dashboard/laporan sederhana, kelola karyawan
 - [ ] S9 Website pelanggan + QR meja
@@ -270,10 +270,11 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Proyek Laravel dasar berjalan di `http://127.0.0.1:8000`.
 - Database MVP + data dummy terisi (S2).
 - Login + hak akses + layout (S3).
+- Kategori, produk, varian, topping, gambar (S5).
 - APK Flutter WebView terpasang di HP. Alamat server di HP: `http://10.95.193.218:8000` (IP `192.168.56.1` = adaptor VirtualBox, JANGAN dipakai; jika Wi-Fi/IP berubah, ubah lewat tombol "Ubah alamat server" di aplikasi).
 
 ### Sedang dikerjakan
-- S5: CRUD kategori, produk (varian, topping/modifier, gambar), grup topping — Blade + controller (bukan Livewire).
+- S6: Kasir POS (keranjang Alpine.js di HP + simpan lewat POST JSON), `OrderService`, `PriceCalculator`, nomor pesanan harian.
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -300,6 +301,15 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `resources/views/products/index.blade.php`, `products/form.blade.php`, `categories/index.blade.php`, `modifiers/index.blade.php`
 - `resources/views/layouts/app.blade.php` (diganti: pesan sukses/error/validasi + menu aktif juga untuk sub-halaman)
 
+### File dibuat/diubah (S6)
+- `routes/web.php` (diganti: `GET /app/pos` nama `pos`, `POST /app/pos/orders` nama `pos.orders.store`; placeholder `pos` dihapus)
+- `app/Http/Controllers/PosController.php` (index menyiapkan data produk/meja/pengaturan; store memvalidasi lalu memanggil OrderService)
+- `app/Services/OrderService.php` (`createFromPos`: hitung ulang harga di server, validasi varian/topping, diskon butuh `pos.discount`, nomor pesanan terkunci `lockForUpdate`, simpan orders/order_items/order_item_modifiers/order_status_histories/payments, meja jadi OCCUPIED)
+- `app/Services/PriceCalculator.php` (rumus total), `app/Exceptions/OrderException.php`
+- `app/Support/Msg.php` (diganti: tambah pesan `in`, `min.array`, `max.array`)
+- `resources/views/pos/index.blade.php` (kasir Alpine.js: kategori, cari, jendela varian/topping, keranjang, jenis layanan, meja, diskon, bayar Tunai/QRIS/Transfer atau simpan dulu bayar nanti)
+- `resources/views/layouts/app.blade.php` (diganti: meta csrf-token, Alpine.js CDN, `x-cloak`; `@livewireStyles/@livewireScripts` dihapus)
+
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
 - Akun awal (WAJIB diganti nanti): `owner@ovicafe.local` / `Owner123!` (OWNER); `kasir@ovicafe.local` / `Kasir123!` (EMPLOYEE).
@@ -324,6 +334,9 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Nomor pesanan: tabel `order_number_sequences` (per tanggal), dibuat server di dalam transaksi pada S6.
 - 2026-12-04: Owner meminta Flutter + tanpa Android Studio. Keputusan akhir: cangkang Flutter WebView dibangun LOKAL via terminal memakai Flutter + Android SDK yang sudah ada (lihat Bagian 0 dan 10); GitHub Actions hanya cadangan. Aplikasi POS tetap Laravel (bukan Flutter native).
 - S5: gambar produk disimpan di `storage/app/public/products` dan disajikan lewat rute `/media/products/{file}` (tanpa `storage:link`, karena symlink sering gagal di Windows). Halaman produk memakai Blade + controller; Livewire baru dipakai di POS (S6). Varian dan modifier dihapus-buat ulang saat produk disimpan (aman: pesanan menyimpan snapshot nama/harga). Modifier diisi per baris `Nama | harga`.
+- S6 rumus total: dasar = subtotal − diskon; service = dasar × service%; pajak = (dasar + service) × pajak%; total = dasar + service + pajak (semua dibulatkan ke Rupiah). Diskon hanya untuk Owner atau Karyawan dengan permission `pos.discount`.
+- S6 pesanan kasir langsung `CONFIRMED`; "Simpan dulu, bayar nanti" → `payment_status` UNPAID (ditandai lunas di S7). Dine-in dengan meja → meja `OCCUPIED` (dibebaskan di S7 saat pesanan selesai/dibatalkan). Pelanggan boleh tanpa meja.
+- S6: UI interaktif memakai Alpine.js via CDN (bukan Livewire) agar cepat dan tidak bergantung versi Livewire.
 - Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
 - Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
@@ -334,7 +347,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika Owner melaporkan halaman Produk/Kategori/Topping berfungsi:** tandai S5 `[x]`, lanjut **S6 (Kasir/POS)**: komponen Livewire `App\Livewire\Pos\Cashier` (disematkan di view Blade biasa `resources/views/pos/index.blade.php` dengan `<livewire:pos.cashier />`, hindari full-page component agar aman lintas versi Livewire 3/4); layanan `App\Services\PriceCalculator` dan `App\Services\OrderService` (hitung ulang harga di server, nomor pesanan `OVI-YYMMDD-0001` dari tabel `order_number_sequences` di dalam `DB::transaction`, simpan `orders`, `order_items`, `order_item_modifiers`, `payments`, `order_status_histories`); ganti placeholder route `pos` dengan halaman asli (permission `pos.use`). **Jika ada error di S5:** perbaiki file S5 sesuai pesan error.
+**Jika Owner melaporkan Kasir berfungsi (buat pesanan Tunai dan "bayar nanti", nomor pesanan muncul):** tandai S6 `[x]`, lanjut **S7**: ganti placeholder route `orders` dengan halaman asli — `OrderController` (daftar + filter status/tanggal, detail pesanan, ubah status valid `CONFIRMED→PREPARING→READY→COMPLETED`, batalkan dengan alasan + bebaskan meja, tandai lunas untuk pesanan UNPAID dengan input metode/uang diterima), tulis `order_status_histories`; lalu struk dan KOT (tampilan 58/80 mm dari `settings.paper_width`), dialog "Cetak: Struk / KOT / Keduanya / Batal", `PrintService`, tabel `print_jobs`, tombol cetak di dialog sukses kasir (`resources/views/pos/index.blade.php`) dan di detail pesanan. Metode cetak Bluetooth ke printer fisik dipilih di akhir S7 (lihat Bagian 7.5); sebelum itu minta Owner info merek/model printer. **Jika ada error di S6:** perbaiki file S6 sesuai pesan error.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**
