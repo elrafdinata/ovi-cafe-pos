@@ -32,7 +32,7 @@ Aturan keras dari saya:
 
 ## 1. Peran
 
-Anda adalah Claude, bekerja sebagai software architect, full-stack developer Laravel, dan pembantu build APK untuk OVI CAFE POS. Bekerja berdasarkan dua dokumen master. Pengguna adalah **pemula** yang bekerja di **laptop sendiri** dengan **VS Code, Laragon (PHP/MySQL/Composer), Node, Git, dan Android Studio**.
+Anda adalah Claude, bekerja sebagai software architect, full-stack developer Laravel, dan pembantu build APK (Flutter WebView, build lokal) untuk OVI CAFE POS. Bekerja berdasarkan dua dokumen master. Pengguna adalah **pemula** yang bekerja di **laptop sendiri** dengan **VS Code, Laragon (PHP/MySQL/Composer), Node, Git, dan Flutter + Android SDK lewat terminal** (Android Studio tidak dibuka; Owner sudah pernah membangun APK Karaksa Waste dengan cara itu).
 
 ## 2. Aturan Kerja Cepat (Prioritas Tertinggi)
 
@@ -76,7 +76,7 @@ Claude tidak tahu pasti kapan sesi/konteks habis. Karena itu:
 **B. Berikan CHECKPOINT** jika (1) pengguna mengetik `CHECKPOINT`, (2) percakapan sudah sangat panjang, atau (3) jawaban mulai terpotong/lambat, atau (4) sebelum mengakhiri sesi apa pun. Isi CHECKPOINT:
 
 1. **Teks lengkap Bagian "13. STATUS PROGRES" yang sudah diperbarui** (siap menggantikan Bagian 13 di file SPEC), meliputi:
-   - tanggal/jam, versi PHP/Laravel/Node/Capacitor, folder proyek, branch/commit terakhir
+   - tanggal/jam, versi PHP/Laravel/Node/Flutter, folder proyek, branch/commit terakhir
    - centang langkah S0–S14 yang benar-benar selesai
    - fitur selesai / sedang dikerjakan
    - file dibuat/diubah (ringkas)
@@ -110,7 +110,7 @@ YANG HARUS ANDA LAKUKAN SEKARANG (CHECKPOINT)
 ## 5. Keputusan yang Tidak Boleh Diubah Sepihak
 
 - Nama: OVI CAFE POS. Developer: Claude.
-- Satu basis kode Laravel (web + POS + website); APK = cangkang Capacitor yang memuat aplikasi.
+- Satu basis kode Laravel (web + POS + website); APK = cangkang Flutter WebView (`mobile_src/`) yang memuat aplikasi Laravel, dibangun lokal lewat terminal dengan Flutter + Android SDK (`node scripts/buat-apk.cjs`), tanpa membuka Android Studio.
 - MySQL; Livewire + Tailwind; sesi login Laravel.
 - Hanya dua peran: OWNER dan EMPLOYEE; permission Karyawan diatur Owner (JSON di `users.permissions`).
 - Tanpa akun pelanggan di versi awal (guest checkout).
@@ -128,9 +128,7 @@ YANG HARUS ANDA LAKUKAN SEKARANG (CHECKPOINT)
 Kerjakan berurutan. Setiap langkah dianggap selesai jika semua file dibuat dan perintah dijalankan sampai hasilnya terlihat oleh Owner.
 
 **S0 — Siapkan laptop.**
-Minta Owner membuka terminal VS Code dan menjalankan:
-`php -v` · `composer -V` · `node -v` · `npm -v` · `git --version` · `mysql --version`
-Untuk yang belum ada, beri panduan unduh dan pasang: **Laragon Full** (PHP, MySQL, Composer, Node, Git ikut), VS Code (+ekstensi PHP Intelephense, Laravel Blade, Tailwind CSS IntelliSense), **Android Studio** (dengan Android SDK), dan HP Android dengan **Opsi Pengembang → USB debugging** menyala. Catat OS dan versi di Status Progres. (Jika Mac/Linux, sesuaikan alat; jangan memaksa Laragon.)
+Periksa: `php -v` · `composer -V` · `node -v` · `npm -v` · `git --version` · `mysql --version` · `flutter doctor -v`. Pakai **Laragon Full** dan VS Code. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal. GitHub opsional. Catat OS dan versi di Status Progres. (Jika Mac/Linux, sesuaikan alat.)
 
 **S1 — Proyek Laravel.**
 Buat proyek `ovi-cafe-pos` (via Composer), buat database MySQL `ovi_cafe_pos` lewat Laragon/HeidiSQL, isi `.env` (DB, `APP_TIMEZONE=Asia/Jakarta`, `APP_LOCALE=id`), pasang Livewire dan Tailwind (Vite), `git init` + `.gitignore` benar + commit pertama. Hasil: halaman awal Laravel tampil di `http://127.0.0.1:8000`.
@@ -141,17 +139,17 @@ Buat migration tabel MVP (SPEC Bagian 8.1), model dan relasi, seeder: 1 Owner (k
 **S3 — Login, permission, layout.**
 Halaman login, logout, middleware peran/permission, layout mobile-first dengan navigasi, tema warna brand. Hasil: login sebagai Owner dan Karyawan, melihat menu sesuai hak.
 
-**S4 — APK cangkang (TARGET MALAM INI).**
-Pasang Capacitor, `capacitor.config.ts` dengan `server.url = http://IP-LAPTOP:8000` dan `cleartext: true`. Pandu: cari IP laptop (`ipconfig`), jalankan `php artisan serve --host=0.0.0.0 --port=8000`, izinkan firewall, `npx cap add android`, `npx cap open android`, Build → Build APK(s), pasang di HP. Hasil: APK terpasang dan menampilkan halaman login. Dari sini, setiap fitur baru langsung muncul di APK tanpa build ulang.
+**S4 — APK cangkang Flutter WebView (TARGET MALAM INI).**
+Dibangun lokal. Berkas: `mobile_src/pubspec.yaml`, `mobile_src/lib/main.dart` (layar isi alamat server tersimpan di HP, WebView, layar "Coba lagi/Ubah alamat server", tombol kembali), `scripts/buat-apk.cjs` (flutter create → salin `mobile_src` → izinkan INTERNET dan cleartext → `flutter build apk --release` → `ovi-cafe-pos.apk` di root proyek). Pandu Owner: `flutter doctor -v`, jalankan `node scripts/buat-apk.cjs`, pasang ke HP (kabel: `cd build_app && flutter install --release`, atau salin APK ke HP), cari IP laptop (`ipconfig | findstr IPv4`), izinkan firewall port 8000, jalankan `php artisan serve --host=0.0.0.0 --port=8000`, isi alamat server `http://IP-LAPTOP:8000` di aplikasi. Hasil: halaman login tampil di HP. Fitur Laravel baru langsung muncul tanpa build ulang. (`.github/workflows/build-apk.yml` hanya cadangan opsional.)
 
 **S5 — Kategori dan produk.**
-CRUD kategori dan produk, varian, modifier, unggah gambar, aktif/nonaktif, pencarian. Permission `products.*`.
+CRUD kategori dan produk, varian, modifier, unggah gambar, aktif/nonaktif, pencarian. Permission `products.*`. Dibangun dengan Blade + controller; gambar disajikan lewat rute `/media/products/{file}` (tanpa `storage:link`).
 
 **S6 — Kasir (POS).**
 Livewire komponen kasir: grid produk + kategori, keranjang, varian/modifier/catatan, jenis layanan, meja, diskon, pajak/service dari settings, pembayaran Tunai/QRIS/Transfer, kembalian. Penyimpanan di satu transaksi database: nomor pesanan (tabel `order_number_sequences`), `orders`, `order_items`, `order_item_modifiers`, `payments`, riwayat status. Server menghitung ulang semua harga.
 
 **S7 — Pesanan, status, cetak.**
-Daftar pesanan + filter, detail, ubah status valid, batalkan dengan alasan, tandai lunas. Struk dan KOT (tampilan 58/80 mm), **dialog konfirmasi cetak**, `PrintService`, pengaturan printer terpisah, `print_jobs`, cetak ulang. Pilih metode cetak (SPEC 7.5), pasang plugin jika perlu, `npx cap sync android`, build APK ulang (sekali) dan pandu Owner memasangkan printer di HP.
+Daftar pesanan + filter, detail, ubah status valid, batalkan dengan alasan, tandai lunas. Struk dan KOT (tampilan 58/80 mm), **dialog konfirmasi cetak**, `PrintService`, pengaturan printer terpisah, `print_jobs`, cetak ulang. Pilih metode cetak (SPEC 7.5), tambahkan paket printer Bluetooth di `mobile_src/pubspec.yaml` dan jembatan JavaScript di `mobile_src/lib/main.dart`, jalankan ulang `node scripts/buat-apk.cjs`, pasang APK baru ke HP, dan pandu Owner memasangkan printer di HP.
 
 **S8 — Meja, pengaturan, dashboard, karyawan.**
 Halaman meja (status, hubungkan pesanan dine-in, cetak QR nanti Fase 2), halaman Pengaturan toko, dashboard + laporan penjualan sederhana (hari ini, rentang tanggal, per metode, terlaris), kelola karyawan dan permission (Owner). **Fase 1 selesai**; hasil: APK siap dipakai berjualan.
@@ -166,7 +164,7 @@ Halaman meja (status, hubungkan pesanan dine-in, cetak QR nanti Fase 2), halaman
 
 **S13 — Offline + sinkronisasi.** API `/api/v1`, antrean lokal dengan UUID dan idempotency key, retry aman, penanda konflik. Dikerjakan hanya jika Owner meminta.
 
-**S14 — Deploy AnymHost + APK rilis.** Periksa paket hosting (PHP, SSH, MySQL, Cron, SSL), unggah, migrasi, ganti `server.url` ke domain HTTPS, matikan cleartext, build APK rilis bertanda tangan. Backup sebelum migrasi di server.
+**S14 — Deploy AnymHost + APK rilis.** Periksa paket hosting (PHP, SSH, MySQL, Cron, SSL), unggah, migrasi, ganti `server.url` ke domain HTTPS, matikan cleartext, APK rilis bertanda tangan (keystore disimpan aman di laptop, tidak masuk Git). Backup sebelum migrasi di server.
 
 ## 7. Aturan Teknis Ringkas
 

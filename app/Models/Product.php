@@ -27,4 +27,12 @@ class Product extends Model
     {
         return $this->belongsToMany(ModifierGroup::class, 'product_modifier_groups');
     }
+
+    /** Alamat gambar (lewat rute /media/products/...), atau null jika belum ada. */
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image_path
+            ? route('media.product', basename($this->image_path))
+            : null;
+    }
 }

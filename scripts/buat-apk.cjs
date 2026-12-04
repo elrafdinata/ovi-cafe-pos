@@ -1,0 +1,87 @@
+// Membuat APK OVI CAFE POS secara lokal (Flutter + Android SDK, tanpa membuka Android Studio).
+// Jalankan dari folder proyek:  node scripts/buat-apk.cjs
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..');
+const app = path.join(root, 'build_app');
+
+function run(cmd, cwd) {
+  console.log('\n> ' + cmd);
+  execSync(cmd, { cwd: cwd || root, stdio: 'inherit' });
+}
+
+try {
+  // 1. Buat proyek Flutter sementara (hanya sekali)
+  if (!fs.existsSync(app)) {
+    run('flutter create --org com.ovicafe --project-name ovi_cafe_pos --platforms=android build_app');
+  }
+
+  // 2. Salin kode OVI dari mobile_src
+  fs.copyFileSync(path.join(root, 'mobile_src', 'pubspec.yaml'), path.join(app, 'pubspec.yaml'));
+  fs.rmSync(path.join(app, 'lib'), { recursive: true, force: true });
+  fs.rmSync(path.join(app, 'test'), { recursive: true, force: true });
+  fs.cpSync(path.join(root, 'mobile_src', 'lib'), path.join(app, 'lib'), { recursive: true });
+
+  // 3. Izinkan internet + http lokal, dan beri nama aplikasi
+  const manifest = path.join(app, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
+  let x = fs.readFileSync(manifest, 'utf8');
+  if (!x.includes('usesCleartextTraffic')) {
+    x = x.replace(
+      '<application',
+      '<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:usesCleartextTraffic="true"'
+    );
+  }
+  x = x.replace(/android:label="[^"]*"/, 'android:label="OVI CAFE POS"');
+  fs.writeFileSync(manifest, x);
+
+  // 4. Matikan "lint vital" (pemeriksa Android yang crash di JDK 17; tidak perlu untuk membuat APK)
+  const MARK = '// ovi-disable-lint-vital';
+  const gKts = path.join(app, 'android', 'build.gradle.kts');
+  const gGroovy = path.join(app, 'android', 'build.gradle');
+  if (fs.existsSync(gKts)) {
+    let g = fs.readFileSync(gKts, 'utf8');
+    if (!g.includes(MARK)) {
+      g += `\n${MARK}\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) {\n            enabled = false\n        }\n    }\n}\n`;
+      fs.writeFileSync(gKts, g);
+    }
+  } else if (fs.existsSync(gGroovy)) {
+    let g = fs.readFileSync(gGroovy, 'utf8');
+    if (!g.includes(MARK)) {
+      g += `\n${MARK}\nsubprojects {\n    tasks.configureEach { t ->\n        if (t.name.startsWith('lintVital')) { t.enabled = false }\n    }\n}\n`;
+      fs.writeFileSync(gGroovy, g);
+    }
+  }
+
+  // 5. Jaga agar folder build dan APK tidak masuk Git
+  const gi = path.join(root, '.gitignore');
+  let gg = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
+  for (const line of ['/build_app', '/ovi-cafe-pos.apk']) {
+    if (!gg.split(/\r?\n/).includes(line)) gg += (gg.endsWith('\n') || gg === '' ? '' : '\n') + line + '\n';
+  }
+  fs.writeFileSync(gi, gg);
+
+  // 6. Build (release dulu; jika gagal otomatis coba debug)
+  run('flutter pub get', app);
+  const outDir = path.join(app, 'build', 'app', 'outputs', 'flutter-apk');
+  let apk;
+  try {
+    run('flutter build apk --release', app);
+    apk = path.join(outDir, 'app-release.apk');
+  } catch (e) {
+    console.log('\n*** Build release gagal. Mencoba build debug (tetap bisa dipakai) ***');
+    run('flutter build apk --debug', app);
+    apk = path.join(outDir, 'app-debug.apk');
+  }
+
+  const dest = path.join(root, 'ovi-cafe-pos.apk');
+  fs.copyFileSync(apk, dest);
+  console.log('\n=====================================================');
+  console.log(' SELESAI. File APK ada di:');
+  console.log(' ' + dest);
+  console.log('=====================================================');
+} catch (e) {
+  console.error('\nGAGAL. Salin semua tulisan di atas (terutama yang merah) dan kirim ke Claude.');
+  process.exit(1);
+}

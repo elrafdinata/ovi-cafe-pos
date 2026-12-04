@@ -52,6 +52,21 @@
 </header>
 
 <main class="max-w-5xl mx-auto px-4 py-5">
+    @if (session('success'))
+        <div class="mb-4 bg-green-100 text-green-800 text-sm rounded-lg p-3">{{ session('success') }}</div>
+    @endif
+    @if (session('error'))
+        <div class="mb-4 bg-red-100 text-red-800 text-sm rounded-lg p-3">{{ session('error') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="mb-4 bg-red-100 text-red-800 text-sm rounded-lg p-3">
+            <ul class="list-disc pl-5">
+                @foreach ($errors->all() as $e)
+                    <li>{{ $e }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     @yield('content')
 </main>
 
@@ -59,7 +74,7 @@
     <div class="max-w-5xl mx-auto flex overflow-x-auto">
         @foreach ($menu as [$route, $label, $icon, $allowed])
             @if ($allowed() && Route::has($route))
-                @php $active = request()->routeIs($route); @endphp
+                @php $active = request()->routeIs($route, $route . '.*'); @endphp
                 <a href="{{ route($route) }}"
                    class="flex-1 min-w-[72px] text-center py-2 text-xs {{ $active ? 'text-caramel font-semibold' : 'text-espresso' }}">
                     <div class="text-xl">{{ $icon }}</div>

@@ -16,7 +16,7 @@
 |---|---|---|
 | 1 | Cakupan v1 terlalu besar (offline sync, reservasi stok, refund parsial, ±60 tabel, 12 halaman web) | Dipecah jadi MVP (APK siap pakai) lalu fase tambahan |
 | 2 | Wajib pengujian di banyak bagian | **Tidak ada tahap pengujian.** Fokus bangun dan selesaikan fitur |
-| 3 | Flutter + SQLite + sync offline sejak awal (berat, butuh banyak setup) | Laravel jadi satu-satunya basis kode. APK = cangkang Android (Capacitor) yang membuka aplikasi Laravel |
+| 3 | Flutter + SQLite + sync offline sejak awal (berat, butuh banyak setup) | Laravel jadi satu-satunya basis kode. APK = cangkang Android (Flutter WebView) yang membuka aplikasi Laravel |
 | 4 | "Arena AI" sebagai developer | Diganti **Claude** |
 | 5 | Tidak ada mekanisme lanjut jika sesi AI habis | Ada **Protokol Checkpoint** dan **Prompt Pembuka** (lihat file PROMPT) + bagian Status Progres di dokumen ini |
 | 6 | AI diminta audit panjang dan minta persetujuan berkali-kali sebelum coding | AI langsung bekerja; hanya bertanya jika benar-benar buntu |
@@ -30,6 +30,8 @@ Keputusan lama yang **diubah atas permintaan Owner** (catatan sesuai aturan kont
 | APK Flutter + SQLite offline | APK cangkang Capacitor membuka Laravel; offline ditunda ke Fase 5 | 2026-12-04 | Target APK malam ini, pemula, setup lebih ringan, update tampilan tanpa build ulang APK |
 | Arena AI | Claude | 2026-12-04 | Alat yang dipakai Owner |
 | Wajib pengujian | Tanpa tahap pengujian | 2026-12-04 | Permintaan Owner: fokus bangun fitur |
+| APK cangkang Capacitor + Android Studio | **APK cangkang Flutter (WebView), dibangun di cloud GitHub Actions; tanpa Android Studio di laptop; dipasang dari HP** | 2026-12-04 | Permintaan Owner: tanpa Android Studio, pakai Flutter, pakai HP. Flutter tetap butuh Android SDK, jadi build dilakukan di GitHub |
+| APK cangkang Flutter dibangun di GitHub Actions | **APK cangkang Flutter (WebView) dibangun LOKAL di laptop dengan Flutter + Android SDK lewat terminal (Android Studio tidak dibuka), memakai `node scripts/buat-apk.cjs`; GitHub Actions hanya cadangan opsional** | 2026-12-04 | Owner sudah pernah membangun APK (proyek Karaksa Waste) dengan cara itu |
 
 ---
 
@@ -55,22 +57,22 @@ Prinsip:
 | Tampilan interaktif | Livewire + Tailwind CSS (via Vite) |
 | Database | MySQL (lokal lewat Laragon) |
 | Login | Sesi bawaan Laravel (tanpa Sanctum di MVP) |
-| APK | Capacitor Android (cangkang yang memuat URL aplikasi) |
+| APK | Flutter (cangkang WebView, kode di `mobile_src/`) yang memuat URL aplikasi Laravel; alamat server diisi di HP |
 | Cetak Bluetooth | Dipilih saat langkah S7 (lihat Bagian 7.5) |
 | Editor | VS Code |
-| Build APK | Android Studio |
+| Build APK | Flutter + Android SDK lokal lewat terminal: `node scripts/buat-apk.cjs` (hasil `ovi-cafe-pos.apk` di folder proyek) |
 | Versi kode | Git (GitHub opsional) |
 | Hosting target | AnymHost — verifikasi paket saat Fase 6 |
 
 Alur:
 
 ```text
-HP Android (APK Capacitor) ──┐
+HP Android (APK Flutter WebView) ──┐
 Browser pelanggan / QR meja ─┼──> Laravel (web + logika bisnis) ──> MySQL
 Browser laptop (Owner) ──────┘
 ```
 
-Tahap lokal malam ini: Laravel berjalan di laptop (`php artisan serve --host=0.0.0.0`), HP dan laptop di Wi-Fi yang sama, APK menunjuk ke IP laptop. Setelah hosting siap: ganti URL di konfigurasi Capacitor lalu build ulang APK sekali.
+Tahap lokal malam ini: Laravel berjalan di laptop (`php artisan serve --host=0.0.0.0`), HP dan laptop di Wi-Fi yang sama, alamat server di aplikasi diisi IP laptop. Setelah hosting siap: ubah alamat server di aplikasi menjadi domain (tanpa build ulang).
 
 ## 3. Peran dan Permission
 
@@ -154,7 +156,7 @@ Dua pengaturan terpisah (struk dan KOT); boleh satu printer yang sama. Target Bl
 
 ### 7.5 Cara cetak dari APK (dipilih saat S7)
 Claude memeriksa opsi berikut dan memilih yang paling cepat jalan lalu mencatatnya di Bagian 13:
-- **Opsi A:** plugin Capacitor untuk printer thermal Bluetooth (cek kompatibilitas Bluetooth classic/BLE dengan printer milik Owner).
+- **Opsi A:** paket Flutter printer thermal Bluetooth + jembatan JavaScript antara WebView dan Flutter (ditambahkan di `mobile_src/`) (cek kompatibilitas Bluetooth classic/BLE dengan printer milik Owner).
 - **Opsi B (cadangan):** aplikasi pihak ketiga RawBT yang menerima perintah ESC/POS dari halaman web.
 - Semua kode cetak dibungkus satu layanan (`PrintService`) agar metode bisa diganti tanpa mengubah alur transaksi.
 Model/merek printer Owner: `TBD_OWNER`.
@@ -200,19 +202,22 @@ Aturan: migration harus bisa jalan dari database kosong; perubahan skema = migra
 
 Pelacakan pesanan publik: kode pesanan + nomor telepon pelanggan, dengan rate limit.
 
-## 10. Membuat APK (Capacitor)
+## 10. Membuat APK (Flutter WebView, build lokal lewat terminal)
 
-Dikerjakan **lebih awal** (langkah S4) agar APK sudah ada sejak awal dan tinggal "hidup" seiring fitur bertambah.
+Android Studio tidak dibuka. Flutter dan Android SDK yang sudah terpasang di laptop dipakai lewat terminal. Kode cangkang ada di `mobile_src/` (`pubspec.yaml`, `lib/main.dart`). Skrip `scripts/buat-apk.cjs` mengerjakan semuanya: `flutter create` proyek sementara `build_app/`, menyalin kode `mobile_src`, menambahkan izin INTERNET + `usesCleartextTraffic` (http lokal) + nama aplikasi di `AndroidManifest.xml`, `flutter pub get`, `flutter build apk --release`, lalu menyalin hasilnya ke `ovi-cafe-pos.apk` di folder proyek. `build_app/` dan APK masuk `.gitignore`.
 
-Ringkasan cara kerja:
-1. Di folder proyek Laravel: pasang Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/android`).
-2. `capacitor.config.ts`: `appId` (mis. `com.ovicafe.pos`), `appName` "OVI CAFE POS", `server.url` = alamat aplikasi (lokal: `http://IP-LAPTOP:8000`), `server.cleartext` = true selama masih http lokal.
-3. `npx cap add android` lalu `npx cap open android` → Android Studio → Build → Build APK(s).
-4. Pasang APK di HP.
-5. Setelah ada domain HTTPS: ubah `server.url`, matikan cleartext, build ulang.
+Cara kerja:
+1. Prasyarat: `flutter doctor -v` menunjukkan Flutter dan Android toolchain tersedia (lisensi: `flutter doctor --android-licenses`). Jika SDK tidak terdeteksi: `flutter config --android-sdk <folder SDK>`.
+2. Jalankan `node scripts/buat-apk.cjs` (build pertama ± 5–15 menit, berikutnya lebih cepat).
+3. Pasang ke HP: (A) kabel USB + USB debugging, lalu `cd build_app && flutter install --release`; atau (B) salin `ovi-cafe-pos.apk` ke HP (kabel/Google Drive) dan ketuk untuk memasang.
+4. Saat pertama dibuka, aplikasi meminta **alamat server** (mis. `http://192.168.1.5:8000`), tersimpan di HP. Jika gagal terhubung muncul layar "Coba lagi" dan "Ubah alamat server".
+5. Setelah hosting HTTPS siap: ubah alamat server di aplikasi menjadi domain; tidak perlu build ulang.
 
-Konsekuensi: APK v1 butuh internet/Wi-Fi ke server. Mode offline = Fase 5.
-Ikon dan splash: placeholder sampai logo resmi dari Owner (`TBD_OWNER`).
+Opsional/cadangan: `.github/workflows/build-apk.yml` membangun APK yang sama di GitHub Actions bila repo di-push ke GitHub.
+
+Catatan: skrip menonaktifkan task lint vital (crash di JDK 17) dan, bila build release gagal, otomatis membuat APK debug.
+
+Konsekuensi: build ulang APK hanya perlu saat cangkang berubah (mis. fitur cetak Bluetooth di S7). Fitur Laravel baru langsung muncul di APK. Versi 1 butuh Wi-Fi/internet ke server; offline = Fase 5. Ikon bawaan Flutter sampai logo resmi dari Owner (`TBD_OWNER`).
 
 ## 11. Keamanan (versi ringan tapi wajib)
 
@@ -236,8 +241,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-04 (S1–S3 selesai; S4 file dibuat — menunggu Owner membangun APK)
-**Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio: sedang dipasang/menunggu konfirmasi Owner.
+**Terakhir diperbarui:** 2026-12-04 (S4 selesai: APK terpasang di HP; S5 file dibuat — menunggu Owner mengekstrak dan mencoba halaman Produk)
+**Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal (sudah pernah dipakai Owner untuk proyek Karaksa Waste). Terverifikasi `flutter doctor -v`: Flutter 3.50.1 (Dart 3.14.0) di `C:\src\flutter`, Android SDK 36.1.0 di `C:\Users\Pongo\AppData\Local\Android\sdk`, JDK Temurin 17.0.18, semua lisensi Android diterima. Visual Studio tidak terpasang (tidak diperlukan).
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
 **Database:** MySQL `ovi_cafe_pos`, user `root`, tanpa password (lokal)
@@ -245,12 +250,12 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 **Mode kerja Claude:** B (chat claude.ai, Claude mengirim file dalam ZIP untuk diekstrak ke folder proyek)
 
 ### Daftar langkah (centang `[x]` jika benar-benar selesai)
-- [~] S0 Siapkan laptop (alat sudah ada; Android Studio dan USB debugging HP: Owner bilang sudah)
+- [x] S0 Siapkan laptop (Laragon, PHP, Composer, Node, Git, MySQL ada; Flutter + Android SDK sudah ada dari proyek lain Owner, diperiksa di S4)
 - [x] S1 Proyek Laravel + database + Livewire + Git
 - [x] S2 Migration dan seeder dummy (migrate:fresh --seed dijalankan Owner)
 - [x] S3 Login, role/permission, layout mobile-first (Owner sudah dipandu login)
-- [~] S4 **APK cangkang (Capacitor) terpasang di HP** ← target malam ini (file `capacitor.config.json` + `capacitor-www/index.html` dalam `S4_files.zip`; Owner tinggal mengisi IP dan build di Android Studio)
-- [ ] S5 Kategori dan produk (varian, modifier)
+- [x] S4 APK cangkang Flutter WebView terpasang di HP (build release 46 MB sukses; dipasang ke perangkat 2311DRK48G)
+- [~] S5 Kategori dan produk (varian, modifier) (file dalam `S5_files.zip`; tinggal diekstrak dan dicoba Owner)
 - [ ] S6 Kasir (POS) + nomor pesanan + pembayaran
 - [ ] S7 Daftar pesanan + status + pembatalan + struk/KOT + dialog cetak
 - [ ] S8 Meja, pengaturan toko, dashboard/laporan sederhana, kelola karyawan
@@ -264,9 +269,11 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 ### Fitur selesai
 - Proyek Laravel dasar berjalan di `http://127.0.0.1:8000`.
 - Database MVP + data dummy terisi (S2).
+- Login + hak akses + layout (S3).
+- APK Flutter WebView terpasang di HP. Alamat server di HP: `http://10.95.193.218:8000` (IP `192.168.56.1` = adaptor VirtualBox, JANGAN dipakai; jika Wi-Fi/IP berubah, ubah lewat tombol "Ubah alamat server" di aplikasi).
 
 ### Sedang dikerjakan
-- S4: Capacitor Android. `capacitor.config.json` (appId com.ovicafe.pos, webDir `capacitor-www`, `server.url` = `http://IP-LAPTOP:8000`, cleartext true). Placeholder IP `GANTI_IP_LAPTOP` harus diganti Owner. Jika IP laptop berubah: ubah `server.url`, jalankan `npx cap sync android`, build ulang.
+- S5: CRUD kategori, produk (varian, topping/modifier, gambar), grup topping — Blade + controller (bukan Livewire).
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -283,7 +290,15 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `resources/views/auth/login.blade.php`, `dashboard.blade.php`, `placeholder.blade.php`
 
 ### File dibuat/diubah (S4)
-- `capacitor.config.json`, `capacitor-www/index.html` (halaman cadangan jika server tidak terjangkau), folder `android/` (dibuat `npx cap add android`), `package.json` (tambah paket @capacitor/*)
+- `mobile_src/pubspec.yaml`, `mobile_src/lib/main.dart`, `scripts/buat-apk.cjs` (harus `.cjs`); `.github/workflows/build-apk.yml` (opsional/cadangan); `build_app/` dan `ovi-cafe-pos.apk` dibuat skrip dan di-.gitignore
+
+### File dibuat/diubah (S5)
+- `routes/web.php` (diganti: tambah rute produk/kategori/modifier; placeholder `products` dihapus; rute gambar publik `media.product`)
+- `app/Http/Controllers/ProductController.php`, `CategoryController.php`, `ModifierController.php`
+- `app/Support/Msg.php` (pesan validasi bahasa Indonesia)
+- `app/Models/Product.php` (diganti: accessor `image_url`)
+- `resources/views/products/index.blade.php`, `products/form.blade.php`, `categories/index.blade.php`, `modifiers/index.blade.php`
+- `resources/views/layouts/app.blade.php` (diganti: pesan sukses/error/validasi + menu aktif juga untuk sub-halaman)
 
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
@@ -294,6 +309,10 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - S1: `composer create-project laravel/laravel`, `composer require livewire/livewire`, `npm install`, `npm run build`, `php artisan migrate`, `git init`, commit pertama.
 
 ### Error dan penyelesaian
+- `npx cap add android` menjawab "android platform already exists": folder lama, tidak berbahaya, lalu Owner membatalkan Capacitor.
+- `npm warn cleanup EPERM ... node_modules\ink`: peringatan Windows, abaikan.
+- `node scripts/buat-apk.js` → "require is not defined in ES module scope": `package.json` Laravel berisi `"type": "module"`. Solusi: skrip diganti nama menjadi `scripts/buat-apk.cjs` (jalankan `node scripts/buat-apk.cjs`).
+- `flutter build apk --release` gagal di `:webview_flutter_android:lintVitalAnalyzeRelease` (`NoSuchMethodError List.removeLast()`): alat lint Android SDK 36 butuh Java 21, Owner memakai JDK 17. Solusi: `scripts/buat-apk.cjs` menambahkan blok di `build_app/android/build.gradle.kts` yang menonaktifkan task `lintVital*`; jika release tetap gagal, skrip otomatis membangun APK debug.
 - `rmdir ovi-temp` gagal karena `robocopy /MOVE` sudah menghapus folder sementara; tidak berdampak.
 
 ### Data Owner yang sudah diterima
@@ -303,15 +322,19 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Tabel `users` memakai login email (bawaan Laravel), bukan username.
 - Permission dicek lewat `User::can_do('nama.permission')`.
 - Nomor pesanan: tabel `order_number_sequences` (per tanggal), dibuat server di dalam transaksi pada S6.
+- 2026-12-04: Owner meminta Flutter + tanpa Android Studio. Keputusan akhir: cangkang Flutter WebView dibangun LOKAL via terminal memakai Flutter + Android SDK yang sudah ada (lihat Bagian 0 dan 10); GitHub Actions hanya cadangan. Aplikasi POS tetap Laravel (bukan Flutter native).
+- S5: gambar produk disimpan di `storage/app/public/products` dan disajikan lewat rute `/media/products/{file}` (tanpa `storage:link`, karena symlink sering gagal di Windows). Halaman produk memakai Blade + controller; Livewire baru dipakai di POS (S6). Varian dan modifier dihapus-buat ulang saat produk disimpan (aman: pesanan menyimpan snapshot nama/harga). Modifier diisi per baris `Nama | harga`.
 - Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
 - Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
 ### Risiko / blocker
 - Printer Bluetooth: kompatibilitas plugin belum diketahui (menunggu merek/model printer Owner).
+- Build APK lokal bergantung pada Flutter + Android SDK + lisensi Android yang benar; jika gagal, minta Owner menempel output terminal. GitHub Actions tersedia sebagai cadangan.
+- Unggah gambar dari dalam APK (WebView) belum terverifikasi; jika tombol pilih file tidak berfungsi di HP, unggah gambar lewat browser laptop. Perbaikan di cangkang Flutter dapat dilakukan belakangan.
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika APK terpasang dan halaman login tampil di HP:** tandai S4 `[x]`, lanjut **S5**: ganti route placeholder `products` (dan `categories`) di `routes/web.php` dengan route asli; buat `app/Livewire/Products/ProductManager.php` + view (daftar produk, cari, tambah/ubah/nonaktifkan, pilih kategori, harga, upload gambar ke `storage/app/public/products`, kelola varian, pilih grup modifier), halaman kategori, dan `php artisan storage:link`. Permission `products.view` (lihat) dan `products.manage` (ubah). **Jika APK gagal:** cek IP di `capacitor.config.json`, server `php artisan serve --host=0.0.0.0 --port=8000` menyala, firewall port 8000, HP satu Wi-Fi.
+**Jika Owner melaporkan halaman Produk/Kategori/Topping berfungsi:** tandai S5 `[x]`, lanjut **S6 (Kasir/POS)**: komponen Livewire `App\Livewire\Pos\Cashier` (disematkan di view Blade biasa `resources/views/pos/index.blade.php` dengan `<livewire:pos.cashier />`, hindari full-page component agar aman lintas versi Livewire 3/4); layanan `App\Services\PriceCalculator` dan `App\Services\OrderService` (hitung ulang harga di server, nomor pesanan `OVI-YYMMDD-0001` dari tabel `order_number_sequences` di dalam `DB::transaction`, simpan `orders`, `order_items`, `order_item_modifiers`, `payments`, `order_status_histories`); ganti placeholder route `pos` dengan halaman asli (permission `pos.use`). **Jika ada error di S5:** perbaiki file S5 sesuai pesan error.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**
