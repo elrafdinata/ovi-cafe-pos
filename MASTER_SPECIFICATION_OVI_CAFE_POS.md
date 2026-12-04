@@ -236,7 +236,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-04 (S1 selesai, S2 file dibuat — menunggu Owner menjalankan migrate:fresh --seed)
+**Terakhir diperbarui:** 2026-12-04 (S1, S2 selesai; S3 file dibuat — menunggu Owner mengekstrak dan membuka halaman login)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio: sedang dipasang/menunggu konfirmasi Owner.
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -247,8 +247,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 ### Daftar langkah (centang `[x]` jika benar-benar selesai)
 - [~] S0 Siapkan laptop (alat sudah ada; Android Studio dan USB debugging HP: Owner bilang sudah)
 - [x] S1 Proyek Laravel + database + Livewire + Git
-- [~] S2 Migration dan seeder dummy (file sudah dibuat dalam ZIP `S2_files.zip`; tinggal dijalankan Owner)
-- [ ] S3 Login, role/permission, layout mobile-first
+- [x] S2 Migration dan seeder dummy (migrate:fresh --seed dijalankan Owner)
+- [~] S3 Login, role/permission, layout mobile-first (file dalam `S3_files.zip`; tinggal diekstrak dan dilihat Owner)
 - [ ] S4 **APK cangkang (Capacitor) terpasang di HP** ← target malam ini
 - [ ] S5 Kategori dan produk (varian, modifier)
 - [ ] S6 Kasir (POS) + nomor pesanan + pembayaran
@@ -263,9 +263,10 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ### Fitur selesai
 - Proyek Laravel dasar berjalan di `http://127.0.0.1:8000`.
+- Database MVP + data dummy terisi (S2).
 
 ### Sedang dikerjakan
-- S2: 3 migration, 14 model, 5 seeder (lihat daftar file).
+- S3: login, middleware hak akses, layout mobile-first, dashboard, halaman sementara.
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -273,6 +274,13 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `database/migrations/2026_12_04_000003_create_order_tables.php` (order_number_sequences, orders, order_items, order_item_modifiers, order_status_histories, payments, print_jobs)
 - `app/Models/*.php` (User [diganti; method `can_do()` dan `isOwner()`], Setting [get/put], Category, Product, ProductVariant, ModifierGroup, Modifier, DiningTable, Order, OrderItem, OrderItemModifier, OrderStatusHistory, Payment, PrintJob)
 - `database/seeders/*.php` (DatabaseSeeder, UserSeeder, SettingSeeder, DummyCatalogSeeder, TableSeeder)
+
+### File dibuat/diubah (S3)
+- `routes/web.php` (diganti: `/login`, `/logout`, grup `/app` dengan middleware `auth`; halaman sementara untuk pos, orders, products, tables, reports, settings, staff dalam array `$pages`; **langkah berikutnya mengganti satu per satu menjadi route asli**)
+- `app/Http/Controllers/AuthController.php` (showLogin, login [cek is_active, throttle 10/menit], logout)
+- `app/Http/Middleware/EnsurePermission.php` (pakai: `EnsurePermission::class . ':pos.use'`), `EnsureOwner.php` — dipanggil dengan nama kelas, tanpa edit `bootstrap/app.php`
+- `resources/views/layouts/app.blade.php` (header cokelat, nama toko dari settings, navigasi bawah sesuai permission, Tailwind via CDN, `@livewireStyles/@livewireScripts`)
+- `resources/views/auth/login.blade.php`, `dashboard.blade.php`, `placeholder.blade.php`
 
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
@@ -292,13 +300,15 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Tabel `users` memakai login email (bawaan Laravel), bukan username.
 - Permission dicek lewat `User::can_do('nama.permission')`.
 - Nomor pesanan: tabel `order_number_sequences` (per tanggal), dibuat server di dalam transaksi pada S6.
+- Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
+- Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
 ### Risiko / blocker
 - Printer Bluetooth: kompatibilitas plugin belum diketahui (menunggu merek/model printer Owner).
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika Owner melaporkan `php artisan migrate:fresh --seed` sukses:** tandai S2 `[x]`, lanjut **S3**: buat halaman `/login` (Livewire/Blade), middleware `EnsurePermission` (memakai `User::can_do`), layout mobile-first di `resources/views/layouts/app.blade.php` dengan tema warna brand, route `/app` dashboard kosong, tombol logout. **Jika error:** perbaiki file migration/seeder yang disebut pada pesan error.
+**Jika Owner berhasil login di S3:** tandai S3 `[x]`, lanjut **S4 (APK)**: pasang Capacitor di folder proyek (`npm install @capacitor/core @capacitor/cli @capacitor/android`), buat `capacitor.config.ts` (appId `com.ovicafe.pos`, appName `OVI CAFE POS`, `webDir: 'public'`, `server.url = http://IP-LAPTOP:8000`, `cleartext: true`), `npx cap add android`, `npx cap open android`, Build APK, pasang di HP. Perlu: IP laptop (`ipconfig`), firewall Windows mengizinkan port 8000, HP dan laptop satu Wi-Fi, Android Studio sudah selesai terpasang. **Jika error:** perbaiki file S3 sesuai pesan error.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**

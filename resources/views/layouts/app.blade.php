@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>@yield('title', 'OVI CAFE POS')</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: {
+                fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                colors: {
+                    espresso: '#4B2E20', deep: '#2A1810', cream: '#F5EBDD',
+                    caramel: '#C68E3F', warm: '#FFFBF5'
+                }
+            } }
+        }
+    </script>
+    @livewireStyles
+</head>
+<body class="bg-warm text-deep font-sans min-h-screen pb-24">
+
+@php
+    $user = auth()->user();
+    $menu = [
+        ['dashboard', 'Beranda',   '🏠', fn () => $user->can_do('dashboard.view')],
+        ['pos',       'Kasir',     '🧾', fn () => $user->can_do('pos.use')],
+        ['orders',    'Pesanan',   '📋', fn () => $user->can_do('orders.view')],
+        ['products',  'Produk',    '☕', fn () => $user->can_do('products.view')],
+        ['tables',    'Meja',      '🪑', fn () => $user->can_do('tables.view')],
+        ['reports',   'Laporan',   '📊', fn () => $user->can_do('reports.sales.view')],
+        ['staff',     'Karyawan',  '👥', fn () => $user->isOwner()],
+        ['settings',  'Pengaturan','⚙️', fn () => $user->isOwner()],
+    ];
+@endphp
+
+<header class="bg-espresso text-cream sticky top-0 z-20" style="padding-top: env(safe-area-inset-top)">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div>
+            <div class="font-bold text-lg leading-tight">{{ \App\Models\Setting::get('store_name', 'OVI CAFE') }}</div>
+            <div class="text-xs text-caramel">
+                {{ $user->name }} · {{ $user->isOwner() ? 'Owner' : 'Karyawan' }}
+            </div>
+        </div>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button class="bg-deep hover:bg-black text-cream text-sm px-3 py-2 rounded-lg">Keluar</button>
+        </form>
+    </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-5">
+    @yield('content')
+</main>
+
+<nav class="fixed bottom-0 inset-x-0 bg-white border-t border-cream z-20" style="padding-bottom: env(safe-area-inset-bottom)">
+    <div class="max-w-5xl mx-auto flex overflow-x-auto">
+        @foreach ($menu as [$route, $label, $icon, $allowed])
+            @if ($allowed() && Route::has($route))
+                @php $active = request()->routeIs($route); @endphp
+                <a href="{{ route($route) }}"
+                   class="flex-1 min-w-[72px] text-center py-2 text-xs {{ $active ? 'text-caramel font-semibold' : 'text-espresso' }}">
+                    <div class="text-xl">{{ $icon }}</div>
+                    {{ $label }}
+                </a>
+            @endif
+        @endforeach
+    </div>
+</nav>
+
+@livewireScripts
+</body>
+</html>
