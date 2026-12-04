@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ModifierController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureOwner;
@@ -39,6 +40,21 @@ Route::middleware('auth')->prefix('app')->group(function () {
         ]);
     })->middleware(EnsurePermission::class . ':dashboard.view')->name('dashboard');
 
+    // ----- Pesanan: LIHAT + CETAK -----
+    Route::middleware(EnsurePermission::class . ':orders.view')->group(function () {
+        Route::get('/orders', [OrderController::class, 'index'])->name('orders');
+        Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+        Route::get('/orders/{order}/print/{doc}', [OrderController::class, 'print'])->name('orders.print');
+        Route::post('/orders/{order}/print-log', [OrderController::class, 'printLog'])->name('orders.print.log');
+    });
+
+    // ----- Pesanan: UBAH STATUS / BATAL / LUNAS -----
+    Route::middleware(EnsurePermission::class . ':orders.manage')->group(function () {
+        Route::post('/orders/{order}/status', [OrderController::class, 'status'])->name('orders.status');
+        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+        Route::post('/orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
+    });
+
     // ----- Kasir (POS) -----
     Route::middleware(EnsurePermission::class . ':pos.use')->group(function () {
         Route::get('/pos', [PosController::class, 'index'])->name('pos');
@@ -73,7 +89,6 @@ Route::middleware('auth')->prefix('app')->group(function () {
 
     // Halaman sementara — akan diganti halaman asli di langkah berikutnya
     $pages = [
-        ['orders',   'Pesanan',    'S7', 'orders.view'],
         ['tables',   'Meja',       'S8', 'tables.view'],
         ['reports',  'Laporan',    'S8', 'reports.sales.view'],
         ['settings', 'Pengaturan', 'S8', 'OWNER'],

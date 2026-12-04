@@ -151,6 +151,9 @@ Kasir dengan Alpine.js (keranjang diproses di HP, simpan sekali lewat POST JSON 
 **S7 — Pesanan, status, cetak.**
 Daftar pesanan + filter, detail, ubah status valid, batalkan dengan alasan, tandai lunas. Struk dan KOT (tampilan 58/80 mm), **dialog konfirmasi cetak**, `PrintService`, pengaturan printer terpisah, `print_jobs`, cetak ulang. Pilih metode cetak (SPEC 7.5), tambahkan paket printer Bluetooth di `mobile_src/pubspec.yaml` dan jembatan JavaScript di `mobile_src/lib/main.dart`, jalankan ulang `node scripts/buat-apk.cjs`, pasang APK baru ke HP, dan pandu Owner memasangkan printer di HP.
 
+**S7b — Cetak Bluetooth (dikerjakan setelah S7 web selesai).**
+Periksa dokumentasi paket printer Bluetooth Flutter terbaru, tambah jembatan JavaScript `OviPrinter` di `mobile_src/`, buat `EscPos` di server (byte ESC/POS struk dan KOT), dialog cetak memakai jembatan bila tersedia (jika tidak, halaman HTML), halaman pilih printer, build ulang APK dan pandu Owner memasangkan printer. Hasil: struk dan KOT tercetak dari aplikasi HP.
+
 **S8 — Meja, pengaturan, dashboard, karyawan.**
 Halaman meja (status, hubungkan pesanan dine-in, cetak QR nanti Fase 2), halaman Pengaturan toko, dashboard + laporan penjualan sederhana (hari ini, rentang tanggal, per metode, terlaris), kelola karyawan dan permission (Owner). **Fase 1 selesai**; hasil: APK siap dipakai berjualan.
 

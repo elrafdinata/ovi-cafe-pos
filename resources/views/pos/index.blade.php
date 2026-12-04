@@ -476,9 +476,10 @@ function posApp(cfg) {
             <div class="text-sm" x-show="done && done.payment_status === 'PAID'">Status: <b>Lunas</b></div>
             <div class="text-sm" x-show="done && done.payment_status !== 'PAID'">Status: <b>Belum dibayar</b></div>
             <div class="text-lg mt-2" x-show="done && done.change > 0">Kembalian: <b x-text="done ? rp(done.change) : ''"></b></div>
-            <p class="text-xs text-espresso mt-3">Cetak struk/KOT akan tersedia di langkah berikutnya (S7).</p>
+            <a x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?print=1') : '#'"
+               class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4">🖨 Cetak struk / KOT</a>
             <button type="button" x-on:click="done = null"
-                    class="w-full bg-caramel text-white font-semibold rounded-lg py-3 mt-4">Pesanan baru</button>
+                    class="w-full bg-caramel text-white font-semibold rounded-lg py-3 mt-2">Pesanan baru</button>
             <a x-bind:href="cfg.ordersUrl" class="block text-sm text-espresso underline mt-3">Lihat daftar pesanan</a>
         </div>
     </div>

@@ -241,7 +241,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-04 (S5 selesai; S6 file dibuat — menunggu Owner mengekstrak dan mencoba Kasir)
+**Terakhir diperbarui:** 2026-12-04 (S6 selesai; S7 bagian web dibuat — menunggu Owner mencoba daftar pesanan dan cetak; S7b cetak Bluetooth belum dikerjakan)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal (sudah pernah dipakai Owner untuk proyek Karaksa Waste). Terverifikasi `flutter doctor -v`: Flutter 3.50.1 (Dart 3.14.0) di `C:\src\flutter`, Android SDK 36.1.0 di `C:\Users\Pongo\AppData\Local\Android\sdk`, JDK Temurin 17.0.18, semua lisensi Android diterima. Visual Studio tidak terpasang (tidak diperlukan).
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -256,8 +256,9 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [x] S3 Login, role/permission, layout mobile-first (Owner sudah dipandu login)
 - [x] S4 APK cangkang Flutter WebView terpasang di HP (build release 46 MB sukses; dipasang ke perangkat 2311DRK48G)
 - [x] S5 Kategori dan produk (varian, modifier) (Owner sudah dipandu mencoba)
-- [~] S6 Kasir (POS) + nomor pesanan + pembayaran (file dalam `S6_files.zip`; tinggal diekstrak dan dicoba Owner)
-- [ ] S7 Daftar pesanan + status + pembatalan + struk/KOT + dialog cetak
+- [x] S6 Kasir (POS) + nomor pesanan + pembayaran (Owner sudah dipandu mencoba)
+- [~] S7 Daftar pesanan + status + pembatalan + lunas + struk/KOT (HTML) + dialog cetak + `print_jobs` (file dalam `S7_files.zip`; tinggal diekstrak dan dicoba Owner)
+- [ ] S7b Cetak ke printer Bluetooth fisik lewat cangkang Flutter (jembatan JavaScript ↔ Flutter; butuh merek/model printer Owner; APK dibangun ulang sekali)
 - [ ] S8 Meja, pengaturan toko, dashboard/laporan sederhana, kelola karyawan
 - [ ] S9 Website pelanggan + QR meja
 - [ ] S10 Inventaris, resep, HPP, supplier, pembelian
@@ -271,10 +272,11 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Database MVP + data dummy terisi (S2).
 - Login + hak akses + layout (S3).
 - Kategori, produk, varian, topping, gambar (S5).
+- Kasir POS: keranjang, varian/topping, diskon, bayar Tunai/QRIS/Transfer atau bayar nanti, nomor pesanan harian (S6).
 - APK Flutter WebView terpasang di HP. Alamat server di HP: `http://10.95.193.218:8000` (IP `192.168.56.1` = adaptor VirtualBox, JANGAN dipakai; jika Wi-Fi/IP berubah, ubah lewat tombol "Ubah alamat server" di aplikasi).
 
 ### Sedang dikerjakan
-- S6: Kasir POS (keranjang Alpine.js di HP + simpan lewat POST JSON), `OrderService`, `PriceCalculator`, nomor pesanan harian.
+- S7: daftar pesanan (tab Aktif/Per tanggal/Selesai/Dibatalkan + cari), detail, ubah status, batal dengan alasan, tandai lunas, struk dan KOT (halaman HTML 58/80 mm), dialog cetak, log `print_jobs`.
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -310,6 +312,14 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `resources/views/pos/index.blade.php` (kasir Alpine.js: kategori, cari, jendela varian/topping, keranjang, jenis layanan, meja, diskon, bayar Tunai/QRIS/Transfer atau simpan dulu bayar nanti)
 - `resources/views/layouts/app.blade.php` (diganti: meta csrf-token, Alpine.js CDN, `x-cloak`; `@livewireStyles/@livewireScripts` dihapus)
 
+### File dibuat/diubah (S7)
+- `routes/web.php` (diganti: rute `orders`, `orders.show`, `orders.print`, `orders.print.log` [izin `orders.view`]; `orders.status`, `orders.cancel`, `orders.pay` [izin `orders.manage`]; placeholder `orders` dihapus)
+- `app/Http/Controllers/OrderController.php`
+- `app/Services/OrderWorkflow.php` (alur status, batal, lunas, pembebasan meja)
+- `app/Support/Label.php` (teks Indonesia dan warna label status/pembayaran/layanan)
+- `resources/views/orders/index.blade.php`, `show.blade.php`, `print.blade.php`
+- `resources/views/pos/index.blade.php` (diganti: tombol "🖨 Cetak struk / KOT" di jendela sukses → `/app/orders/{id}?print=1` yang langsung membuka dialog cetak)
+
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
 - Akun awal (WAJIB diganti nanti): `owner@ovicafe.local` / `Owner123!` (OWNER); `kasir@ovicafe.local` / `Kasir123!` (EMPLOYEE).
@@ -337,6 +347,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - S6 rumus total: dasar = subtotal − diskon; service = dasar × service%; pajak = (dasar + service) × pajak%; total = dasar + service + pajak (semua dibulatkan ke Rupiah). Diskon hanya untuk Owner atau Karyawan dengan permission `pos.discount`.
 - S6 pesanan kasir langsung `CONFIRMED`; "Simpan dulu, bayar nanti" → `payment_status` UNPAID (ditandai lunas di S7). Dine-in dengan meja → meja `OCCUPIED` (dibebaskan di S7 saat pesanan selesai/dibatalkan). Pelanggan boleh tanpa meja.
 - S6: UI interaktif memakai Alpine.js via CDN (bukan Livewire) agar cepat dan tidak bergantung versi Livewire.
+- S7 alur status: PENDING→CONFIRMED→PREPARING→READY→COMPLETED; pintasan COMPLETED dari CONFIRMED/PREPARING/READY. COMPLETED hanya jika `payment_status` PAID. Batal hanya dari status aktif, alasan wajib; pesanan PAID yang dibatalkan jadi REFUNDED (uang dikembalikan manual oleh kasir). Meja kembali AVAILABLE saat pesanan selesai/batal dan tidak ada pesanan aktif lain di meja itu.
+- S7 cetak: dialog (Struk / KOT / Keduanya / Batal) mencatat `print_jobs` (result REQUESTED) lalu membuka `/app/orders/{id}/print/{receipt|kot|both}?auto=1`. Di browser komputer dialog cetak browser terbuka otomatis; di dalam aplikasi HP (WebView) halaman hanya tampil sebagai pratinjau sampai S7b selesai. Ukuran kertas dari `settings.paper_width` (58/80). Pengaturan printer struk dan KOT terpisah dibuat di S8/S7b.
 - Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
 - Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
@@ -347,7 +359,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika Owner melaporkan Kasir berfungsi (buat pesanan Tunai dan "bayar nanti", nomor pesanan muncul):** tandai S6 `[x]`, lanjut **S7**: ganti placeholder route `orders` dengan halaman asli — `OrderController` (daftar + filter status/tanggal, detail pesanan, ubah status valid `CONFIRMED→PREPARING→READY→COMPLETED`, batalkan dengan alasan + bebaskan meja, tandai lunas untuk pesanan UNPAID dengan input metode/uang diterima), tulis `order_status_histories`; lalu struk dan KOT (tampilan 58/80 mm dari `settings.paper_width`), dialog "Cetak: Struk / KOT / Keduanya / Batal", `PrintService`, tabel `print_jobs`, tombol cetak di dialog sukses kasir (`resources/views/pos/index.blade.php`) dan di detail pesanan. Metode cetak Bluetooth ke printer fisik dipilih di akhir S7 (lihat Bagian 7.5); sebelum itu minta Owner info merek/model printer. **Jika ada error di S6:** perbaiki file S6 sesuai pesan error.
+**Jika Owner melaporkan daftar pesanan, ubah status, lunas, batal, dan pratinjau struk/KOT berfungsi:** tandai S7 `[x]`. Tanyakan merek/model printer thermal dan jenis koneksinya (Bluetooth klasik/BLE), lalu kerjakan **S7b**: (1) periksa dokumentasi terbaru paket Flutter printer Bluetooth (mis. `print_bluetooth_thermal`) di pub.dev sebelum memakainya; (2) tambah di `mobile_src/pubspec.yaml` dan `mobile_src/lib/main.dart`: `JavaScriptChannel` bernama `OviPrinter` (aksi: daftar printer terpasang, pilih printer, cetak byte ESC/POS) + izin Bluetooth di `scripts/buat-apk.cjs` (patch AndroidManifest: BLUETOOTH, BLUETOOTH_ADMIN maxSdk 30, BLUETOOTH_CONNECT, BLUETOOTH_SCAN); (3) server: `App\Services\EscPos` yang membuat byte ESC/POS struk dan KOT (58/80 mm) + endpoint JSON `GET /app/orders/{order}/escpos/{receipt|kot}` (base64); (4) dialog cetak memakai `window.OviPrinter` bila ada, jika tidak ada jatuh ke halaman cetak HTML; (5) halaman pilih printer; (6) jalankan ulang `node scripts/buat-apk.cjs` dan pandu Owner memasang APK baru, memasangkan (pairing) printer di pengaturan Bluetooth HP, memilih printer di aplikasi. **Jika ada error di S7:** perbaiki file S7 sesuai pesan error.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**
