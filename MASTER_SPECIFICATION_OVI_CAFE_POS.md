@@ -236,17 +236,18 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-04 (rancangan ulang v2.0; belum ada kode)
-**Environment laptop:** BELUM DIPERIKSA (OS, PHP, Composer, Node, MySQL, Git, Android Studio, JDK)
-**Versi yang dipakai:** belum dipilih
-**Folder proyek:** belum dibuat (disarankan `C:\laragon\www\ovi-cafe-pos` jika Windows)
-**Branch/commit terakhir:** belum ada repository
-**Mode kerja Claude:** belum ditentukan (A = Claude Code di VS Code, B = chat claude.ai salin-tempel)
+**Terakhir diperbarui:** 2026-12-04 (S1 selesai, S2 file dibuat — menunggu Owner menjalankan migrate:fresh --seed)
+**Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio: sedang dipasang/menunggu konfirmasi Owner.
+**Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
+**Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
+**Database:** MySQL `ovi_cafe_pos`, user `root`, tanpa password (lokal)
+**Branch/commit terakhir:** master, commit "S1: proyek Laravel awal"
+**Mode kerja Claude:** B (chat claude.ai, Claude mengirim file dalam ZIP untuk diekstrak ke folder proyek)
 
 ### Daftar langkah (centang `[x]` jika benar-benar selesai)
-- [ ] S0 Siapkan laptop (Laragon, Node, Git, VS Code, Android Studio, HP Android)
-- [ ] S1 Proyek Laravel + database + Livewire + Tailwind + Git
-- [ ] S2 Migration dan seeder dummy (tabel MVP)
+- [~] S0 Siapkan laptop (alat sudah ada; Android Studio dan USB debugging HP: Owner bilang sudah)
+- [x] S1 Proyek Laravel + database + Livewire + Git
+- [~] S2 Migration dan seeder dummy (file sudah dibuat dalam ZIP `S2_files.zip`; tinggal dijalankan Owner)
 - [ ] S3 Login, role/permission, layout mobile-first
 - [ ] S4 **APK cangkang (Capacitor) terpasang di HP** ← target malam ini
 - [ ] S5 Kategori dan produk (varian, modifier)
@@ -261,35 +262,43 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [ ] S14 Deploy AnymHost + APK rilis
 
 ### Fitur selesai
-(belum ada)
+- Proyek Laravel dasar berjalan di `http://127.0.0.1:8000`.
 
 ### Sedang dikerjakan
-(belum ada)
+- S2: 3 migration, 14 model, 5 seeder (lihat daftar file).
 
-### File dibuat/diubah (ringkas)
-(belum ada)
+### File dibuat/diubah (S2)
+- `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
+- `database/migrations/2026_12_04_000002_create_catalog_tables.php` (settings, categories, products, product_variants, modifier_groups, modifiers, product_modifier_groups, dining_tables)
+- `database/migrations/2026_12_04_000003_create_order_tables.php` (order_number_sequences, orders, order_items, order_item_modifiers, order_status_histories, payments, print_jobs)
+- `app/Models/*.php` (User [diganti; method `can_do()` dan `isOwner()`], Setting [get/put], Category, Product, ProductVariant, ModifierGroup, Modifier, DiningTable, Order, OrderItem, OrderItemModifier, OrderStatusHistory, Payment, PrintJob)
+- `database/seeders/*.php` (DatabaseSeeder, UserSeeder, SettingSeeder, DummyCatalogSeeder, TableSeeder)
 
 ### Database / migration
-(belum ada)
+- Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
+- Akun awal (WAJIB diganti nanti): `owner@ovicafe.local` / `Owner123!` (OWNER); `kasir@ovicafe.local` / `Kasir123!` (EMPLOYEE).
+- Data dummy bertanda `[DUMMY]` dan `[TBD_OWNER]`: 3 kategori, 8 produk, varian Regular/Large, grup topping, 8 meja, settings default.
 
 ### Perintah penting yang sudah dijalankan
-(belum ada)
+- S1: `composer create-project laravel/laravel`, `composer require livewire/livewire`, `npm install`, `npm run build`, `php artisan migrate`, `git init`, commit pertama.
 
 ### Error dan penyelesaian
-(belum ada)
+- `rmdir ovi-temp` gagal karena `robocopy /MOVE` sudah menghapus folder sementara; tidak berdampak.
 
 ### Data Owner yang sudah diterima
 (belum ada — semua masih `TBD_OWNER`)
 
 ### Keputusan baru (selain Bagian 0)
-(belum ada)
+- Tabel `users` memakai login email (bawaan Laravel), bukan username.
+- Permission dicek lewat `User::can_do('nama.permission')`.
+- Nomor pesanan: tabel `order_number_sequences` (per tanggal), dibuat server di dalam transaksi pada S6.
 
 ### Risiko / blocker
 - Printer Bluetooth: kompatibilitas plugin belum diketahui (menunggu merek/model printer Owner).
-- Android Studio dan SDK memerlukan unduhan besar; mulai S0 lebih dulu agar tidak menunda.
+- PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**S0:** Claude meminta Owner menjalankan satu perintah pengecekan versi di terminal VS Code (`php -v`, `composer -V`, `node -v`, `npm -v`, `git --version`, `mysql --version`), lalu memandu memasang yang belum ada (Laragon Full, Android Studio). Setelah lengkap lanjut S1: buat proyek `ovi-cafe-pos`.
+**Jika Owner melaporkan `php artisan migrate:fresh --seed` sukses:** tandai S2 `[x]`, lanjut **S3**: buat halaman `/login` (Livewire/Blade), middleware `EnsurePermission` (memakai `User::can_do`), layout mobile-first di `resources/views/layouts/app.blade.php` dengan tema warna brand, route `/app` dashboard kosong, tombol logout. **Jika error:** perbaiki file migration/seeder yang disebut pada pesan error.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**
