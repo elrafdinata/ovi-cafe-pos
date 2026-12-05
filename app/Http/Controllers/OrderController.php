@@ -6,6 +6,7 @@ use App\Exceptions\OrderException;
 use App\Models\Order;
 use App\Models\PrintJob;
 use App\Models\Setting;
+use App\Services\EscPos;
 use App\Services\OrderWorkflow;
 use App\Support\Msg;
 use Illuminate\Http\Request;
@@ -116,14 +117,45 @@ class OrderController extends Controller
         return view('orders.print', [
             'order'  => $order,
             'doc'    => $doc,
-            'paper'  => Setting::get('paper_width', '58') === '80' ? 80 : 58,
-            'store'  => [
-                'name'    => Setting::get('store_name', 'OVI CAFE'),
-                'address' => Setting::get('store_address', ''),
-                'phone'   => Setting::get('store_phone', ''),
-                'footer'  => Setting::get('receipt_footer', 'Terima kasih!'),
-            ],
+            'paper'  => $this->paper(),
+            'store'  => $this->storeInfo(),
         ]);
+    }
+
+    /** Data ESC/POS untuk dikirim ke printer Bluetooth lewat aplikasi HP. */
+    public function escpos(Order $order, string $doc)
+    {
+        abort_unless(in_array($doc, ['receipt', 'kot', 'both'], true), 404);
+
+        $order->load(['items.modifiers', 'payments', 'table', 'creator']);
+
+        $paper = $this->paper();
+        $store = $this->storeInfo();
+        $jobs  = [];
+
+        if ($doc === 'receipt' || $doc === 'both') {
+            $jobs[] = ['doc' => 'RECEIPT', 'data' => EscPos::receipt($order, $store, $paper)];
+        }
+        if ($doc === 'kot' || $doc === 'both') {
+            $jobs[] = ['doc' => 'KOT', 'data' => EscPos::kot($order, $store, $paper)];
+        }
+
+        return response()->json(['ok' => true, 'jobs' => $jobs]);
+    }
+
+    private function paper(): int
+    {
+        return Setting::get('paper_width', '58') === '80' ? 80 : 58;
+    }
+
+    private function storeInfo(): array
+    {
+        return [
+            'name'    => Setting::get('store_name', 'OVI CAFE'),
+            'address' => Setting::get('store_address', ''),
+            'phone'   => Setting::get('store_phone', ''),
+            'footer'  => Setting::get('receipt_footer', 'Terima kasih!'),
+        ];
     }
 
     /** Mencatat bahwa pengguna memilih mencetak (dipanggil oleh dialog cetak). */
@@ -132,6 +164,7 @@ class OrderController extends Controller
         $data = $request->validate([
             'docs'   => ['required', 'array', 'min:1', 'max:2'],
             'docs.*' => [Rule::in(['RECEIPT', 'KOT'])],
+            'result' => ['nullable', Rule::in(['REQUESTED', 'PRINTED', 'FAILED'])],
         ]);
 
         foreach (array_unique($data['docs']) as $doc) {
@@ -140,7 +173,7 @@ class OrderController extends Controller
                 'doc_type'      => $doc,
                 'printer_label' => null,
                 'user_id'       => $request->user()->id,
-                'result'        => 'REQUESTED',
+                'result'        => $data['result'] ?? 'REQUESTED',
             ]);
         }
 

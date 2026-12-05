@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+
+import 'printer_bridge.dart';
 
 const Color kEspresso = Color(0xFF4B2E20);
 const Color kCream = Color(0xFFF5EBDD);
@@ -195,6 +199,12 @@ class _WebPageState extends State<WebPage> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(kCream)
+      ..addJavaScriptChannel(
+        'OviPrinter',
+        onMessageReceived: (JavaScriptMessage m) {
+          _handlePrinter(m.message);
+        },
+      )
       ..setNavigationDelegate(NavigationDelegate(
         onPageStarted: (_) {
           if (mounted) setState(() => _loading = true);
@@ -212,6 +222,23 @@ class _WebPageState extends State<WebPage> {
         },
       ))
       ..loadRequest(Uri.parse(widget.url));
+  }
+
+  /// Menerima perintah cetak dari halaman web dan membalas lewat JavaScript.
+  Future<void> _handlePrinter(String raw) async {
+    int id = 0;
+    Map<String, dynamic> result;
+    try {
+      final msg = jsonDecode(raw) as Map<String, dynamic>;
+      id = (msg['id'] as num).toInt();
+      result = await PrinterBridge.handle(msg);
+    } catch (e) {
+      result = {'ok': false, 'error': 'exception', 'message': 'Kesalahan printer: $e'};
+    }
+    if (!mounted) return;
+    await _controller.runJavaScript(
+      'window.__oviPrinterReply && window.__oviPrinterReply($id, ${jsonEncode(result)});',
+    );
   }
 
   void _retry() {

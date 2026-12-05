@@ -33,6 +33,14 @@ try {
       '<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:usesCleartextTraffic="true"'
     );
   }
+  if (!x.includes('BLUETOOTH_CONNECT')) {
+    const perms = [
+      '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>',
+      '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>',
+      '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>',
+    ].join('\n    ');
+    x = x.replace('<application', perms + '\n    <application');
+  }
   x = x.replace(/android:label="[^"]*"/, 'android:label="OVI CAFE POS"');
   fs.writeFileSync(manifest, x);
 

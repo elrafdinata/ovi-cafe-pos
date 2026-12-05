@@ -21,6 +21,32 @@
             } }
         }
     </script>
+    <script>
+    // Jembatan ke aplikasi HP (Flutter). Di browser komputer jembatan ini tidak ada.
+    (function () {
+        var pending = {}, seq = 0;
+        window.__oviPrinterReply = function (id, payload) {
+            var p = pending[id];
+            if (p) { delete pending[id]; p(payload); }
+        };
+        function has() { return !!(window.OviPrinter && window.OviPrinter.postMessage); }
+        window.OviPrint = {
+            hasBridge: has,
+            call: function (action, params) {
+                return new Promise(function (resolve) {
+                    if (!has()) { resolve({ ok: false, error: 'no_bridge', message: 'Fitur cetak hanya tersedia di aplikasi HP.' }); return; }
+                    var id = ++seq;
+                    pending[id] = resolve;
+                    var msg = Object.assign({ id: id, action: action }, params || {});
+                    window.OviPrinter.postMessage(JSON.stringify(msg));
+                    setTimeout(function () {
+                        if (pending[id]) { delete pending[id]; resolve({ ok: false, error: 'timeout', message: 'Printer tidak merespons. Coba lagi.' }); }
+                    }, 30000);
+                });
+            }
+        };
+    })();
+    </script>
 </head>
 <body class="bg-warm text-deep font-sans min-h-screen pb-24">
 

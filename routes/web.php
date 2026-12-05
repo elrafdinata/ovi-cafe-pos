@@ -5,6 +5,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ModifierController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePermission;
@@ -46,6 +47,11 @@ Route::middleware('auth')->prefix('app')->group(function () {
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::get('/orders/{order}/print/{doc}', [OrderController::class, 'print'])->name('orders.print');
         Route::post('/orders/{order}/print-log', [OrderController::class, 'printLog'])->name('orders.print.log');
+        Route::get('/orders/{order}/escpos/{doc}', [OrderController::class, 'escpos'])->name('orders.escpos');
+
+        // Atur printer di HP (data printer tersimpan di HP; ukuran kertas di server)
+        Route::get('/printers', [PrinterController::class, 'index'])->name('printers');
+        Route::get('/printers/test/{kind}', [PrinterController::class, 'test'])->name('printers.test');
     });
 
     // ----- Pesanan: UBAH STATUS / BATAL / LUNAS -----
@@ -54,6 +60,9 @@ Route::middleware('auth')->prefix('app')->group(function () {
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
         Route::post('/orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
     });
+
+    // Ukuran kertas (Owner)
+    Route::post('/printers/paper', [PrinterController::class, 'paper'])->middleware(EnsureOwner::class)->name('printers.paper');
 
     // ----- Kasir (POS) -----
     Route::middleware(EnsurePermission::class . ':pos.use')->group(function () {

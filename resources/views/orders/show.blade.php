@@ -8,29 +8,70 @@
     $payment    = $order->payments->last();
     $openDialog = request()->boolean('print');
     $input      = 'w-full rounded-lg border border-cream bg-white px-3 py-2';
+    $cfg = [
+        'dlg'        => $openDialog,
+        'escposUrl'  => url('/app/orders/' . $order->id . '/escpos') . '/',
+        'printUrl'   => url('/app/orders/' . $order->id . '/print') . '/',
+        'logUrl'     => route('orders.print.log', $order),
+        'printersUrl'=> route('printers'),
+    ];
 @endphp
 
-<div x-data="{
-        dlg: {{ $openDialog ? 'true' : 'false' }},
-        busy: false,
-        async go(docs, page) {
-            if (this.busy) return;
-            this.busy = true;
+<script>
+function orderShow(cfg) {
+    return {
+        dlg: cfg.dlg, busy: false, msg: '', err: '',
+        payMethod: 'CASH', received: '',
+
+        async log(docs, result) {
             try {
-                await fetch('{{ route('orders.print.log', $order) }}', {
+                await fetch(cfg.logUrl, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
                     },
-                    body: JSON.stringify({ docs: docs })
+                    body: JSON.stringify({ docs: docs, result: result })
                 });
             } catch (e) {}
-            window.location = '{{ url('/app/orders/' . $order->id . '/print') }}/' + page + '?auto=1';
         },
-        payMethod: 'CASH', received: ''
-     }" x-cloak>
+
+        async go(docs, page) {
+            if (this.busy) return;
+            this.busy = true; this.msg = ''; this.err = '';
+
+            // Di aplikasi HP: kirim langsung ke printer Bluetooth
+            if (window.OviPrint && window.OviPrint.hasBridge()) {
+                try {
+                    const res = await fetch(cfg.escposUrl + page, { headers: { 'Accept': 'application/json' } });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal menyiapkan data cetak.');
+
+                    let allOk = true;
+                    for (const job of data.jobs) {
+                        const kind = job.doc === 'KOT' ? 'kot' : 'receipt';
+                        const r = await window.OviPrint.call('print', { kind: kind, data: job.data });
+                        await this.log([job.doc], r.ok ? 'PRINTED' : 'FAILED');
+                        if (!r.ok) { allOk = false; this.err = r.message || r.error || 'Gagal mencetak.'; break; }
+                    }
+                    if (allOk) this.msg = 'Berhasil dikirim ke printer.';
+                } catch (e) {
+                    this.err = e.message || 'Gagal mencetak.';
+                }
+                this.busy = false;
+                return;
+            }
+
+            // Di browser komputer: halaman cetak
+            await this.log(docs, 'REQUESTED');
+            window.location = cfg.printUrl + page + '?auto=1';
+        }
+    };
+}
+</script>
+
+<div x-data="orderShow(@js($cfg))" x-cloak>
 
     <div class="flex items-center justify-between mb-2">
         <a href="{{ route('orders') }}" class="text-sm text-espresso underline">← Daftar pesanan</a>
@@ -173,6 +214,12 @@
                         class="w-full bg-espresso text-cream font-semibold rounded-lg py-3">🍳 Cetak KOT (dapur)</button>
                 <button type="button" x-on:click="go(['RECEIPT','KOT'], 'both')" x-bind:disabled="busy"
                         class="w-full bg-cream text-espresso font-semibold rounded-lg py-3">Cetak keduanya</button>
+                <div x-show="busy" class="text-sm text-center text-espresso">Mengirim ke printer…</div>
+                <div x-show="msg" class="text-sm bg-green-100 text-green-800 rounded-lg p-2" x-text="msg"></div>
+                <div x-show="err" class="text-sm bg-red-100 text-red-800 rounded-lg p-2">
+                    <span x-text="err"></span>
+                </div>
+                <a href="{{ route('printers') }}" class="block text-center text-sm text-espresso underline">Atur printer</a>
                 <button type="button" x-on:click="dlg = false"
                         class="w-full text-espresso rounded-lg py-2 text-sm">Batal</button>
             </div>
