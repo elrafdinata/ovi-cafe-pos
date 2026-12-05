@@ -88,6 +88,9 @@ class OrderService
 
             $this->saveItems($order, $lines);
 
+            // Pesanan kasir langsung CONFIRMED → stok bahan berkurang sesuai resep
+            app(StockService::class)->consumeForOrder($order);
+
             OrderStatusHistory::create([
                 'order_id'    => $order->id,
                 'from_status' => null,

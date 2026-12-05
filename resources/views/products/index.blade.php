@@ -49,6 +49,9 @@
                     <span class="ml-1 text-xs bg-red-100 text-red-700 rounded px-2 py-0.5">Nonaktif</span>
                 @endunless
             </div>
+            @if (auth()->user()->can_do('inventory.view'))
+                <a href="{{ route('products.recipe', $p) }}" class="text-xs underline text-espresso">Resep &amp; HPP</a>
+            @endif
         </div>
         @if ($canManage)
             <div class="flex flex-col gap-1 text-sm shrink-0">

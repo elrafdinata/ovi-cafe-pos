@@ -23,6 +23,11 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class)->orderBy('sort_order');
     }
 
+    public function recipeItems()
+    {
+        return $this->hasMany(RecipeItem::class);
+    }
+
     public function modifierGroups()
     {
         return $this->belongsToMany(ModifierGroup::class, 'product_modifier_groups');

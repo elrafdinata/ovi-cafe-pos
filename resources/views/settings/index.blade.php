@@ -88,7 +88,7 @@
 
     <label class="flex items-center gap-2 text-sm bg-cream rounded-xl p-3">
         <input type="checkbox" name="allow_negative_stock" value="1" @checked($v['allow_negative_stock'] === '1')>
-        Izinkan stok bahan minus (dipakai saat fitur stok aktif nanti)
+        Izinkan stok bahan minus (penjualan tetap jalan walau stok bahan di sistem kurang)
     </label>
 
     <button class="w-full bg-caramel text-white font-semibold rounded-lg py-3">Simpan pengaturan</button>

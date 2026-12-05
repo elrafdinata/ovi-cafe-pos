@@ -3,10 +3,14 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ModifierController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PrinterController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\RecipeController;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
@@ -15,6 +19,7 @@ use App\Http\Controllers\TableController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePermission;
+use App\Models\Ingredient;
 use App\Models\Order;
 use App\Services\SalesReport;
 use Illuminate\Support\Facades\Hash;
@@ -56,6 +61,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
             'unpaidToday'  => $sum['unpaid_total'],
             'activeOrders' => Order::whereIn('status', ['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])->count(),
             'pendingCount' => Order::where('status', 'PENDING')->count(),
+            'lowStock'     => Ingredient::where('is_active', true)->where('min_stock', '>', 0)->whereColumn('stock', '<=', 'min_stock')->count(),
             'weakPassword' => Hash::check('Owner123!', $user->password) || Hash::check('Kasir123!', $user->password),
         ]);
     })->middleware(EnsurePermission::class . ':dashboard.view')->name('dashboard');
@@ -130,6 +136,40 @@ Route::middleware('auth')->prefix('app')->group(function () {
         Route::post('/tables/{table}/status', [TableController::class, 'status'])->name('tables.status');
         Route::post('/tables/{table}/toggle', [TableController::class, 'toggle'])->name('tables.toggle');
         Route::delete('/tables/{table}', [TableController::class, 'destroy'])->name('tables.destroy');
+    });
+
+    // ----- Stok bahan dan resep -----
+    Route::middleware(EnsurePermission::class . ':inventory.view')->group(function () {
+        Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory');
+        Route::get('/inventory/{ingredient}', [InventoryController::class, 'show'])->whereNumber('ingredient')->name('inventory.show');
+        Route::get('/products/{product}/recipe', [RecipeController::class, 'show'])->whereNumber('product')->name('products.recipe');
+    });
+
+    Route::middleware(EnsurePermission::class . ':inventory.manage')->group(function () {
+        Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
+        Route::put('/inventory/{ingredient}', [InventoryController::class, 'update'])->name('inventory.update');
+        Route::post('/inventory/{ingredient}/toggle', [InventoryController::class, 'toggle'])->name('inventory.toggle');
+        Route::post('/inventory/{ingredient}/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
+        Route::put('/products/{product}/recipe', [RecipeController::class, 'update'])->name('products.recipe.update');
+    });
+
+    // ----- Supplier dan pembelian -----
+    Route::middleware(EnsurePermission::class . ':purchases.manage')->group(function () {
+        Route::get('/purchases/create', [PurchaseController::class, 'create'])->name('purchases.create');
+        Route::post('/purchases', [PurchaseController::class, 'store'])->name('purchases.store');
+        Route::post('/purchases/{purchase}/receive', [PurchaseController::class, 'receive'])->name('purchases.receive');
+        Route::post('/purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])->name('purchases.cancel');
+        Route::post('/purchases/{purchase}/pay', [PurchaseController::class, 'pay'])->name('purchases.pay');
+
+        Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+        Route::post('/suppliers/{supplier}/toggle', [SupplierController::class, 'toggle'])->name('suppliers.toggle');
+    });
+
+    Route::middleware(EnsurePermission::class . ':purchases.view')->group(function () {
+        Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers');
+        Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases');
+        Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])->whereNumber('purchase')->name('purchases.show');
     });
 
     // ----- Laporan penjualan -----

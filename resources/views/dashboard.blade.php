@@ -10,6 +10,12 @@
         </a>
     @endif
 
+    @if ($lowStock > 0 && auth()->user()->can_do('inventory.view'))
+        <a href="{{ route('inventory') }}" class="block mb-4 bg-orange-100 text-orange-900 text-sm rounded-lg p-3 font-semibold">
+            ⚠ {{ $lowStock }} bahan stoknya menipis — ketuk untuk melihat
+        </a>
+    @endif
+
     @if ($weakPassword)
         <a href="{{ route('account') }}" class="block mb-4 bg-yellow-100 text-yellow-900 text-sm rounded-lg p-3">
             ⚠ Anda masih memakai password bawaan. <b>Ketuk di sini untuk menggantinya.</b>

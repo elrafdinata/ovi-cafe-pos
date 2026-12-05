@@ -14,9 +14,13 @@ class Permissions
             'orders.view'        => 'Melihat pesanan dan mencetak struk/KOT',
             'orders.manage'      => 'Mengubah status, membatalkan, dan melunasi pesanan',
             'tables.view'        => 'Melihat meja',
-            'tables.manage'      => 'Mengelola meja',
+            'tables.manage'      => 'Mengelola meja dan QR meja',
             'products.view'      => 'Melihat produk',
             'products.manage'    => 'Mengelola produk, kategori, dan topping',
+            'inventory.view'     => 'Melihat stok bahan dan resep',
+            'inventory.manage'   => 'Mengelola bahan, resep, dan koreksi stok',
+            'purchases.view'     => 'Melihat supplier dan pembelian',
+            'purchases.manage'   => 'Mengelola supplier, pembelian, dan pembayaran utang',
             'reports.sales.view' => 'Melihat laporan penjualan',
         ];
     }

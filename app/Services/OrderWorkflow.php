@@ -59,6 +59,10 @@ class OrderWorkflow
                 'user_id'     => $user->id,
             ]);
 
+            if ($to === 'CONFIRMED') {
+                app(StockService::class)->consumeForOrder($o);
+            }
+
             if ($to === 'CONFIRMED' && $o->dining_table_id) {
                 DiningTable::where('id', $o->dining_table_id)->update(['status' => 'OCCUPIED']);
             }
@@ -85,6 +89,8 @@ class OrderWorkflow
             }
             $o->cancel_reason = $reason;
             $o->save();
+
+            app(StockService::class)->returnForOrder($o);
 
             OrderStatusHistory::create([
                 'order_id'    => $o->id,

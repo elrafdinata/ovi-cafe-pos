@@ -241,7 +241,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-05 (S8 dianggap selesai; S9 file dibuat — menunggu Owner mencoba website pelanggan dan QR meja. Cetak Bluetooth S7b: masih menunggu hasil uji dengan printer asli)
+**Terakhir diperbarui:** 2026-12-05 (S9 dianggap selesai; S10 file dibuat — menunggu Owner menjalankan `php artisan migrate --force` dan mencoba stok/resep/pembelian. Cetak Bluetooth S7b masih menunggu uji printer asli. Data hosting AnymHost belum ada, S14 ditunda)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal (sudah pernah dipakai Owner untuk proyek Karaksa Waste). Terverifikasi `flutter doctor -v`: Flutter 3.50.1 (Dart 3.14.0) di `C:\src\flutter`, Android SDK 36.1.0 di `C:\Users\Pongo\AppData\Local\Android\sdk`, JDK Temurin 17.0.18, semua lisensi Android diterima. Visual Studio tidak terpasang (tidak diperlukan).
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -260,8 +260,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [x] S7 Daftar pesanan + status + pembatalan + lunas + struk/KOT (HTML) + dialog cetak + `print_jobs` (Owner sudah dipandu mencoba)
 - [~] S7b Cetak ke printer Bluetooth lewat cangkang Flutter (file dalam `S7b_files.zip`; Owner perlu menjalankan `node scripts/buat-apk.cjs` lagi, memasang APK baru, memasangkan printer, memilih printer, tes cetak). Merek/model printer Owner: belum diketahui
 - [x] S8 Meja, pengaturan toko, dashboard/laporan sederhana, kelola karyawan, ganti password (Owner melanjutkan ke S9)
-- [~] S9 Website pelanggan + QR meja (file dalam `S9_files.zip`; tinggal diekstrak dan dicoba Owner; hanya bisa diakses dari Wi-Fi kafe sampai S14 hosting)
-- [ ] S10 Inventaris, resep, HPP, supplier, pembelian
+- [x] S9 Website pelanggan + QR meja (Owner melanjutkan ke S10)
+- [~] S10 Inventaris, resep, HPP, supplier, pembelian (file dalam `S10_files.zip`; Owner perlu `php artisan migrate --force`, lalu isi bahan, resep, stok awal)
 - [ ] S11 Keuangan: shift, pengeluaran, modal, penarikan, laba rugi
 - [ ] S12 Promo/voucher + audit log + backup
 - [ ] S13 Offline + sinkronisasi
@@ -272,6 +272,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Database MVP + data dummy terisi (S2).
 - Login + hak akses + layout (S3).
 - Kategori, produk, varian, topping, gambar (S5).
+- Website pelanggan, pemesanan tamu, lacak pesanan, QR meja (S9).
 - Meja, Pengaturan, Laporan, Karyawan, Akun (S8) → Fase 1 / MVP lengkap.
 - Daftar pesanan, ubah status, lunas, batal, struk/KOT HTML + dialog cetak (S7).
 - Build APK dengan cetak Bluetooth: build sempat gagal karena compileSdk 37 (sudah diperbaiki di `scripts/buat-apk.cjs`).
@@ -279,7 +280,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - APK Flutter WebView terpasang di HP. Alamat server di HP: `http://10.95.193.218:8000` (IP `192.168.56.1` = adaptor VirtualBox, JANGAN dipakai; jika Wi-Fi/IP berubah, ubah lewat tombol "Ubah alamat server" di aplikasi).
 
 ### Sedang dikerjakan
-- S9: website pelanggan (`/`, `/menu`, `/t/{token}`, `/track`, `/privasi`), pemesanan tamu, QR meja, banner pesanan online di dashboard.
+- S10: stok bahan, resep per produk + HPP, pengurangan stok otomatis, supplier, pembelian + terima barang + utang supplier, banner stok menipis.
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -351,6 +352,16 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `resources/views/layouts/public.blade.php`, `public/home.blade.php`, `public/menu.blade.php`, `public/track.blade.php`, `public/privacy.blade.php`, `tables/qr.blade.php`
 - `resources/views/settings/index.blade.php` (diganti: saklar "Terima pesanan online"), `tables/index.blade.php` (tombol "Cetak QR meja"), `orders/index.blade.php` (muat ulang otomatis 30 detik di tab Aktif), `dashboard.blade.php` (banner pesanan online menunggu)
 
+### File dibuat/diubah (S10)
+- `database/migrations/2026_12_05_000001_create_inventory_tables.php` (JALANKAN `php artisan migrate --force`, BUKAN migrate:fresh): `suppliers`, `ingredients`, `recipe_items`, `stock_movements`, `purchase_orders`, `purchase_order_items`, `purchase_payments`
+- `app/Models/`: `Supplier`, `Ingredient`, `RecipeItem`, `StockMovement`, `PurchaseOrder`, `PurchaseOrderItem`, `PurchasePayment`; `Product.php` (diganti: relasi `recipeItems`)
+- `app/Services/StockService.php` (`move`, `consumeForOrder`, `returnForOrder`, `receivePurchase`, `adjust`), `OrderService.php` (diganti: memanggil `consumeForOrder` di `createFromPos`), `OrderWorkflow.php` (diganti: `consumeForOrder` saat → CONFIRMED, `returnForOrder` saat batal)
+- `app/Http/Controllers/InventoryController.php`, `RecipeController.php`, `SupplierController.php`, `PurchaseController.php`
+- `app/Support/Fmt.php` (format angka/label), `Permissions.php` (diganti: tambah inventory.view/manage, purchases.view/manage)
+- `routes/web.php` (diganti: `inventory*`, `products.recipe*`, `suppliers*`, `purchases*`; dashboard menambah `lowStock`)
+- `resources/views/inventory/index|show`, `recipes/show`, `suppliers/index`, `purchases/index|create|show`
+- `resources/views/layouts/app.blade.php` (diganti: menu "Stok"), `dashboard.blade.php` (banner stok menipis), `products/index.blade.php` (tautan "Resep & HPP"), `settings/index.blade.php` (teks stok minus)
+
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
 - Akun awal (WAJIB diganti nanti): `owner@ovicafe.local` / `Owner123!` (OWNER); `kasir@ovicafe.local` / `Kasir123!` (EMPLOYEE).
@@ -389,18 +400,22 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - S9: pesanan website selalu `PENDING` + `UNPAID` (staf mengonfirmasi lewat `OrderWorkflow`, pembayaran dikonfirmasi kasir; tidak ada verifikasi pembayaran otomatis). `source` = `QR_TABLE` bila pelanggan datang lewat QR meja (token meja disimpan di sesi server), selain itu `WEBSITE`. Jenis layanan web: meja QR → DINE_IN; tanpa meja → TAKEAWAY atau DELIVERY (ongkir dikonfirmasi kafe lewat telepon/WhatsApp, belum ada hitungan ongkir di sistem). Diskon tidak tersedia untuk pelanggan. Pelacakan: kode pesanan + 9 angka terakhir nomor HP. Anti-penyalahgunaan: throttle, kolom jebakan bot `website`, maksimal 3 pesanan PENDING per nomor HP per jam, qty maks 20 per item. Pengaturan `online_ordering` ('1' default) menutup/membuka pemesanan online.
 - S9: halaman `/` untuk browser menampilkan website; untuk WebView aplikasi HP (User-Agent berisi `; wv)`) langsung redirect ke `/app` — jadi APK tidak perlu dibuat ulang. Link login staf ada di footer website (`/login`).
 - S9: QR meja berisi `url('/t/{qr_token}')` berdasarkan host saat halaman `/app/tables/qr` dibuka; cetak QR final SETELAH domain produksi aktif. QR dirender di browser memakai qrcodejs (CDN cdnjs).
+- S10 penyederhanaan (disengaja, bisa diperluas nanti): satuan bahan = teks bebas pada kolom `ingredients.unit` (tidak ada tabel `units`; resep, stok, pembelian memakai satuan yang sama); resep satu per produk (tabel `recipe_items` saja, tanpa tabel `recipes`) dan SEMUA varian memakai resep yang sama; topping/modifier BELUM mengurangi stok; opname dan bahan terbuang dicatat sebagai pergerakan di `stock_movements` (tipe ADJUST/WASTE, tidak ada tabel `stock_adjustments`/`waste_records`); penerimaan barang terjadi pada pembelian itu sendiri (tidak ada tabel `goods_receipts`; satu pembelian diterima sekali, semua bahan sekaligus); pembayaran utang supplier dicatat di `purchase_payments` dan akan dihubungkan ke laporan keuangan di S11.
+- S10 aturan stok: stok berkurang saat pesanan CONFIRMED (pesanan kasir langsung; pesanan web saat staf konfirmasi) sesuai resep; kembali saat dibatalkan (hanya yang pernah dikurangi, tidak ganda). Jika stok tidak cukup dan `allow_negative_stock` = '0' (bawaan), konfirmasi/penjualan DITOLAK dengan pesan jelas (pesanan kasir tidak tersimpan). Produk tanpa resep tidak mengurangi stok. Pesanan lama (sebelum S10) tidak punya pergerakan stok sehingga pembatalannya tidak mengembalikan stok.
+- S10 biaya: `ingredients.cost_per_unit` = harga rata-rata tertimbang per satuan (decimal 4 desimal — satu-satunya pengecualian aturan "uang bulat Rupiah"; HPP produk dibulatkan ke Rupiah saat ditampilkan). Dihitung ulang tiap "Terima barang"; stok negatif dianggap 0 saat menghitung rata-rata. Pembelian ditulis dengan jumlah (satuan bahan) dan HARGA TOTAL per baris.
 - Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
 - Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
 ### Risiko / blocker
 - Printer Bluetooth: kompatibilitas plugin belum diketahui (menunggu merek/model printer Owner).
 - Build APK lokal bergantung pada Flutter + Android SDK + lisensi Android yang benar; jika gagal, minta Owner menempel output terminal. GitHub Actions tersedia sebagai cadangan.
+- Jika stok bahan belum diisi tetapi resep sudah dibuat dan stok minus tidak diizinkan, kasir akan ditolak menjual produk itu. Urutan aman: tambah bahan + stok awal → buat resep → baru jual.
 - Paket `print_bluetooth_thermal` dan `permission_handler` belum diuji dengan Flutter 3.50.1 + printer Owner; jika `flutter build` gagal atau printer tidak mau cetak, minta Owner menempel output/pesan error.
 - Unggah gambar dari dalam APK (WebView) belum terverifikasi; jika tombol pilih file tidak berfungsi di HP, unggah gambar lewat browser laptop. Perbaikan di cangkang Flutter dapat dilakukan belakangan.
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika Owner melaporkan website dan QR meja berfungsi:** tandai S9 `[x]`. Tanyakan prioritas berikut dan kerjakan sesuai jawaban: **(a) S14 Deploy AnymHost** — jika Owner sudah punya domain dan akses hosting (paket, PHP versi, SSH, MySQL, Cron, SSL): buat panduan unggah Laravel ke hosting (build aset, `.env` produksi, `APP_DEBUG=false`, `php artisan migrate --force`, `storage:link` atau tetap rute `/media`, izin folder `storage` dan `bootstrap/cache`), ganti alamat server di aplikasi HP menjadi domain HTTPS, cetak ulang QR meja, ganti password bawaan, backup database sebelum migrasi; **(b) S10 Inventaris** — bahan, satuan, resep, HPP, stok masuk/keluar, stok minimum, opname, bahan rusak, supplier, pembelian, pengurangan stok saat pesanan `CONFIRMED` (hook di `OrderWorkflow::advance` dan `OrderService::createFromPos`), pengembalian stok saat batal; **(c) S11 Keuangan** — shift kasir, pengeluaran, modal, penarikan Owner, laporan laba rugi. Rekomendasi: (a) bila data hosting sudah ada, jika tidak (b) lalu (c). **Jika ada error di S9:** perbaiki sesuai pesan error.
+**Jika Owner melaporkan S10 berfungsi:** tandai S10 `[x]`. Lanjut sesuai prioritas Owner: **(a) S14 Deploy AnymHost** bila data hosting sudah ada (domain, paket, akses SSH/MySQL/Cron/SSL) — panduan unggah Laravel, `.env` produksi (`APP_DEBUG=false`), `php artisan migrate --force`, izin folder `storage` dan `bootstrap/cache`, alamat server di aplikasi HP diganti ke domain HTTPS, cetak ulang QR meja, backup database; **(b) S11 Keuangan** — shift kasir (buka/tutup, selisih kas), pengeluaran + kategori, modal, penarikan Owner, hubungkan pembayaran utang supplier (`purchase_payments`), laporan laba rugi (penjualan bersih − HPP aktual dari `stock_movements`/resep − biaya operasional; penarikan Owner dan modal bukan biaya/omzet); **(c) S12** promo/voucher, audit log, backup manual. Rekomendasi: (a) jika data ada, jika tidak (b). **Jika ada error di S10:** perbaiki sesuai pesan; kemungkinan umum: migration belum dijalankan (`php artisan migrate --force`), izin `inventory.*`/`purchases.*` belum diberikan ke karyawan.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**
