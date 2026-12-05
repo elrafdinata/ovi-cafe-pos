@@ -13,7 +13,12 @@
     ];
 @endphp
 
-<h2 class="text-xl font-bold mb-3">Meja</h2>
+<div class="flex items-center justify-between mb-3">
+    <h2 class="text-xl font-bold">Meja</h2>
+    @if ($canManage)
+        <a href="{{ route('tables.qr') }}" class="text-sm bg-cream text-espresso px-3 py-2 rounded-lg">▦ Cetak QR meja</a>
+    @endif
+</div>
 
 @if ($canManage)
     <form method="POST" action="{{ route('tables.store') }}" class="bg-cream rounded-xl p-3 mb-4 flex gap-2">

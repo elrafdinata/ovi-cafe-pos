@@ -20,6 +20,14 @@ class TableController extends Controller
         return view('tables.index', ['tables' => $tables]);
     }
 
+    /** Halaman cetak QR untuk semua meja aktif. */
+    public function qr()
+    {
+        return view('tables.qr', [
+            'tables' => DiningTable::where('is_active', true)->orderBy('id')->get(),
+        ]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

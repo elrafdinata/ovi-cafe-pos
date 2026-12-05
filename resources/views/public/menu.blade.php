@@ -1,0 +1,459 @@
+@extends('layouts.public')
+@section('title', 'Menu — ' . \App\Models\Setting::get('store_name', 'OVI CAFE'))
+
+@section('content')
+<script>
+window.MENU_CFG = @json($cfg);
+
+function menuApp(cfg) {
+  return {
+    cfg: cfg,
+    cats: cfg.categories,
+    products: cfg.products,
+    catId: null,
+    q: '',
+    cart: [],
+
+    modalOpen: false, cur: null, curVariant: null, curMods: {}, curQty: 1, curNotes: '',
+
+    cartOpen: false,
+    name: '', phone: '',
+    serviceType: cfg.table ? 'DINE_IN' : 'TAKEAWAY',
+    address: '', notes: '', pay: 'CASHIER', website: '',
+    busy: false, error: '', done: null,
+
+    rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
+
+    init() {
+      try { this.cart = JSON.parse(localStorage.getItem('ovi_cart') || '[]'); } catch (e) { this.cart = []; }
+      try {
+        this.name = localStorage.getItem('ovi_name') || '';
+        this.phone = localStorage.getItem('ovi_phone') || '';
+      } catch (e) {}
+      this.sanitize();
+      this.$watch('cart', () => {
+        try { localStorage.setItem('ovi_cart', JSON.stringify(this.cart)); } catch (e) {}
+      });
+    },
+
+    // Buang item lama yang produknya sudah berubah / tidak ada, dan hitung ulang harga tampilan.
+    sanitize() {
+      const out = [];
+      (Array.isArray(this.cart) ? this.cart : []).forEach(l => {
+        const p = this.products.find(x => x.id === l.product_id);
+        if (!p) return;
+        const v = p.variants.find(x => x.id === l.variant_id);
+        if (p.variants.length && !v) return;
+        const mods = [];
+        let ok = true;
+        (l.mods || []).forEach(m => {
+          let found = null;
+          p.groups.forEach(g => g.modifiers.forEach(x => { if (x.id === m.id) found = x; }));
+          if (found) { mods.push({ id: found.id, name: found.name, price: found.price }); } else { ok = false; }
+        });
+        if (!ok) return;
+        const unit = Math.max(0, p.price + (v ? v.price_diff : 0) + mods.reduce((s, m) => s + m.price, 0));
+        out.push({
+          key: l.key, product_id: p.id, name: p.name,
+          variant_id: l.variant_id, variant_name: v ? v.name : '',
+          mods: mods, unit: unit,
+          qty: Math.max(1, Math.min(20, Number(l.qty) || 1)),
+          notes: l.notes || ''
+        });
+      });
+      this.cart = out;
+    },
+
+    get filtered() {
+      const q = this.q.trim().toLowerCase();
+      return this.products.filter(p =>
+        (this.catId === null || p.category_id === this.catId) &&
+        (q === '' || p.name.toLowerCase().includes(q))
+      );
+    },
+
+    pick(p) {
+      if (!this.cfg.open) return;
+      if (!p.variants.length && !p.groups.length) { this.addLine(p, null, [], 1, ''); return; }
+      this.cur = p;
+      this.curVariant = p.variants.length ? p.variants[0].id : null;
+      this.curMods = {};
+      this.curQty = 1;
+      this.curNotes = '';
+      this.modalOpen = true;
+    },
+
+    modSelected(g, m) { return (this.curMods[g.id] || []).includes(m.id); },
+
+    toggleMod(g, m) {
+      let arr = (this.curMods[g.id] || []).slice();
+      const i = arr.indexOf(m.id);
+      if (i >= 0) { arr.splice(i, 1); }
+      else if (g.max === 1) { arr = [m.id]; }
+      else if (arr.length < g.max) { arr.push(m.id); }
+      this.curMods = Object.assign({}, this.curMods, { [g.id]: arr });
+    },
+
+    get curUnit() {
+      if (!this.cur) return 0;
+      let u = this.cur.price;
+      const v = this.cur.variants.find(x => x.id === this.curVariant);
+      if (v) u += v.price_diff;
+      this.cur.groups.forEach(g => (this.curMods[g.id] || []).forEach(id => {
+        const m = g.modifiers.find(x => x.id === id);
+        if (m) u += m.price;
+      }));
+      return Math.max(0, u);
+    },
+
+    get curValid() {
+      if (!this.cur) return false;
+      return this.cur.groups.every(g => !g.required || (this.curMods[g.id] || []).length > 0);
+    },
+
+    confirmAdd() {
+      if (!this.curValid) return;
+      const mods = [];
+      this.cur.groups.forEach(g => (this.curMods[g.id] || []).forEach(id => {
+        const m = g.modifiers.find(x => x.id === id);
+        if (m) mods.push({ id: m.id, name: m.name, price: m.price });
+      }));
+      this.addLine(this.cur, this.curVariant, mods, this.curQty, this.curNotes.trim());
+      this.modalOpen = false;
+    },
+
+    addLine(p, variantId, mods, qty, notes) {
+      const v = p.variants.find(x => x.id === variantId);
+      const unit = Math.max(0, p.price + (v ? v.price_diff : 0) + mods.reduce((s, m) => s + m.price, 0));
+      const key = [p.id, variantId, mods.map(m => m.id).sort().join('.'), notes].join('|');
+      const ex = this.cart.find(l => l.key === key);
+      if (ex) { ex.qty = Math.min(20, ex.qty + qty); return; }
+      this.cart.push({
+        key: key, product_id: p.id, name: p.name,
+        variant_id: variantId, variant_name: v ? v.name : '',
+        mods: mods, unit: unit, qty: qty, notes: notes
+      });
+    },
+
+    inc(l) { if (l.qty < 20) l.qty++; },
+    dec(l) {
+      if (l.qty > 1) { l.qty--; }
+      else { this.remove(l); }
+    },
+    remove(l) {
+      this.cart = this.cart.filter(x => x.key !== l.key);
+      if (!this.cart.length) this.cartOpen = false;
+    },
+
+    // total tampilan (server menghitung ulang saat pesanan dikirim)
+    get count() { return this.cart.reduce((s, l) => s + l.qty, 0); },
+    get subtotal() { return this.cart.reduce((s, l) => s + l.unit * l.qty, 0); },
+    get service() { return Math.round(this.subtotal * this.cfg.service / 100); },
+    get tax() { return Math.round((this.subtotal + this.service) * this.cfg.tax / 100); },
+    get total() { return this.subtotal + this.service + this.tax; },
+
+    get phoneOk() { return this.phone.replace(/\D/g, '').length >= 8; },
+    get canOrder() {
+      return this.cfg.open && this.cart.length > 0 && !this.busy &&
+        this.name.trim() !== '' && this.phoneOk &&
+        (this.serviceType !== 'DELIVERY' || this.address.trim() !== '');
+    },
+
+    async submit() {
+      if (!this.canOrder) return;
+      this.error = '';
+      this.busy = true;
+
+      const payload = {
+        customer_name: this.name.trim(),
+        customer_phone: this.phone.trim(),
+        service_type: this.serviceType,
+        delivery_address: this.serviceType === 'DELIVERY' ? this.address.trim() : null,
+        notes: this.notes.trim() || null,
+        pay_pref: this.pay,
+        website: this.website,
+        items: this.cart.map(l => ({
+          product_id: l.product_id, variant_id: l.variant_id, qty: l.qty,
+          notes: l.notes || null, modifier_ids: l.mods.map(m => m.id)
+        }))
+      };
+
+      try {
+        const res = await fetch(this.cfg.orderUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+          },
+          body: JSON.stringify(payload)
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+
+        if (res.ok && data.ok) {
+          try {
+            localStorage.setItem('ovi_name', this.name.trim());
+            localStorage.setItem('ovi_phone', this.phone.trim());
+          } catch (e) {}
+          this.done = data.order;
+          this.cart = [];
+          this.cartOpen = false;
+          this.notes = '';
+        } else if (res.status === 419) {
+          this.error = 'Halaman sudah terlalu lama dibuka. Muat ulang halaman lalu coba lagi.';
+        } else if (res.status === 429) {
+          this.error = 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
+        } else if (data.errors) {
+          this.error = Object.values(data.errors).flat().join(' ');
+        } else {
+          this.error = data.message || ('Gagal mengirim pesanan (kode ' + res.status + ').');
+        }
+      } catch (e) {
+        this.error = 'Tidak dapat terhubung. Periksa koneksi internet lalu coba lagi.';
+      }
+      this.busy = false;
+    }
+  };
+}
+</script>
+
+<div x-data="menuApp(window.MENU_CFG)" x-cloak>
+
+    <div x-show="cfg.table" class="mb-3 bg-cream text-espresso text-sm rounded-lg p-3">
+        🪑 Anda memesan dari <b x-text="cfg.table ? cfg.table.label : ''"></b>. Pesanan akan diantar ke meja Anda.
+    </div>
+    <div x-show="!cfg.open" class="mb-3 bg-red-100 text-red-800 text-sm rounded-lg p-3">
+        Pemesanan online sedang ditutup. Menu tetap bisa dilihat.
+    </div>
+
+    <input type="text" x-model="q" placeholder="Cari menu…"
+           class="w-full rounded-lg border border-cream bg-white px-3 py-3 mb-3">
+
+    <div class="flex gap-2 overflow-x-auto pb-2 mb-3">
+        <button type="button" x-on:click="catId = null"
+                x-bind:class="catId === null ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                class="px-4 py-2 rounded-full text-sm whitespace-nowrap">Semua</button>
+        <template x-for="c in cats" x-bind:key="c.id">
+            <button type="button" x-on:click="catId = c.id"
+                    x-bind:class="catId === c.id ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                    class="px-4 py-2 rounded-full text-sm whitespace-nowrap" x-text="c.name"></button>
+        </template>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <template x-for="p in filtered" x-bind:key="p.id">
+            <button type="button" x-on:click="pick(p)"
+                    class="bg-white border border-cream rounded-xl p-2 text-left active:scale-95 transition">
+                <div class="aspect-square rounded-lg bg-cream flex items-center justify-center overflow-hidden text-4xl mb-2">
+                    <img x-show="p.image_url" x-bind:src="p.image_url" alt="" class="w-full h-full object-cover">
+                    <span x-show="!p.image_url">☕</span>
+                </div>
+                <div class="text-sm font-semibold leading-tight" x-text="p.name"></div>
+                <div class="text-xs text-espresso mt-0.5" x-show="p.description" x-text="p.description"></div>
+                <div class="text-sm font-bold text-caramel mt-1" x-text="rp(p.price)"></div>
+            </button>
+        </template>
+    </div>
+    <div x-show="!filtered.length" class="bg-cream rounded-xl p-6 text-center text-espresso">Tidak ada menu yang cocok.</div>
+
+    <div class="h-24"></div>
+
+    {{-- Bar keranjang --}}
+    <div x-show="cart.length" class="fixed inset-x-0 z-30 px-4" style="bottom: calc(16px + env(safe-area-inset-bottom))">
+        <button type="button" x-on:click="error = ''; cartOpen = true"
+                class="w-full max-w-5xl mx-auto block bg-caramel text-white font-semibold rounded-xl py-3 shadow-lg">
+            🛒 <span x-text="count"></span> item · <span x-text="rp(total)"></span> — Lihat pesanan
+        </button>
+    </div>
+
+    {{-- Pilih varian / topping --}}
+    <div x-show="modalOpen" class="fixed inset-0 z-50 bg-black/50" x-on:click.self="modalOpen = false">
+        <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[90vh] overflow-y-auto"
+             style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
+            <template x-if="cur">
+                <div class="max-w-xl mx-auto">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="text-lg font-bold" x-text="cur.name"></div>
+                            <div class="text-sm text-espresso" x-text="rp(cur.price)"></div>
+                        </div>
+                        <button type="button" class="text-2xl leading-none px-2" x-on:click="modalOpen = false">×</button>
+                    </div>
+
+                    <div x-show="cur.variants.length" class="mb-4">
+                        <div class="font-medium mb-1">Varian</div>
+                        <div class="flex flex-wrap gap-2">
+                            <template x-for="v in cur.variants" x-bind:key="v.id">
+                                <button type="button" x-on:click="curVariant = v.id"
+                                        x-bind:class="curVariant === v.id ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                                        class="px-4 py-2 rounded-lg text-sm">
+                                    <span x-text="v.name"></span>
+                                    <span x-show="v.price_diff !== 0" x-text="' (' + (v.price_diff > 0 ? '+' : '') + rp(v.price_diff) + ')'"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <template x-for="g in cur.groups" x-bind:key="g.id">
+                        <div class="mb-4">
+                            <div class="font-medium mb-1">
+                                <span x-text="g.name"></span>
+                                <span class="text-xs text-espresso" x-text="g.required ? ' (wajib, maks ' + g.max + ')' : ' (opsional, maks ' + g.max + ')'"></span>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <template x-for="m in g.modifiers" x-bind:key="m.id">
+                                    <button type="button" x-on:click="toggleMod(g, m)"
+                                            x-bind:class="modSelected(g, m) ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                                            class="px-4 py-2 rounded-lg text-sm">
+                                        <span x-text="m.name"></span>
+                                        <span x-show="m.price > 0" x-text="' (+' + rp(m.price) + ')'"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <input type="text" x-model="curNotes" maxlength="150" placeholder="Catatan (mis. less sugar)"
+                           class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-4">
+
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <button type="button" class="w-10 h-10 rounded-lg bg-cream text-xl" x-on:click="curQty = Math.max(1, curQty - 1)">−</button>
+                            <span class="w-8 text-center font-semibold" x-text="curQty"></span>
+                            <button type="button" class="w-10 h-10 rounded-lg bg-cream text-xl" x-on:click="curQty = Math.min(20, curQty + 1)">+</button>
+                        </div>
+                        <button type="button" x-on:click="confirmAdd()" x-bind:disabled="!curValid"
+                                x-bind:class="curValid ? 'bg-caramel' : 'bg-gray-300'"
+                                class="flex-1 text-white font-semibold rounded-lg py-3">
+                            Tambah · <span x-text="rp(curUnit * curQty)"></span>
+                        </button>
+                    </div>
+                    <p x-show="!curValid" class="text-xs text-red-700 mt-2">Pilih opsi yang wajib terlebih dahulu.</p>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    {{-- Keranjang + data pemesan --}}
+    <div x-show="cartOpen" class="fixed inset-0 z-50 bg-black/50" x-on:click.self="cartOpen = false">
+        <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[94vh] overflow-y-auto"
+             style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
+            <div class="max-w-xl mx-auto">
+                <div class="flex justify-between items-center mb-3">
+                    <div class="text-lg font-bold">Pesanan Anda</div>
+                    <button type="button" class="text-2xl leading-none px-2" x-on:click="cartOpen = false">×</button>
+                </div>
+
+                <div class="bg-white border border-cream rounded-xl divide-y divide-cream mb-3">
+                    <template x-for="l in cart" x-bind:key="l.key">
+                        <div class="p-3 flex gap-3 items-center">
+                            <div class="flex-1 min-w-0">
+                                <div class="font-semibold text-sm" x-text="l.name"></div>
+                                <div class="text-xs text-espresso" x-show="l.variant_name" x-text="l.variant_name"></div>
+                                <div class="text-xs text-espresso" x-show="l.mods.length" x-text="'+ ' + l.mods.map(m => m.name).join(', ')"></div>
+                                <div class="text-xs italic text-espresso" x-show="l.notes" x-text="l.notes"></div>
+                                <div class="text-sm font-bold text-caramel" x-text="rp(l.unit * l.qty)"></div>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" class="w-8 h-8 rounded-lg bg-cream" x-on:click="dec(l)">−</button>
+                                <span class="w-6 text-center text-sm font-semibold" x-text="l.qty"></span>
+                                <button type="button" class="w-8 h-8 rounded-lg bg-cream" x-on:click="inc(l)">+</button>
+                            </div>
+                            <button type="button" class="text-red-600 text-lg px-1" x-on:click="remove(l)">🗑</button>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="space-y-3 mb-3">
+                    <input type="text" x-model="name" maxlength="100" placeholder="Nama Anda *"
+                           class="w-full rounded-lg border border-cream bg-white px-3 py-3">
+                    <input type="tel" x-model="phone" maxlength="20" inputmode="tel" placeholder="Nomor HP * (untuk melacak pesanan)"
+                           class="w-full rounded-lg border border-cream bg-white px-3 py-3">
+
+                    <div x-show="!cfg.table" class="grid grid-cols-2 gap-2 text-sm">
+                        <button type="button" x-on:click="serviceType = 'TAKEAWAY'"
+                                x-bind:class="serviceType === 'TAKEAWAY' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                                class="rounded-lg py-2">Ambil sendiri</button>
+                        <button type="button" x-on:click="serviceType = 'DELIVERY'"
+                                x-bind:class="serviceType === 'DELIVERY' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                                class="rounded-lg py-2">Diantar</button>
+                    </div>
+                    <div x-show="cfg.table" class="text-sm bg-cream rounded-lg p-2">
+                        Makan di tempat · <b x-text="cfg.table ? cfg.table.label : ''"></b>
+                    </div>
+
+                    <div x-show="serviceType === 'DELIVERY' && !cfg.table">
+                        <textarea x-model="address" rows="2" maxlength="300" placeholder="Alamat pengantaran *"
+                                  class="w-full rounded-lg border border-cream bg-white px-3 py-2"></textarea>
+                        <p class="text-xs text-espresso mt-1">Ongkos kirim akan dikonfirmasi oleh kafe.</p>
+                    </div>
+
+                    <input type="text" x-model="notes" maxlength="250" placeholder="Catatan untuk kafe (opsional)"
+                           class="w-full rounded-lg border border-cream bg-white px-3 py-2">
+
+                    <div>
+                        <div class="text-sm font-medium mb-1">Rencana pembayaran</div>
+                        <div class="grid grid-cols-3 gap-2 text-sm">
+                            <button type="button" x-on:click="pay = 'CASHIER'"
+                                    x-bind:class="pay === 'CASHIER' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                                    class="rounded-lg py-2">Di kasir</button>
+                            <button type="button" x-on:click="pay = 'QRIS'"
+                                    x-bind:class="pay === 'QRIS' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                                    class="rounded-lg py-2">QRIS</button>
+                            <button type="button" x-on:click="pay = 'TRANSFER'"
+                                    x-bind:class="pay === 'TRANSFER' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                                    class="rounded-lg py-2">Transfer</button>
+                        </div>
+                        <div x-show="pay === 'QRIS'" class="mt-2 text-xs bg-cream rounded-lg p-2" x-text="cfg.qrisNote"></div>
+                        <div x-show="pay === 'TRANSFER'" class="mt-2 text-xs bg-cream rounded-lg p-2" x-text="cfg.transferNote"></div>
+                        <p class="text-xs text-espresso mt-1">Pembayaran dikonfirmasi oleh kasir kafe. Pesanan baru diproses setelah dikonfirmasi.</p>
+                    </div>
+
+                    {{-- kolom jebakan bot --}}
+                    <input type="text" x-model="website" tabindex="-1" autocomplete="off"
+                           style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+                </div>
+
+                <div class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
+                    <div class="flex justify-between"><span>Subtotal</span><span x-text="rp(subtotal)"></span></div>
+                    <div class="flex justify-between" x-show="service > 0"><span>Service</span><span x-text="rp(service)"></span></div>
+                    <div class="flex justify-between" x-show="tax > 0"><span>Pajak</span><span x-text="rp(tax)"></span></div>
+                    <div class="flex justify-between text-lg font-bold pt-1 border-t border-white">
+                        <span>Total</span><span x-text="rp(total)"></span>
+                    </div>
+                </div>
+
+                <div x-show="error" class="mb-3 bg-red-100 text-red-800 text-sm rounded-lg p-3" x-text="error"></div>
+
+                <button type="button" x-on:click="submit()" x-bind:disabled="!canOrder"
+                        x-bind:class="canOrder ? 'bg-caramel' : 'bg-gray-300'"
+                        class="w-full text-white font-semibold rounded-lg py-3">
+                    <span x-show="!busy">Kirim pesanan · <span x-text="rp(total)"></span></span>
+                    <span x-show="busy">Mengirim…</span>
+                </button>
+                <p x-show="!canOrder && cart.length && cfg.open" class="text-xs text-espresso mt-2 text-center">
+                    Isi nama, nomor HP<span x-show="serviceType === 'DELIVERY' && !cfg.table">, dan alamat</span> untuk melanjutkan.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    {{-- Berhasil --}}
+    <div x-show="done" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-warm rounded-2xl p-6 w-full max-w-sm text-center">
+            <div class="text-5xl mb-2">✅</div>
+            <div class="text-lg font-bold">Pesanan terkirim!</div>
+            <div class="text-sm text-espresso mt-1">Kode pesanan Anda (simpan untuk melacak):</div>
+            <div class="text-2xl font-bold text-caramel my-1" x-text="done ? done.number : ''"></div>
+            <div class="text-sm" x-text="done ? 'Total ' + rp(done.total) : ''"></div>
+            <p class="text-xs text-espresso mt-3">Kafe akan mengonfirmasi pesanan Anda. Lakukan pembayaran sesuai pilihan Anda.</p>
+            <a x-bind:href="cfg.trackUrl + '?code=' + (done ? encodeURIComponent(done.number) : '')"
+               class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4">Lacak pesanan</a>
+            <button type="button" x-on:click="done = null"
+                    class="w-full bg-cream text-espresso font-semibold rounded-lg py-3 mt-2">Pesan lagi</button>
+        </div>
+    </div>
+</div>
+@endsection

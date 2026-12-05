@@ -86,25 +86,7 @@ class OrderService
                 'confirmed_at'     => now(),
             ]);
 
-            foreach ($lines as $line) {
-                $item = OrderItem::create([
-                    'order_id'         => $order->id,
-                    'product_id'       => $line['product']->id,
-                    'name_snapshot'    => $line['product']->name,
-                    'variant_snapshot' => $line['variant']?->name,
-                    'unit_price'       => $line['unit'],
-                    'qty'              => $line['qty'],
-                    'line_total'       => $line['line_total'],
-                    'notes'            => $line['notes'],
-                ]);
-
-                foreach ($line['mods'] as $mod) {
-                    $item->modifiers()->create([
-                        'name_snapshot' => $mod->name,
-                        'price'         => $mod->price,
-                    ]);
-                }
-            }
+            $this->saveItems($order, $lines);
 
             OrderStatusHistory::create([
                 'order_id'    => $order->id,
@@ -133,6 +115,104 @@ class OrderService
 
             return $order;
         });
+    }
+
+    /**
+     * Pesanan dari website pelanggan / QR meja.
+     * Selalu PENDING + belum dibayar; harga dihitung ulang di server.
+     * @throws OrderException
+     */
+    public function createFromWeb(array $data, ?DiningTable $table): Order
+    {
+        $recent = Order::where('status', 'PENDING')
+            ->where('customer_phone', $data['customer_phone'])
+            ->where('created_at', '>=', now()->subHour())
+            ->count();
+
+        if ($recent >= 3) {
+            throw new OrderException('Anda sudah punya beberapa pesanan yang menunggu konfirmasi. Mohon tunggu kafe mengonfirmasi atau hubungi kafe.');
+        }
+
+        return DB::transaction(function () use ($data, $table) {
+            $lines    = $this->buildLines($data['items']);
+            $subtotal = (int) array_sum(array_column($lines, 'line_total'));
+
+            $totals = PriceCalculator::totals(
+                $subtotal,
+                0,
+                (float) Setting::get('service_percent', 0),
+                (float) Setting::get('tax_percent', 0)
+            );
+
+            $serviceType = $table ? 'DINE_IN' : ($data['service_type'] === 'DELIVERY' ? 'DELIVERY' : 'TAKEAWAY');
+
+            if ($serviceType === 'DELIVERY' && trim((string) ($data['delivery_address'] ?? '')) === '') {
+                throw new OrderException('Alamat pengantaran wajib diisi.');
+            }
+
+            $payLabel = [
+                'CASHIER'  => 'Bayar di kasir',
+                'QRIS'     => 'QRIS',
+                'TRANSFER' => 'Transfer',
+            ][$data['pay_pref'] ?? 'CASHIER'] ?? 'Bayar di kasir';
+
+            $notes = trim(trim((string) ($data['notes'] ?? '')) . ' [Pembayaran: ' . $payLabel . ']');
+
+            $order = Order::create([
+                'uuid'             => (string) Str::uuid(),
+                'order_number'     => $this->nextOrderNumber(),
+                'source'           => $table ? 'QR_TABLE' : 'WEBSITE',
+                'service_type'     => $serviceType,
+                'dining_table_id'  => $table?->id,
+                'customer_name'    => $data['customer_name'],
+                'customer_phone'   => $data['customer_phone'],
+                'delivery_address' => $serviceType === 'DELIVERY' ? $data['delivery_address'] : null,
+                'status'           => 'PENDING',
+                'payment_status'   => 'UNPAID',
+                'subtotal'         => $totals['subtotal'],
+                'discount'         => 0,
+                'tax'              => $totals['tax'],
+                'service_charge'   => $totals['service_charge'],
+                'total'            => $totals['total'],
+                'notes'            => $notes,
+                'created_by'       => null,
+            ]);
+
+            $this->saveItems($order, $lines);
+
+            OrderStatusHistory::create([
+                'order_id'    => $order->id,
+                'from_status' => null,
+                'to_status'   => 'PENDING',
+                'reason'      => $table ? 'Pesanan dari QR meja' : 'Pesanan dari website',
+                'user_id'     => null,
+            ]);
+
+            return $order;
+        });
+    }
+
+    private function saveItems(Order $order, array $lines): void
+    {
+        foreach ($lines as $line) {
+            $item = OrderItem::create([
+                'order_id'         => $order->id,
+                'product_id'       => $line['product']->id,
+                'name_snapshot'    => $line['product']->name,
+                'variant_snapshot' => $line['variant']?->name,
+                'unit_price'       => $line['unit'],
+                'qty'              => $line['qty'],
+                'line_total'       => $line['line_total'],
+                'notes'            => $line['notes'],
+            ]);
+
+            foreach ($line['mods'] as $mod) {
+                $item->modifiers()->create([
+                    'name_snapshot' => $mod->name,
+                    'price'         => $mod->price,
+                ]);
+            }
+        }
     }
 
     // ------------------------------------------------------------------

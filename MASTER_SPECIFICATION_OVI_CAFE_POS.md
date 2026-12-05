@@ -241,7 +241,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-05 (S8 file dibuat — menunggu Owner mencoba; setelah S8 berarti Fase 1 / MVP lengkap. Status cetak Bluetooth S7b: menunggu hasil uji Owner dengan printer asli)
+**Terakhir diperbarui:** 2026-12-05 (S8 dianggap selesai; S9 file dibuat — menunggu Owner mencoba website pelanggan dan QR meja. Cetak Bluetooth S7b: masih menunggu hasil uji dengan printer asli)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal (sudah pernah dipakai Owner untuk proyek Karaksa Waste). Terverifikasi `flutter doctor -v`: Flutter 3.50.1 (Dart 3.14.0) di `C:\src\flutter`, Android SDK 36.1.0 di `C:\Users\Pongo\AppData\Local\Android\sdk`, JDK Temurin 17.0.18, semua lisensi Android diterima. Visual Studio tidak terpasang (tidak diperlukan).
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -259,8 +259,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [x] S6 Kasir (POS) + nomor pesanan + pembayaran (Owner sudah dipandu mencoba)
 - [x] S7 Daftar pesanan + status + pembatalan + lunas + struk/KOT (HTML) + dialog cetak + `print_jobs` (Owner sudah dipandu mencoba)
 - [~] S7b Cetak ke printer Bluetooth lewat cangkang Flutter (file dalam `S7b_files.zip`; Owner perlu menjalankan `node scripts/buat-apk.cjs` lagi, memasang APK baru, memasangkan printer, memilih printer, tes cetak). Merek/model printer Owner: belum diketahui
-- [~] S8 Meja, pengaturan toko, dashboard/laporan sederhana, kelola karyawan, ganti password (file dalam `S8_files.zip`; tinggal diekstrak dan dicoba Owner)
-- [ ] S9 Website pelanggan + QR meja
+- [x] S8 Meja, pengaturan toko, dashboard/laporan sederhana, kelola karyawan, ganti password (Owner melanjutkan ke S9)
+- [~] S9 Website pelanggan + QR meja (file dalam `S9_files.zip`; tinggal diekstrak dan dicoba Owner; hanya bisa diakses dari Wi-Fi kafe sampai S14 hosting)
 - [ ] S10 Inventaris, resep, HPP, supplier, pembelian
 - [ ] S11 Keuangan: shift, pengeluaran, modal, penarikan, laba rugi
 - [ ] S12 Promo/voucher + audit log + backup
@@ -272,13 +272,14 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Database MVP + data dummy terisi (S2).
 - Login + hak akses + layout (S3).
 - Kategori, produk, varian, topping, gambar (S5).
+- Meja, Pengaturan, Laporan, Karyawan, Akun (S8) → Fase 1 / MVP lengkap.
 - Daftar pesanan, ubah status, lunas, batal, struk/KOT HTML + dialog cetak (S7).
 - Build APK dengan cetak Bluetooth: build sempat gagal karena compileSdk 37 (sudah diperbaiki di `scripts/buat-apk.cjs`).
 - Kasir POS: keranjang, varian/topping, diskon, bayar Tunai/QRIS/Transfer atau bayar nanti, nomor pesanan harian (S6).
 - APK Flutter WebView terpasang di HP. Alamat server di HP: `http://10.95.193.218:8000` (IP `192.168.56.1` = adaptor VirtualBox, JANGAN dipakai; jika Wi-Fi/IP berubah, ubah lewat tombol "Ubah alamat server" di aplikasi).
 
 ### Sedang dikerjakan
-- S8: halaman Meja, Pengaturan toko (Owner), Laporan penjualan, Kelola karyawan + izin (Owner), Akun saya (ganti password), dashboard memakai `SalesReport`. (S7b cetak Bluetooth: kode selesai, menunggu uji Owner dengan printer asli.)
+- S9: website pelanggan (`/`, `/menu`, `/t/{token}`, `/track`, `/privasi`), pemesanan tamu, QR meja, banner pesanan online di dashboard.
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -340,6 +341,16 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `resources/views/tables/index.blade.php`, `reports/index.blade.php`, `settings/index.blade.php`, `staff/index.blade.php`, `staff/form.blade.php`, `account/edit.blade.php`
 - `resources/views/layouts/app.blade.php` (diganti: tombol "Akun" di header), `dashboard.blade.php` (diganti: peringatan password bawaan, kartu "belum dibayar")
 
+### File dibuat/diubah (S9)
+- `routes/web.php` (diganti: rute publik `home`, `menu`, `table.landing` `/t/{token}`, `web.order` POST `/order` [throttle 10/menit], `track` GET/POST [throttle 30/menit], `privacy`; `tables.qr`; dashboard menambah `pendingCount`)
+- `app/Http/Controllers/PublicController.php` (home [WebView Android langsung diarahkan ke `/app`], tableLanding [simpan token meja di sesi], menu, order, track, privacy)
+- `app/Services/OrderService.php` (diganti: tambah `createFromWeb` dan `saveItems`; `createFromPos` memakai `saveItems`)
+- `app/Services/OrderWorkflow.php` (diganti: saat PENDING→CONFIRMED dan ada meja, meja jadi OCCUPIED)
+- `app/Support/MenuData.php`, `app/Support/Store.php`
+- `app/Http/Controllers/TableController.php` (diganti: tambah `qr`), `SettingsController.php` (diganti: `online_ordering`)
+- `resources/views/layouts/public.blade.php`, `public/home.blade.php`, `public/menu.blade.php`, `public/track.blade.php`, `public/privacy.blade.php`, `tables/qr.blade.php`
+- `resources/views/settings/index.blade.php` (diganti: saklar "Terima pesanan online"), `tables/index.blade.php` (tombol "Cetak QR meja"), `orders/index.blade.php` (muat ulang otomatis 30 detik di tab Aktif), `dashboard.blade.php` (banner pesanan online menunggu)
+
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
 - Akun awal (WAJIB diganti nanti): `owner@ovicafe.local` / `Owner123!` (OWNER); `kasir@ovicafe.local` / `Kasir123!` (EMPLOYEE).
@@ -375,6 +386,9 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - S8: laporan berdasarkan TANGGAL PESANAN; "penjualan" = pesanan LUNAS yang tidak dibatalkan; pesanan UNPAID ditampilkan terpisah sebagai "belum dibayar". Laporan laba/rugi (HPP, biaya) baru di S11.
 - S8: karyawan dibuat/diatur Owner di `/app/staff` (peran selalu EMPLOYEE; izin dipilih dari `Permissions::active()`); akun tidak dihapus, hanya dinonaktifkan. Owner tidak muncul di daftar karyawan; Owner mengganti password lewat "Akun". Dashboard memperingatkan jika password masih bawaan (`Owner123!` / `Kasir123!`).
 - S8: meja boleh dinonaktifkan (tidak muncul di kasir) atau dihapus bila belum pernah dipakai pesanan. Status meja AVAILABLE ditolak jika masih ada pesanan aktif.
+- S9: pesanan website selalu `PENDING` + `UNPAID` (staf mengonfirmasi lewat `OrderWorkflow`, pembayaran dikonfirmasi kasir; tidak ada verifikasi pembayaran otomatis). `source` = `QR_TABLE` bila pelanggan datang lewat QR meja (token meja disimpan di sesi server), selain itu `WEBSITE`. Jenis layanan web: meja QR → DINE_IN; tanpa meja → TAKEAWAY atau DELIVERY (ongkir dikonfirmasi kafe lewat telepon/WhatsApp, belum ada hitungan ongkir di sistem). Diskon tidak tersedia untuk pelanggan. Pelacakan: kode pesanan + 9 angka terakhir nomor HP. Anti-penyalahgunaan: throttle, kolom jebakan bot `website`, maksimal 3 pesanan PENDING per nomor HP per jam, qty maks 20 per item. Pengaturan `online_ordering` ('1' default) menutup/membuka pemesanan online.
+- S9: halaman `/` untuk browser menampilkan website; untuk WebView aplikasi HP (User-Agent berisi `; wv)`) langsung redirect ke `/app` — jadi APK tidak perlu dibuat ulang. Link login staf ada di footer website (`/login`).
+- S9: QR meja berisi `url('/t/{qr_token}')` berdasarkan host saat halaman `/app/tables/qr` dibuka; cetak QR final SETELAH domain produksi aktif. QR dirender di browser memakai qrcodejs (CDN cdnjs).
 - Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
 - Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
@@ -386,7 +400,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika Owner melaporkan S8 berfungsi:** tandai S8 `[x]` — **Fase 1 (MVP) selesai**. Ingatkan Owner: (1) ganti password Owner dan buat akun karyawan nyata di `/app/staff`; (2) isi Pengaturan toko dengan data asli; (3) ganti produk/kategori/harga dummy (`[DUMMY]`) dengan menu asli; (4) kumpulkan data `TBD_OWNER` yang belum ada (Bagian 12); (5) lakukan uji nyata berjualan beberapa hari sebelum fitur berikutnya. Setelah itu tawarkan Fase 2 — **S9 Website pelanggan + QR meja**: halaman publik (`/`, `/menu`, `/cart`, `/checkout`, `/track`, `/t/{qr_token}`), keranjang pelanggan (Alpine + localStorage), checkout tamu tanpa akun (`source` WEBSITE atau QR_TABLE, status awal PENDING), rate limit, pelacakan pesanan (kode + nomor HP), cetak QR per meja (`dining_tables.qr_token`), notifikasi pesanan baru di daftar pesanan staf; website membutuhkan hosting publik (S14) agar bisa diakses pelanggan dari luar Wi-Fi kafe. Jika Owner ingin kesiapan produksi lebih dulu, kerjakan S14 (deploy AnymHost) lebih awal. **Jika ada error di S8:** perbaiki sesuai pesan error.
+**Jika Owner melaporkan website dan QR meja berfungsi:** tandai S9 `[x]`. Tanyakan prioritas berikut dan kerjakan sesuai jawaban: **(a) S14 Deploy AnymHost** — jika Owner sudah punya domain dan akses hosting (paket, PHP versi, SSH, MySQL, Cron, SSL): buat panduan unggah Laravel ke hosting (build aset, `.env` produksi, `APP_DEBUG=false`, `php artisan migrate --force`, `storage:link` atau tetap rute `/media`, izin folder `storage` dan `bootstrap/cache`), ganti alamat server di aplikasi HP menjadi domain HTTPS, cetak ulang QR meja, ganti password bawaan, backup database sebelum migrasi; **(b) S10 Inventaris** — bahan, satuan, resep, HPP, stok masuk/keluar, stok minimum, opname, bahan rusak, supplier, pembelian, pengurangan stok saat pesanan `CONFIRMED` (hook di `OrderWorkflow::advance` dan `OrderService::createFromPos`), pengembalian stok saat batal; **(c) S11 Keuangan** — shift kasir, pengeluaran, modal, penarikan Owner, laporan laba rugi. Rekomendasi: (a) bila data hosting sudah ada, jika tidak (b) lalu (c). **Jika ada error di S9:** perbaiki sesuai pesan error.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**

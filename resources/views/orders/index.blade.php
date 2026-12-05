@@ -58,4 +58,11 @@
         Tidak ada pesanan.
     </div>
 @endforelse
+
+@if ($tab === 'active' && $q === '')
+    <script>
+        // Tab "Aktif": muat ulang otomatis tiap 30 detik agar pesanan online baru langsung terlihat.
+        setTimeout(function () { window.location.reload(); }, 30000);
+    </script>
+@endif
 @endsection

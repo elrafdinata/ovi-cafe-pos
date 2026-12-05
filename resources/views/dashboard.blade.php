@@ -4,6 +4,12 @@
 @section('content')
     <h2 class="text-xl font-bold mb-4">Halo, {{ auth()->user()->name }} 👋</h2>
 
+    @if ($pendingCount > 0)
+        <a href="{{ route('orders') }}" class="block mb-4 bg-red-100 text-red-800 text-sm rounded-lg p-3 font-semibold">
+            🔔 {{ $pendingCount }} pesanan online menunggu konfirmasi — ketuk untuk melihat
+        </a>
+    @endif
+
     @if ($weakPassword)
         <a href="{{ route('account') }}" class="block mb-4 bg-yellow-100 text-yellow-900 text-sm rounded-lg p-3">
             ⚠ Anda masih memakai password bawaan. <b>Ketuk di sini untuk menggantinya.</b>

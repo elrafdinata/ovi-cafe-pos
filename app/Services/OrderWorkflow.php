@@ -59,6 +59,10 @@ class OrderWorkflow
                 'user_id'     => $user->id,
             ]);
 
+            if ($to === 'CONFIRMED' && $o->dining_table_id) {
+                DiningTable::where('id', $o->dining_table_id)->update(['status' => 'OCCUPIED']);
+            }
+
             if ($to === 'COMPLETED') {
                 $this->releaseTable($o);
             }

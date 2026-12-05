@@ -82,6 +82,11 @@
     </div>
 
     <label class="flex items-center gap-2 text-sm bg-cream rounded-xl p-3">
+        <input type="checkbox" name="online_ordering" value="1" @checked($v['online_ordering'] === '1')>
+        Terima pesanan online dari website / QR meja
+    </label>
+
+    <label class="flex items-center gap-2 text-sm bg-cream rounded-xl p-3">
         <input type="checkbox" name="allow_negative_stock" value="1" @checked($v['allow_negative_stock'] === '1')>
         Izinkan stok bahan minus (dipakai saat fitur stok aktif nanti)
     </label>

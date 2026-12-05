@@ -7,6 +7,7 @@ use App\Http\Controllers\ModifierController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PrinterController;
+use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StaffController;
@@ -20,7 +21,13 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-Route::get('/', fn () => redirect()->route('dashboard'));
+// ---------- Website pelanggan (publik) ----------
+Route::get('/', [PublicController::class, 'home'])->name('home');
+Route::get('/menu', [PublicController::class, 'menu'])->name('menu');
+Route::get('/t/{token}', [PublicController::class, 'tableLanding'])->where('token', '[A-Za-z0-9]+')->name('table.landing');
+Route::post('/order', [PublicController::class, 'order'])->middleware('throttle:10,1')->name('web.order');
+Route::match(['get', 'post'], '/track', [PublicController::class, 'track'])->middleware('throttle:30,1')->name('track');
+Route::get('/privasi', [PublicController::class, 'privacy'])->name('privacy');
 
 // ---------- Gambar produk (publik; tanpa perlu `storage:link`) ----------
 Route::get('/media/products/{file}', function (string $file) {
@@ -48,6 +55,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
             'ordersToday'  => $sum['paid_count'] + $sum['unpaid_count'],
             'unpaidToday'  => $sum['unpaid_total'],
             'activeOrders' => Order::whereIn('status', ['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])->count(),
+            'pendingCount' => Order::where('status', 'PENDING')->count(),
             'weakPassword' => Hash::check('Owner123!', $user->password) || Hash::check('Kasir123!', $user->password),
         ]);
     })->middleware(EnsurePermission::class . ':dashboard.view')->name('dashboard');
@@ -116,6 +124,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
         ->middleware(EnsurePermission::class . ':tables.view')->name('tables');
 
     Route::middleware(EnsurePermission::class . ':tables.manage')->group(function () {
+        Route::get('/tables/qr', [TableController::class, 'qr'])->name('tables.qr');
         Route::post('/tables', [TableController::class, 'store'])->name('tables.store');
         Route::put('/tables/{table}', [TableController::class, 'update'])->name('tables.update');
         Route::post('/tables/{table}/status', [TableController::class, 'status'])->name('tables.status');
