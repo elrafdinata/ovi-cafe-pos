@@ -1,15 +1,22 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ModifierController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PrinterController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\TableController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePermission;
 use App\Models\Order;
+use App\Services\SalesReport;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -33,13 +40,21 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware('auth')->prefix('app')->group(function () {
 
     Route::get('/', function () {
-        $today = Order::whereDate('created_at', today())->where('status', '!=', 'CANCELLED');
+        $sum = SalesReport::summary(now()->startOfDay(), now()->endOfDay());
+        $user = auth()->user();
+
         return view('dashboard', [
-            'salesToday'   => (clone $today)->sum('total'),
-            'ordersToday'  => (clone $today)->count(),
+            'salesToday'   => $sum['paid_total'],
+            'ordersToday'  => $sum['paid_count'] + $sum['unpaid_count'],
+            'unpaidToday'  => $sum['unpaid_total'],
             'activeOrders' => Order::whereIn('status', ['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])->count(),
+            'weakPassword' => Hash::check('Owner123!', $user->password) || Hash::check('Kasir123!', $user->password),
         ]);
     })->middleware(EnsurePermission::class . ':dashboard.view')->name('dashboard');
+
+    // ----- Akun saya (semua pengguna): ganti password -----
+    Route::get('/account', [AccountController::class, 'edit'])->name('account');
+    Route::put('/account', [AccountController::class, 'update'])->name('account.update');
 
     // ----- Pesanan: LIHAT + CETAK -----
     Route::middleware(EnsurePermission::class . ':orders.view')->group(function () {
@@ -96,21 +111,32 @@ Route::middleware('auth')->prefix('app')->group(function () {
         Route::delete('/modifiers/{group}', [ModifierController::class, 'destroy'])->name('modifiers.destroy');
     });
 
-    // Halaman sementara — akan diganti halaman asli di langkah berikutnya
-    $pages = [
-        ['tables',   'Meja',       'S8', 'tables.view'],
-        ['reports',  'Laporan',    'S8', 'reports.sales.view'],
-        ['settings', 'Pengaturan', 'S8', 'OWNER'],
-        ['staff',    'Karyawan',   'S8', 'OWNER'],
-    ];
+    // ----- Meja -----
+    Route::get('/tables', [TableController::class, 'index'])
+        ->middleware(EnsurePermission::class . ':tables.view')->name('tables');
 
-    foreach ($pages as [$name, $title, $step, $perm]) {
-        $middleware = $perm === 'OWNER'
-            ? EnsureOwner::class
-            : EnsurePermission::class . ':' . $perm;
+    Route::middleware(EnsurePermission::class . ':tables.manage')->group(function () {
+        Route::post('/tables', [TableController::class, 'store'])->name('tables.store');
+        Route::put('/tables/{table}', [TableController::class, 'update'])->name('tables.update');
+        Route::post('/tables/{table}/status', [TableController::class, 'status'])->name('tables.status');
+        Route::post('/tables/{table}/toggle', [TableController::class, 'toggle'])->name('tables.toggle');
+        Route::delete('/tables/{table}', [TableController::class, 'destroy'])->name('tables.destroy');
+    });
 
-        Route::get('/' . $name, fn () => view('placeholder', ['title' => $title, 'step' => $step]))
-            ->middleware($middleware)
-            ->name($name);
-    }
+    // ----- Laporan penjualan -----
+    Route::get('/reports', [ReportController::class, 'index'])
+        ->middleware(EnsurePermission::class . ':reports.sales.view')->name('reports');
+
+    // ----- Khusus Owner: pengaturan dan karyawan -----
+    Route::middleware(EnsureOwner::class)->group(function () {
+        Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
+        Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+
+        Route::get('/staff', [StaffController::class, 'index'])->name('staff');
+        Route::get('/staff/create', [StaffController::class, 'create'])->name('staff.create');
+        Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+        Route::get('/staff/{user}/edit', [StaffController::class, 'edit'])->name('staff.edit');
+        Route::put('/staff/{user}', [StaffController::class, 'update'])->name('staff.update');
+        Route::post('/staff/{user}/toggle', [StaffController::class, 'toggle'])->name('staff.toggle');
+    });
 });

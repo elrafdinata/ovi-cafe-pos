@@ -44,6 +44,19 @@ try {
   x = x.replace(/android:label="[^"]*"/, 'android:label="OVI CAFE POS"');
   fs.writeFileSync(manifest, x);
 
+  // 3b. compileSdk: plugin permission_handler butuh Android SDK 37
+  const gKtsApp = path.join(app, 'android', 'app', 'build.gradle.kts');
+  const gGroovyApp = path.join(app, 'android', 'app', 'build.gradle');
+  if (fs.existsSync(gKtsApp)) {
+    let b = fs.readFileSync(gKtsApp, 'utf8');
+    b = b.replace(/compileSdk\s*=\s*[^\r\n]+/, 'compileSdk = 37');
+    fs.writeFileSync(gKtsApp, b);
+  } else if (fs.existsSync(gGroovyApp)) {
+    let b = fs.readFileSync(gGroovyApp, 'utf8');
+    b = b.replace(/compileSdk(Version)?\s*=?\s*[^\r\n]+/, 'compileSdk 37');
+    fs.writeFileSync(gGroovyApp, b);
+  }
+
   // 4. Matikan "lint vital" (pemeriksa Android yang crash di JDK 17; tidak perlu untuk membuat APK)
   const MARK = '// ovi-disable-lint-vital';
   const gKts = path.join(app, 'android', 'build.gradle.kts');

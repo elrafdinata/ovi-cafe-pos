@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Support;
+
+/** Daftar izin yang bisa diberikan Owner ke karyawan (hanya yang fiturnya sudah ada). */
+class Permissions
+{
+    public static function active(): array
+    {
+        return [
+            'dashboard.view'     => 'Melihat beranda',
+            'pos.use'            => 'Memakai kasir',
+            'pos.discount'       => 'Memberi diskon di kasir',
+            'orders.view'        => 'Melihat pesanan dan mencetak struk/KOT',
+            'orders.manage'      => 'Mengubah status, membatalkan, dan melunasi pesanan',
+            'tables.view'        => 'Melihat meja',
+            'tables.manage'      => 'Mengelola meja',
+            'products.view'      => 'Melihat produk',
+            'products.manage'    => 'Mengelola produk, kategori, dan topping',
+            'reports.sales.view' => 'Melihat laporan penjualan',
+        ];
+    }
+
+    /** Izin awal untuk karyawan baru (kasir biasa). */
+    public static function cashierDefault(): array
+    {
+        return ['dashboard.view', 'pos.use', 'orders.view', 'orders.manage', 'tables.view', 'products.view'];
+    }
+}

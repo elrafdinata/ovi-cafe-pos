@@ -241,7 +241,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-04 (S7 selesai; S7b file dibuat — menunggu Owner membangun ulang APK dan mencoba cetak Bluetooth)
+**Terakhir diperbarui:** 2026-12-05 (S8 file dibuat — menunggu Owner mencoba; setelah S8 berarti Fase 1 / MVP lengkap. Status cetak Bluetooth S7b: menunggu hasil uji Owner dengan printer asli)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal (sudah pernah dipakai Owner untuk proyek Karaksa Waste). Terverifikasi `flutter doctor -v`: Flutter 3.50.1 (Dart 3.14.0) di `C:\src\flutter`, Android SDK 36.1.0 di `C:\Users\Pongo\AppData\Local\Android\sdk`, JDK Temurin 17.0.18, semua lisensi Android diterima. Visual Studio tidak terpasang (tidak diperlukan).
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -259,7 +259,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [x] S6 Kasir (POS) + nomor pesanan + pembayaran (Owner sudah dipandu mencoba)
 - [x] S7 Daftar pesanan + status + pembatalan + lunas + struk/KOT (HTML) + dialog cetak + `print_jobs` (Owner sudah dipandu mencoba)
 - [~] S7b Cetak ke printer Bluetooth lewat cangkang Flutter (file dalam `S7b_files.zip`; Owner perlu menjalankan `node scripts/buat-apk.cjs` lagi, memasang APK baru, memasangkan printer, memilih printer, tes cetak). Merek/model printer Owner: belum diketahui
-- [ ] S8 Meja, pengaturan toko, dashboard/laporan sederhana, kelola karyawan
+- [~] S8 Meja, pengaturan toko, dashboard/laporan sederhana, kelola karyawan, ganti password (file dalam `S8_files.zip`; tinggal diekstrak dan dicoba Owner)
 - [ ] S9 Website pelanggan + QR meja
 - [ ] S10 Inventaris, resep, HPP, supplier, pembelian
 - [ ] S11 Keuangan: shift, pengeluaran, modal, penarikan, laba rugi
@@ -273,11 +273,12 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Login + hak akses + layout (S3).
 - Kategori, produk, varian, topping, gambar (S5).
 - Daftar pesanan, ubah status, lunas, batal, struk/KOT HTML + dialog cetak (S7).
+- Build APK dengan cetak Bluetooth: build sempat gagal karena compileSdk 37 (sudah diperbaiki di `scripts/buat-apk.cjs`).
 - Kasir POS: keranjang, varian/topping, diskon, bayar Tunai/QRIS/Transfer atau bayar nanti, nomor pesanan harian (S6).
 - APK Flutter WebView terpasang di HP. Alamat server di HP: `http://10.95.193.218:8000` (IP `192.168.56.1` = adaptor VirtualBox, JANGAN dipakai; jika Wi-Fi/IP berubah, ubah lewat tombol "Ubah alamat server" di aplikasi).
 
 ### Sedang dikerjakan
-- S7b: cetak Bluetooth. Server membuat byte ESC/POS (`EscPos`), HP mengirim ke printer lewat jembatan JavaScript `OviPrinter` (Flutter, paket `print_bluetooth_thermal` + `permission_handler`).
+- S8: halaman Meja, Pengaturan toko (Owner), Laporan penjualan, Kelola karyawan + izin (Owner), Akun saya (ganti password), dashboard memakai `SalesReport`. (S7b cetak Bluetooth: kode selesai, menunggu uji Owner dengan printer asli.)
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -331,6 +332,14 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `mobile_src/pubspec.yaml` (versi 1.1.0+2; tambah `print_bluetooth_thermal`, `permission_handler`), `mobile_src/lib/main.dart` (saluran JavaScript `OviPrinter`), `mobile_src/lib/printer_bridge.dart` (aksi: status, list, select, print)
 - `scripts/buat-apk.cjs` (diganti: tambah izin BLUETOOTH/BLUETOOTH_ADMIN [maks SDK 30]/BLUETOOTH_CONNECT di AndroidManifest)
 
+### File dibuat/diubah (S8)
+- `routes/web.php` (diganti: rute `tables*`, `reports`, `settings*`, `staff*`, `account*`; blok placeholder dihapus; dashboard memakai `SalesReport`; `weakPassword` memeriksa password bawaan)
+- `app/Http/Controllers/TableController.php`, `ReportController.php`, `SettingsController.php`, `StaffController.php`, `AccountController.php`
+- `app/Services/SalesReport.php` (ringkasan penjualan: lunas, belum bayar, batal, per metode, per layanan, per hari, 10 produk terlaris)
+- `app/Support/Permissions.php` (daftar izin yang bisa diberikan: dashboard.view, pos.use, pos.discount, orders.view, orders.manage, tables.view, tables.manage, products.view, products.manage, reports.sales.view; default kasir baru: dashboard.view, pos.use, orders.view, orders.manage, tables.view, products.view)
+- `resources/views/tables/index.blade.php`, `reports/index.blade.php`, `settings/index.blade.php`, `staff/index.blade.php`, `staff/form.blade.php`, `account/edit.blade.php`
+- `resources/views/layouts/app.blade.php` (diganti: tombol "Akun" di header), `dashboard.blade.php` (diganti: peringatan password bawaan, kartu "belum dibayar")
+
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
 - Akun awal (WAJIB diganti nanti): `owner@ovicafe.local` / `Owner123!` (OWNER); `kasir@ovicafe.local` / `Kasir123!` (EMPLOYEE).
@@ -344,6 +353,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `npm warn cleanup EPERM ... node_modules\ink`: peringatan Windows, abaikan.
 - `node scripts/buat-apk.js` → "require is not defined in ES module scope": `package.json` Laravel berisi `"type": "module"`. Solusi: skrip diganti nama menjadi `scripts/buat-apk.cjs` (jalankan `node scripts/buat-apk.cjs`).
 - `flutter build apk --release` gagal di `:webview_flutter_android:lintVitalAnalyzeRelease` (`NoSuchMethodError List.removeLast()`): alat lint Android SDK 36 butuh Java 21, Owner memakai JDK 17. Solusi: `scripts/buat-apk.cjs` menambahkan blok di `build_app/android/build.gradle.kts` yang menonaktifkan task `lintVital*`; jika release tetap gagal, skrip otomatis membangun APK debug.
+- S7b build gagal `:app:checkReleaseAarMetadata`: `permission_handler_android` (permission_handler 13.0.2) butuh compileSdk 37, proyek memakai 36. Solusi: `scripts/buat-apk.cjs` mengubah `compileSdk = 37` di `build_app/android/app/build.gradle.kts` (Android SDK Platform 37 sudah terpasang otomatis oleh Gradle).
 - `rmdir ovi-temp` gagal karena `robocopy /MOVE` sudah menghapus folder sementara; tidak berdampak.
 
 ### Data Owner yang sudah diterima
@@ -362,6 +372,9 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - S7 cetak: dialog (Struk / KOT / Keduanya / Batal) mencatat `print_jobs` (result REQUESTED) lalu membuka `/app/orders/{id}/print/{receipt|kot|both}?auto=1`. Di browser komputer dialog cetak browser terbuka otomatis; di dalam aplikasi HP (WebView) halaman hanya tampil sebagai pratinjau sampai S7b selesai. Ukuran kertas dari `settings.paper_width` (58/80). Pengaturan printer struk dan KOT terpisah dibuat di S8/S7b.
 - S7b: pilihan printer (struk dan KOT terpisah) disimpan di HP (SharedPreferences: `printer_receipt_mac/name`, `printer_kot_mac/name`), bukan di server. Ukuran kertas (58/80) disimpan di server (`settings.paper_width`), diubah Owner di halaman Atur printer (`/app/printers`). Printer harus dipasangkan (pair) di Bluetooth HP dulu; aplikasi hanya menampilkan printer yang sudah dipasangkan (Bluetooth klasik/SPP).
 - S7b: cetak hanya terjadi setelah pengguna memilih di dialog cetak (tidak ada auto-print). Kegagalan cetak dicatat `print_jobs.result = FAILED` dan tidak membuat transaksi ganda.
+- S8: laporan berdasarkan TANGGAL PESANAN; "penjualan" = pesanan LUNAS yang tidak dibatalkan; pesanan UNPAID ditampilkan terpisah sebagai "belum dibayar". Laporan laba/rugi (HPP, biaya) baru di S11.
+- S8: karyawan dibuat/diatur Owner di `/app/staff` (peran selalu EMPLOYEE; izin dipilih dari `Permissions::active()`); akun tidak dihapus, hanya dinonaktifkan. Owner tidak muncul di daftar karyawan; Owner mengganti password lewat "Akun". Dashboard memperingatkan jika password masih bawaan (`Owner123!` / `Kasir123!`).
+- S8: meja boleh dinonaktifkan (tidak muncul di kasir) atau dihapus bila belum pernah dipakai pesanan. Status meja AVAILABLE ditolak jika masih ada pesanan aktif.
 - Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
 - Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
@@ -373,7 +386,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika Owner melaporkan cetak Bluetooth berhasil (atau memilih menunda printer):** tandai S7b `[x]` (atau biarkan `[~]` bila menunggu printer), lanjut **S8**: (1) halaman Meja (`/app/tables`): daftar meja + status, tambah/ubah/hapus meja, atur status (AVAILABLE/OCCUPIED/CLEANING), tampilkan pesanan aktif per meja; (2) halaman Pengaturan (`/app/settings`, Owner): nama toko, alamat, telepon, jam buka, pajak %, service %, ukuran kertas, footer struk, prefix nomor pesanan, catatan QRIS/transfer; (3) Laporan penjualan (`/app/reports`, permission `reports.sales.view`): hari ini/rentang tanggal, per metode bayar, produk terlaris, pesanan dibatalkan; dashboard memakai data yang sama; (4) Karyawan (`/app/staff`, Owner): tambah/nonaktifkan karyawan, ganti password, atur daftar permission termasuk `pos.discount`; (5) ganti password akun Owner awal. Ganti placeholder route `tables`, `reports`, `settings`, `staff` di `routes/web.php`. **Jika ada error di S7b:** perbaiki sesuai pesan; kemungkinan umum: izin Bluetooth ditolak, printer belum dipasangkan, paket Flutter butuh penyesuaian versi.
+**Jika Owner melaporkan S8 berfungsi:** tandai S8 `[x]` — **Fase 1 (MVP) selesai**. Ingatkan Owner: (1) ganti password Owner dan buat akun karyawan nyata di `/app/staff`; (2) isi Pengaturan toko dengan data asli; (3) ganti produk/kategori/harga dummy (`[DUMMY]`) dengan menu asli; (4) kumpulkan data `TBD_OWNER` yang belum ada (Bagian 12); (5) lakukan uji nyata berjualan beberapa hari sebelum fitur berikutnya. Setelah itu tawarkan Fase 2 — **S9 Website pelanggan + QR meja**: halaman publik (`/`, `/menu`, `/cart`, `/checkout`, `/track`, `/t/{qr_token}`), keranjang pelanggan (Alpine + localStorage), checkout tamu tanpa akun (`source` WEBSITE atau QR_TABLE, status awal PENDING), rate limit, pelacakan pesanan (kode + nomor HP), cetak QR per meja (`dining_tables.qr_token`), notifikasi pesanan baru di daftar pesanan staf; website membutuhkan hosting publik (S14) agar bisa diakses pelanggan dari luar Wi-Fi kafe. Jika Owner ingin kesiapan produksi lebih dulu, kerjakan S14 (deploy AnymHost) lebih awal. **Jika ada error di S8:** perbaiki sesuai pesan error.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**

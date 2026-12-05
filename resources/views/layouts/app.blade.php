@@ -72,10 +72,13 @@
                 {{ $user->name }} · {{ $user->isOwner() ? 'Owner' : 'Karyawan' }}
             </div>
         </div>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button class="bg-deep hover:bg-black text-cream text-sm px-3 py-2 rounded-lg">Keluar</button>
-        </form>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('account') }}" class="text-cream text-sm px-3 py-2 rounded-lg border border-caramel">Akun</a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button class="bg-deep hover:bg-black text-cream text-sm px-3 py-2 rounded-lg">Keluar</button>
+            </form>
+        </div>
     </div>
 </header>
 
