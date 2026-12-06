@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CapitalController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ModifierController;
 use App\Http\Controllers\OrderController;
@@ -14,11 +17,13 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePermission;
+use App\Models\CashShift;
 use App\Models\Ingredient;
 use App\Models\Order;
 use App\Services\SalesReport;
@@ -61,6 +66,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
             'unpaidToday'  => $sum['unpaid_total'],
             'activeOrders' => Order::whereIn('status', ['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])->count(),
             'pendingCount' => Order::where('status', 'PENDING')->count(),
+            'shift'        => CashShift::where('status', 'OPEN')->latest('id')->first(),
             'lowStock'     => Ingredient::where('is_active', true)->where('min_stock', '>', 0)->whereColumn('stock', '<=', 'min_stock')->count(),
             'weakPassword' => Hash::check('Owner123!', $user->password) || Hash::check('Kasir123!', $user->password),
         ]);
@@ -172,12 +178,37 @@ Route::middleware('auth')->prefix('app')->group(function () {
         Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])->whereNumber('purchase')->name('purchases.show');
     });
 
+    // ----- Shift kasir -----
+    Route::middleware(EnsurePermission::class . ':cash_shift.open')->group(function () {
+        Route::get('/shifts', [ShiftController::class, 'index'])->name('shifts');
+        Route::post('/shifts', [ShiftController::class, 'open'])->name('shifts.open');
+        Route::get('/shifts/{shift}', [ShiftController::class, 'show'])->whereNumber('shift')->name('shifts.show');
+        Route::post('/shifts/{shift}/movements', [ShiftController::class, 'movement'])->name('shifts.movement');
+    });
+    Route::post('/shifts/{shift}/close', [ShiftController::class, 'close'])
+        ->middleware(EnsurePermission::class . ':cash_shift.close')->name('shifts.close');
+
     // ----- Laporan penjualan -----
     Route::get('/reports', [ReportController::class, 'index'])
         ->middleware(EnsurePermission::class . ':reports.sales.view')->name('reports');
 
-    // ----- Khusus Owner: pengaturan dan karyawan -----
+    // ----- Khusus Owner: keuangan, pengaturan, karyawan -----
     Route::middleware(EnsureOwner::class)->group(function () {
+        Route::get('/finance', [FinanceController::class, 'index'])->name('finance');
+        Route::get('/finance/profit', [FinanceController::class, 'profit'])->name('finance.profit');
+
+        Route::get('/finance/expenses', [ExpenseController::class, 'index'])->name('finance.expenses');
+        Route::post('/finance/expenses', [ExpenseController::class, 'store'])->name('finance.expenses.store');
+        Route::delete('/finance/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('finance.expenses.destroy');
+        Route::post('/finance/expense-categories', [ExpenseController::class, 'storeCategory'])->name('finance.categories.store');
+        Route::post('/finance/expense-categories/{category}/toggle', [ExpenseController::class, 'toggleCategory'])->name('finance.categories.toggle');
+
+        Route::get('/finance/capital', [CapitalController::class, 'index'])->name('finance.capital');
+        Route::post('/finance/capital', [CapitalController::class, 'storeCapital'])->name('finance.capital.store');
+        Route::delete('/finance/capital/{entry}', [CapitalController::class, 'destroyCapital'])->name('finance.capital.destroy');
+        Route::post('/finance/withdrawals', [CapitalController::class, 'storeWithdrawal'])->name('finance.withdrawals.store');
+        Route::delete('/finance/withdrawals/{withdrawal}', [CapitalController::class, 'destroyWithdrawal'])->name('finance.withdrawals.destroy');
+
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
 

@@ -16,6 +16,16 @@
         </a>
     @endif
 
+    @if (auth()->user()->can_do('cash_shift.open'))
+        <a href="{{ route('shifts') }}" class="block mb-4 rounded-lg p-3 text-sm {{ $shift ? 'bg-green-100 text-green-900' : 'bg-cream text-espresso' }}">
+            @if ($shift)
+                💵 Shift terbuka sejak <b>{{ $shift->opened_at->format('d/m H:i') }}</b> — ketuk untuk melihat kas
+            @else
+                💵 Belum ada shift terbuka — <b>ketuk untuk membuka shift</b>
+            @endif
+        </a>
+    @endif
+
     @if ($weakPassword)
         <a href="{{ route('account') }}" class="block mb-4 bg-yellow-100 text-yellow-900 text-sm rounded-lg p-3">
             ⚠ Anda masih memakai password bawaan. <b>Ketuk di sini untuk menggantinya.</b>

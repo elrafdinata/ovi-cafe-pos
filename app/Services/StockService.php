@@ -103,7 +103,7 @@ class StockService
         foreach ($need as $id => $qty) {
             $ing = $ingredients->get($id);
             if ($ing) {
-                $this->move($ing, 'OUT_SALE', -$qty, null, 'order', $order->id, 'Penjualan ' . $order->order_number);
+                $this->move($ing, 'OUT_SALE', -$qty, (float) $ing->cost_per_unit, 'order', $order->id, 'Penjualan ' . $order->order_number);
             }
         }
     }
@@ -127,7 +127,7 @@ class StockService
         foreach ($outs as $m) {
             $ing = Ingredient::lockForUpdate()->find($m->ingredient_id);
             if ($ing) {
-                $this->move($ing, 'RETURN_SALE', abs((float) $m->qty_change), null, 'order', $order->id, 'Pembatalan ' . $order->order_number);
+                $this->move($ing, 'RETURN_SALE', abs((float) $m->qty_change), $m->unit_cost !== null ? (float) $m->unit_cost : null, 'order', $order->id, 'Pembatalan ' . $order->order_number);
             }
         }
     }
@@ -207,7 +207,7 @@ class StockService
                 $this->move($ing, 'ADJUST', $delta, null, 'manual', null,
                     'Opname: ' . ($note ?: 'hitung ulang fisik'), $user->id);
             } elseif ($mode === 'WASTE') {
-                $this->move($ing, 'WASTE', -abs($qty), null, 'manual', null, $note ?: 'Terbuang/rusak', $user->id);
+                $this->move($ing, 'WASTE', -abs($qty), (float) $ing->cost_per_unit, 'manual', null, $note ?: 'Terbuang/rusak', $user->id);
             } else { // ADD
                 $this->move($ing, 'IN_MANUAL', abs($qty), null, 'manual', null, $note ?: 'Tambah stok manual', $user->id);
             }

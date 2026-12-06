@@ -59,7 +59,9 @@
         ['products',  'Produk',    '☕', fn () => $user->can_do('products.view')],
         ['tables',    'Meja',      '🪑', fn () => $user->can_do('tables.view')],
         ['inventory', 'Stok',      '📦', fn () => $user->can_do('inventory.view')],
+        ['shifts',    'Kas',       '💵', fn () => $user->can_do('cash_shift.open')],
         ['reports',   'Laporan',   '📊', fn () => $user->can_do('reports.sales.view')],
+        ['finance',   'Keuangan',  '💰', fn () => $user->isOwner()],
         ['staff',     'Karyawan',  '👥', fn () => $user->isOwner()],
         ['settings',  'Pengaturan','⚙️', fn () => $user->isOwner()],
     ];

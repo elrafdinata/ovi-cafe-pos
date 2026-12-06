@@ -22,12 +22,14 @@ class Permissions
             'purchases.view'     => 'Melihat supplier dan pembelian',
             'purchases.manage'   => 'Mengelola supplier, pembelian, dan pembayaran utang',
             'reports.sales.view' => 'Melihat laporan penjualan',
+            'cash_shift.open'    => 'Membuka shift, melihat kas, mencatat kas masuk/keluar',
+            'cash_shift.close'   => 'Menutup shift kasir',
         ];
     }
 
     /** Izin awal untuk karyawan baru (kasir biasa). */
     public static function cashierDefault(): array
     {
-        return ['dashboard.view', 'pos.use', 'orders.view', 'orders.manage', 'tables.view', 'products.view'];
+        return ['dashboard.view', 'pos.use', 'orders.view', 'orders.manage', 'tables.view', 'products.view', 'cash_shift.open', 'cash_shift.close'];
     }
 }
