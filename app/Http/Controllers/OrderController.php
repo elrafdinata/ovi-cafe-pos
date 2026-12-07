@@ -8,6 +8,7 @@ use App\Models\PrintJob;
 use App\Models\Setting;
 use App\Services\EscPos;
 use App\Services\OrderWorkflow;
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -88,6 +89,10 @@ class OrderController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        $order->refresh();
+        Audit::log('order.cancelled', 'Batalkan pesanan ' . $order->order_number . ': ' . trim($data['reason'])
+            . ($order->payment_status === 'REFUNDED' ? ' (sudah dibayar — uang dikembalikan)' : ''), $order);
+
         return back()->with('success', 'Pesanan dibatalkan.');
     }
 
@@ -103,6 +108,8 @@ class OrderController extends Controller
         } catch (OrderException $e) {
             return back()->with('error', $e->getMessage());
         }
+
+        Audit::log('order.paid', 'Tandai lunas ' . $order->order_number . ' via ' . $data['method'], $order);
 
         return back()->with('success', 'Pesanan ditandai lunas.');
     }

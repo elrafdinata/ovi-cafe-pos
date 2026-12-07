@@ -6,6 +6,7 @@ use App\Exceptions\OrderException;
 use App\Models\Ingredient;
 use App\Models\Supplier;
 use App\Services\StockService;
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -145,6 +146,8 @@ class InventoryController extends Controller
         } catch (OrderException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
+
+        Audit::log('stock.adjusted', 'Koreksi stok ' . $ingredient->name . ' (' . $data['mode'] . ') jumlah ' . $data['qty'] . ' ' . $ingredient->unit . (! empty($data['note']) ? ': ' . $data['note'] : ''), $ingredient);
 
         return back()->with('success', 'Stok diperbarui.');
     }

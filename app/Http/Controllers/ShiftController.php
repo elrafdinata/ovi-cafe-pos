@@ -6,6 +6,7 @@ use App\Exceptions\OrderException;
 use App\Models\CashMovement;
 use App\Models\CashShift;
 use App\Services\CashShiftService;
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -34,6 +35,8 @@ class ShiftController extends Controller
         } catch (OrderException $e) {
             return back()->with('error', $e->getMessage());
         }
+
+        Audit::log('shift.opened', 'Buka shift, kas awal Rp ' . number_format((int) $data['opening_cash'], 0, ',', '.'));
 
         return back()->with('success', 'Shift dibuka.');
     }
@@ -80,6 +83,11 @@ class ShiftController extends Controller
         } catch (OrderException $e) {
             return back()->with('error', $e->getMessage());
         }
+
+        $shift->refresh();
+        $diff = (int) $shift->difference;
+        Audit::log('shift.closed', 'Tutup shift: ' . ($diff === 0 ? 'kas pas' : ($diff < 0 ? 'KURANG Rp ' : 'LEBIH Rp ') . number_format(abs($diff), 0, ',', '.')), $shift,
+            ['expected' => (int) $shift->expected_cash, 'counted' => (int) $shift->counted_cash]);
 
         return redirect()->route('shifts.show', $shift)->with('success', 'Shift ditutup.');
     }

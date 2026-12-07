@@ -50,6 +50,7 @@ class PublicController extends Controller
             'service'      => (float) Setting::get('service_percent', 0),
             'orderUrl'     => route('web.order'),
             'trackUrl'     => route('track'),
+            'voucherUrl'   => route('web.voucher'),
         ];
 
         return view('public.menu', ['cfg' => $cfg]);
@@ -80,6 +81,7 @@ class PublicController extends Controller
             'delivery_address'       => ['nullable', 'string', 'max:300'],
             'notes'                  => ['nullable', 'string', 'max:250'],
             'pay_pref'               => ['nullable', Rule::in(['CASHIER', 'QRIS', 'TRANSFER'])],
+            'voucher_code'           => ['nullable', 'string', 'max:40'],
             'items'                  => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id'     => ['required', 'integer'],
             'items.*.variant_id'     => ['nullable', 'integer'],

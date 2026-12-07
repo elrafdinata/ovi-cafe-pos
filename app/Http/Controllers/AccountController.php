@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 
@@ -29,6 +30,7 @@ class AccountController extends Controller
         ]);
 
         $request->user()->update(['password' => $data['password']]);
+        Audit::log('account.password', 'Ganti password akun sendiri', $request->user());
 
         return back()->with('success', 'Password berhasil diganti.');
     }

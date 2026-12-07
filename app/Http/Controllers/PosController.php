@@ -61,6 +61,7 @@ class PosController extends Controller
             'canDiscount' => $request->user()->can_do('pos.discount'),
             'storeUrl'    => route('pos.orders.store'),
             'ordersUrl'   => route('orders'),
+            'voucherUrl'  => route('pos.voucher'),
         ];
 
         return view('pos.index', ['cfg' => $cfg]);
@@ -92,6 +93,7 @@ class PosController extends Controller
             'payment'                 => ['required', 'array'],
             'payment.method'          => ['required', Rule::in(['CASH', 'QRIS', 'TRANSFER', 'LATER'])],
             'payment.received'        => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'voucher_code'            => ['nullable', 'string', 'max:40'],
         ], $messages, Msg::attributes());
 
         try {

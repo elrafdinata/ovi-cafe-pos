@@ -6,6 +6,7 @@ use App\Models\CashMovement;
 use App\Models\CashShift;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Support\Audit;
 use App\Support\Msg;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -84,6 +85,9 @@ class ExpenseController extends Controller
             }
         });
 
+        Audit::log('expense.created', 'Catat pengeluaran Rp ' . number_format((int) $data['amount'], 0, ',', '.')
+            . ' (' . ($data['source'] === 'DRAWER' ? 'kas laci' : 'lainnya') . ')' . (! empty($data['note']) ? ': ' . $data['note'] : ''));
+
         return back()->with('success', 'Pengeluaran dicatat.');
     }
 
@@ -93,6 +97,7 @@ class ExpenseController extends Controller
             return back()->with('error', 'Pengeluaran dari kas laci tidak bisa dihapus (sudah masuk hitungan kas shift). Catat koreksinya sebagai "Kas masuk" di menu Kas.');
         }
 
+        Audit::log('expense.deleted', 'Hapus pengeluaran Rp ' . number_format((int) $expense->amount, 0, ',', '.') . ' (' . $expense->expense_date->format('d/m/Y') . ')', $expense);
         $expense->delete();
 
         return back()->with('success', 'Pengeluaran dihapus.');

@@ -91,6 +91,7 @@ class OrderWorkflow
             $o->save();
 
             app(StockService::class)->returnForOrder($o);
+            app(VoucherService::class)->release($o);
 
             OrderStatusHistory::create([
                 'order_id'    => $o->id,

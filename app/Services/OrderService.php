@@ -25,7 +25,19 @@ class OrderService
         return DB::transaction(function () use ($data, $user) {
             $lines    = $this->buildLines($data['items']);
             $subtotal = (int) array_sum(array_column($lines, 'line_total'));
-            $discount = $this->discountAmount($data['discount'] ?? [], $subtotal, $user);
+            $voucherId   = null;
+            $voucherCode = null;
+            if (! empty($data['voucher_code'])) {
+                if ((int) ($data['discount']['value'] ?? 0) > 0) {
+                    throw new OrderException('Pilih salah satu: voucher atau diskon manual.');
+                }
+                $v           = app(VoucherService::class)->consume($data['voucher_code'], $subtotal);
+                $discount    = $v['discount'];
+                $voucherId   = $v['voucher']->id;
+                $voucherCode = $v['voucher']->code;
+            } else {
+                $discount = $this->discountAmount($data['discount'] ?? [], $subtotal, $user);
+            }
 
             $totals = PriceCalculator::totals(
                 $subtotal,
@@ -82,6 +94,8 @@ class OrderService
                 'service_charge'   => $totals['service_charge'],
                 'total'            => $totals['total'],
                 'notes'            => $data['notes'] ?? null,
+                'voucher_id'       => $voucherId,
+                'voucher_code'     => $voucherCode,
                 'created_by'       => $user->id,
                 'confirmed_at'     => now(),
             ]);
@@ -140,9 +154,19 @@ class OrderService
             $lines    = $this->buildLines($data['items']);
             $subtotal = (int) array_sum(array_column($lines, 'line_total'));
 
+            $discount    = 0;
+            $voucherId   = null;
+            $voucherCode = null;
+            if (! empty($data['voucher_code'])) {
+                $v           = app(VoucherService::class)->consume($data['voucher_code'], $subtotal);
+                $discount    = $v['discount'];
+                $voucherId   = $v['voucher']->id;
+                $voucherCode = $v['voucher']->code;
+            }
+
             $totals = PriceCalculator::totals(
                 $subtotal,
-                0,
+                $discount,
                 (float) Setting::get('service_percent', 0),
                 (float) Setting::get('tax_percent', 0)
             );
@@ -173,11 +197,13 @@ class OrderService
                 'status'           => 'PENDING',
                 'payment_status'   => 'UNPAID',
                 'subtotal'         => $totals['subtotal'],
-                'discount'         => 0,
+                'discount'         => $totals['discount'],
                 'tax'              => $totals['tax'],
                 'service_charge'   => $totals['service_charge'],
                 'total'            => $totals['total'],
                 'notes'            => $notes,
+                'voucher_id'       => $voucherId,
+                'voucher_code'     => $voucherCode,
                 'created_by'       => null,
             ]);
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -67,6 +68,8 @@ class SettingsController extends Controller
         }
         Setting::put('allow_negative_stock', $request->boolean('allow_negative_stock') ? '1' : '0');
         Setting::put('online_ordering', $request->boolean('online_ordering') ? '1' : '0');
+
+        Audit::log('settings.updated', 'Ubah pengaturan toko (pajak ' . ($data['tax_percent'] ?? 0) . '%, service ' . ($data['service_percent'] ?? 0) . '%, pesanan online ' . ($request->boolean('online_ordering') ? 'buka' : 'tutup') . ')');
 
         return back()->with('success', 'Pengaturan disimpan.');
     }

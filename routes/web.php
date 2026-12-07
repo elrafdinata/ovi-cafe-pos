@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CapitalController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ExpenseController;
@@ -19,10 +21,13 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\VoucherCheckController;
+use App\Http\Controllers\VoucherController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePermission;
+use App\Models\BackupRecord;
 use App\Models\CashShift;
 use App\Models\Ingredient;
 use App\Models\Order;
@@ -38,6 +43,7 @@ Route::get('/t/{token}', [PublicController::class, 'tableLanding'])->where('toke
 Route::post('/order', [PublicController::class, 'order'])->middleware('throttle:10,1')->name('web.order');
 Route::match(['get', 'post'], '/track', [PublicController::class, 'track'])->middleware('throttle:30,1')->name('track');
 Route::get('/privasi', [PublicController::class, 'privacy'])->name('privacy');
+Route::post('/voucher', [VoucherCheckController::class, 'check'])->middleware('throttle:20,1')->name('web.voucher');
 
 // ---------- Gambar produk (publik; tanpa perlu `storage:link`) ----------
 Route::get('/media/products/{file}', function (string $file) {
@@ -67,6 +73,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
             'activeOrders' => Order::whereIn('status', ['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])->count(),
             'pendingCount' => Order::where('status', 'PENDING')->count(),
             'shift'        => CashShift::where('status', 'OPEN')->latest('id')->first(),
+            'lastBackup'   => $user->isOwner() ? BackupRecord::latest('id')->first() : null,
             'lowStock'     => Ingredient::where('is_active', true)->where('min_stock', '>', 0)->whereColumn('stock', '<=', 'min_stock')->count(),
             'weakPassword' => Hash::check('Owner123!', $user->password) || Hash::check('Kasir123!', $user->password),
         ]);
@@ -103,6 +110,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
     Route::middleware(EnsurePermission::class . ':pos.use')->group(function () {
         Route::get('/pos', [PosController::class, 'index'])->name('pos');
         Route::post('/pos/orders', [PosController::class, 'store'])->name('pos.orders.store');
+        Route::post('/pos/voucher', [VoucherCheckController::class, 'check'])->name('pos.voucher');
     });
 
     // ----- Produk, kategori, topping: LIHAT -----
@@ -194,6 +202,16 @@ Route::middleware('auth')->prefix('app')->group(function () {
 
     // ----- Khusus Owner: keuangan, pengaturan, karyawan -----
     Route::middleware(EnsureOwner::class)->group(function () {
+        Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers');
+        Route::post('/vouchers', [VoucherController::class, 'store'])->name('vouchers.store');
+        Route::put('/vouchers/{voucher}', [VoucherController::class, 'update'])->name('vouchers.update');
+        Route::post('/vouchers/{voucher}/toggle', [VoucherController::class, 'toggle'])->name('vouchers.toggle');
+
+        Route::get('/audit', [AuditController::class, 'index'])->name('audit');
+
+        Route::get('/backup', [BackupController::class, 'index'])->name('backup');
+        Route::post('/backup/download', [BackupController::class, 'download'])->name('backup.download');
+
         Route::get('/finance', [FinanceController::class, 'index'])->name('finance');
         Route::get('/finance/profit', [FinanceController::class, 'profit'])->name('finance.profit');
 

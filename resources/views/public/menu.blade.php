@@ -20,6 +20,7 @@ function menuApp(cfg) {
     name: '', phone: '',
     serviceType: cfg.table ? 'DINE_IN' : 'TAKEAWAY',
     address: '', notes: '', pay: 'CASHIER', website: '',
+    voucherCode: '', voucherOk: null, voucherMsg: '', voucherBusy: false,
     busy: false, error: '', done: null,
 
     rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
@@ -31,6 +32,9 @@ function menuApp(cfg) {
         this.phone = localStorage.getItem('ovi_phone') || '';
       } catch (e) {}
       this.sanitize();
+      this.$watch('subtotal', () => {
+        if (this.voucherOk) { this.voucherOk = null; this.voucherMsg = 'Pesanan berubah — terapkan voucher lagi.'; }
+      });
       this.$watch('cart', () => {
         try { localStorage.setItem('ovi_cart', JSON.stringify(this.cart)); } catch (e) {}
       });
@@ -148,9 +152,45 @@ function menuApp(cfg) {
     // total tampilan (server menghitung ulang saat pesanan dikirim)
     get count() { return this.cart.reduce((s, l) => s + l.qty, 0); },
     get subtotal() { return this.cart.reduce((s, l) => s + l.unit * l.qty, 0); },
-    get service() { return Math.round(this.subtotal * this.cfg.service / 100); },
-    get tax() { return Math.round((this.subtotal + this.service) * this.cfg.tax / 100); },
-    get total() { return this.subtotal + this.service + this.tax; },
+    get discount() { return this.voucherOk ? Math.min(this.voucherOk.discount, this.subtotal) : 0; },
+    get base() { return Math.max(0, this.subtotal - this.discount); },
+    get service() { return Math.round(this.base * this.cfg.service / 100); },
+    get tax() { return Math.round((this.base + this.service) * this.cfg.tax / 100); },
+    get total() { return this.base + this.service + this.tax; },
+
+    async checkVoucher() {
+      const code = this.voucherCode.trim();
+      if (!code || this.voucherBusy) return;
+      this.voucherBusy = true; this.voucherMsg = ''; this.voucherOk = null;
+      try {
+        const res = await fetch(this.cfg.voucherUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json', 'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+          },
+          body: JSON.stringify({ code: code, subtotal: this.subtotal })
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+        if (res.ok && data.ok) {
+          this.voucherOk = { discount: data.discount };
+          this.voucherMsg = 'Voucher dipakai: ' + data.label + ' (− ' + this.rp(data.discount) + ')';
+        } else if (res.status === 429) {
+          this.voucherMsg = 'Terlalu banyak percobaan. Tunggu sebentar.';
+        } else if (data.errors) {
+          this.voucherMsg = Object.values(data.errors).flat().join(' ');
+        } else {
+          this.voucherMsg = data.message || 'Voucher tidak bisa dipakai.';
+        }
+      } catch (e) {
+        this.voucherMsg = 'Tidak dapat terhubung. Periksa koneksi internet.';
+      }
+      this.voucherBusy = false;
+    },
+
+    clearVoucher() { this.voucherOk = null; this.voucherMsg = ''; this.voucherCode = ''; },
 
     get phoneOk() { return this.phone.replace(/\D/g, '').length >= 8; },
     get canOrder() {
@@ -171,6 +211,7 @@ function menuApp(cfg) {
         delivery_address: this.serviceType === 'DELIVERY' ? this.address.trim() : null,
         notes: this.notes.trim() || null,
         pay_pref: this.pay,
+        voucher_code: this.voucherOk ? this.voucherCode.trim() : null,
         website: this.website,
         items: this.cart.map(l => ({
           product_id: l.product_id, variant_id: l.variant_id, qty: l.qty,
@@ -201,6 +242,7 @@ function menuApp(cfg) {
           this.cart = [];
           this.cartOpen = false;
           this.notes = '';
+          this.voucherCode = ''; this.voucherOk = null; this.voucherMsg = '';
         } else if (res.status === 419) {
           this.error = 'Halaman sudah terlalu lama dibuka. Muat ulang halaman lalu coba lagi.';
         } else if (res.status === 429) {
@@ -416,8 +458,21 @@ function menuApp(cfg) {
                            style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
                 </div>
 
+                <div class="mb-3">
+                    <div class="flex gap-2">
+                        <input type="text" x-model="voucherCode" maxlength="40" placeholder="Kode voucher (jika ada)" x-bind:disabled="voucherOk"
+                               class="flex-1 min-w-0 rounded-lg border border-cream bg-white px-3 py-2 uppercase">
+                        <button type="button" x-show="!voucherOk" x-on:click="checkVoucher()" x-bind:disabled="voucherBusy || !voucherCode.trim()"
+                                class="bg-espresso text-cream px-4 rounded-lg text-sm">Pakai</button>
+                        <button type="button" x-show="voucherOk" x-on:click="clearVoucher()"
+                                class="bg-red-100 text-red-700 px-4 rounded-lg text-sm">Lepas</button>
+                    </div>
+                    <div class="text-xs mt-1" x-show="voucherMsg" x-bind:class="voucherOk ? 'text-green-700' : 'text-red-700'" x-text="voucherMsg"></div>
+                </div>
+
                 <div class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
                     <div class="flex justify-between"><span>Subtotal</span><span x-text="rp(subtotal)"></span></div>
+                    <div class="flex justify-between" x-show="discount > 0"><span>Voucher</span><span x-text="'− ' + rp(discount)"></span></div>
                     <div class="flex justify-between" x-show="service > 0"><span>Service</span><span x-text="rp(service)"></span></div>
                     <div class="flex justify-between" x-show="tax > 0"><span>Pajak</span><span x-text="rp(tax)"></span></div>
                     <div class="flex justify-between text-lg font-bold pt-1 border-t border-white">

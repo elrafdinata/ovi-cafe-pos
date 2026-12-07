@@ -22,6 +22,7 @@ function posApp(cfg) {
     cartOpen: false,
     serviceType: 'DINE_IN', tableId: '', customerName: '', customerPhone: '', address: '', orderNotes: '',
     discType: 'NOMINAL', discValue: '',
+    voucherCode: '', voucherOk: null, voucherMsg: '', voucherBusy: false,
     method: 'CASH', received: '',
     busy: false, error: '', done: null,
 
@@ -115,6 +116,7 @@ function posApp(cfg) {
     get count() { return this.cart.reduce((s, l) => s + l.qty, 0); },
     get subtotal() { return this.cart.reduce((s, l) => s + l.unit * l.qty, 0); },
     get discount() {
+      if (this.voucherOk) return Math.min(this.voucherOk.discount, this.subtotal);
       const v = Math.max(0, Number(this.discValue) || 0);
       if (!v || !this.cfg.canDiscount) return 0;
       const d = this.discType === 'PERCENT' ? Math.round(this.subtotal * Math.min(v, 100) / 100) : v;
@@ -143,12 +145,52 @@ function posApp(cfg) {
     },
     get canLater() { return this.cart.length > 0 && !this.busy && this.deliveryOk; },
 
+    init() {
+      // Jika isi keranjang berubah, voucher harus diterapkan ulang
+      this.$watch('subtotal', () => {
+        if (this.voucherOk) { this.voucherOk = null; this.voucherMsg = 'Keranjang berubah — terapkan voucher lagi.'; }
+      });
+    },
+
+    async checkVoucher() {
+      const code = this.voucherCode.trim();
+      if (!code || this.voucherBusy) return;
+      this.voucherBusy = true; this.voucherMsg = ''; this.voucherOk = null;
+      try {
+        const res = await fetch(this.cfg.voucherUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json', 'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+          },
+          body: JSON.stringify({ code: code, subtotal: this.subtotal })
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+        if (res.ok && data.ok) {
+          this.voucherOk = { discount: data.discount };
+          this.voucherMsg = 'Voucher dipakai: ' + data.label + ' (− ' + this.rp(data.discount) + ')';
+        } else if (data.errors) {
+          this.voucherMsg = Object.values(data.errors).flat().join(' ');
+        } else {
+          this.voucherMsg = data.message || 'Voucher tidak bisa dipakai.';
+        }
+      } catch (e) {
+        this.voucherMsg = 'Tidak dapat terhubung ke server.';
+      }
+      this.voucherBusy = false;
+    },
+
+    clearVoucher() { this.voucherOk = null; this.voucherMsg = ''; this.voucherCode = ''; },
+
     openCart() { this.error = ''; this.received = ''; this.cartOpen = true; },
 
     resetOrder() {
       this.cart = []; this.cartOpen = false;
       this.tableId = ''; this.customerName = ''; this.customerPhone = ''; this.address = ''; this.orderNotes = '';
       this.discValue = ''; this.received = ''; this.serviceType = 'DINE_IN';
+      this.voucherCode = ''; this.voucherOk = null; this.voucherMsg = '';
     },
 
     // ---------- kirim ke server ----------
@@ -164,7 +206,8 @@ function posApp(cfg) {
         customer_phone: this.customerPhone.trim() || null,
         delivery_address: this.serviceType === 'DELIVERY' ? this.address.trim() : null,
         notes: this.orderNotes.trim() || null,
-        discount: { type: this.discType, value: this.discount > 0 ? Math.max(0, Number(this.discValue) || 0) : 0 },
+        discount: { type: this.discType, value: (this.discount > 0 && !this.voucherOk) ? Math.max(0, Number(this.discValue) || 0) : 0 },
+        voucher_code: this.voucherOk ? this.voucherCode.trim() : null,
         items: this.cart.map(l => ({
           product_id: l.product_id, variant_id: l.variant_id, qty: l.qty,
           notes: l.notes || null, modifier_ids: l.mods.map(m => m.id)
@@ -394,8 +437,21 @@ function posApp(cfg) {
             <input type="text" x-model="orderNotes" maxlength="300" placeholder="Catatan pesanan (opsional)"
                    class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-3">
 
+            {{-- Voucher --}}
+            <div class="mb-3">
+                <div class="flex gap-2">
+                    <input type="text" x-model="voucherCode" maxlength="40" placeholder="Kode voucher" x-bind:disabled="voucherOk"
+                           class="flex-1 min-w-0 rounded-lg border border-cream bg-white px-3 py-2 uppercase">
+                    <button type="button" x-show="!voucherOk" x-on:click="checkVoucher()" x-bind:disabled="voucherBusy || !voucherCode.trim()"
+                            class="bg-espresso text-cream px-4 rounded-lg text-sm">Pakai</button>
+                    <button type="button" x-show="voucherOk" x-on:click="clearVoucher()"
+                            class="bg-red-100 text-red-700 px-4 rounded-lg text-sm">Lepas</button>
+                </div>
+                <div class="text-xs mt-1" x-show="voucherMsg" x-bind:class="voucherOk ? 'text-green-700' : 'text-red-700'" x-text="voucherMsg"></div>
+            </div>
+
             {{-- Diskon (hanya jika diizinkan) --}}
-            <div x-show="cfg.canDiscount" class="flex gap-2 mb-3">
+            <div x-show="cfg.canDiscount && !voucherOk" class="flex gap-2 mb-3">
                 <select x-model="discType" class="rounded-lg border border-cream bg-white px-2 py-2">
                     <option value="NOMINAL">Diskon Rp</option>
                     <option value="PERCENT">Diskon %</option>

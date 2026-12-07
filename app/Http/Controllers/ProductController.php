@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\ModifierGroup;
 use App\Models\Product;
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,11 +66,23 @@ class ProductController extends Controller
     {
         $this->validated($request, $product->id);
 
+        $oldPrice = (int) $product->price;
+
         DB::transaction(function () use ($request, $product) {
             $product->update($this->fields($request));
             $this->handleImage($request, $product);
             $this->saveRelations($request, $product);
         });
+
+        $newPrice = (int) $product->price;
+        Audit::log(
+            'product.updated',
+            'Ubah produk ' . $product->name . ($oldPrice !== $newPrice
+                ? ' (harga Rp ' . number_format($oldPrice, 0, ',', '.') . ' → Rp ' . number_format($newPrice, 0, ',', '.') . ')'
+                : ''),
+            $product,
+            ['old_price' => $oldPrice, 'new_price' => $newPrice]
+        );
 
         return redirect()->route('products')->with('success', 'Produk berhasil diperbarui.');
     }
@@ -77,12 +90,14 @@ class ProductController extends Controller
     public function toggle(Product $product)
     {
         $product->update(['is_active' => ! $product->is_active]);
+        Audit::log('product.toggled', ($product->is_active ? 'Aktifkan' : 'Nonaktifkan') . ' produk ' . $product->name, $product);
         return back()->with('success', $product->is_active ? 'Produk diaktifkan.' : 'Produk dinonaktifkan.');
     }
 
     public function destroy(Product $product)
     {
         // Soft delete: riwayat pesanan tetap aman (nama & harga sudah disalin ke pesanan).
+        Audit::log('product.deleted', 'Hapus produk ' . $product->name, $product);
         $product->delete();
         return redirect()->route('products')->with('success', 'Produk dihapus.');
     }

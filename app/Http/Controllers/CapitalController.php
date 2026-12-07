@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CapitalEntry;
 use App\Models\OwnerWithdrawal;
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 
@@ -51,6 +52,8 @@ class CapitalController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
+        Audit::log('capital.created', 'Catat modal masuk Rp ' . number_format((int) $data['amount'], 0, ',', '.'));
+
         return back()->with('success', 'Modal masuk dicatat.');
     }
 
@@ -66,11 +69,14 @@ class CapitalController extends Controller
             'created_by'      => $request->user()->id,
         ]);
 
+        Audit::log('withdrawal.created', 'Catat penarikan Owner Rp ' . number_format((int) $data['amount'], 0, ',', '.'));
+
         return back()->with('success', 'Penarikan Owner dicatat.');
     }
 
     public function destroyCapital(CapitalEntry $entry)
     {
+        Audit::log('capital.deleted', 'Hapus catatan modal Rp ' . number_format((int) $entry->amount, 0, ',', '.'), $entry);
         $entry->delete();
 
         return back()->with('success', 'Catatan modal dihapus.');
@@ -78,6 +84,7 @@ class CapitalController extends Controller
 
     public function destroyWithdrawal(OwnerWithdrawal $withdrawal)
     {
+        Audit::log('withdrawal.deleted', 'Hapus catatan penarikan Rp ' . number_format((int) $withdrawal->amount, 0, ',', '.'), $withdrawal);
         $withdrawal->delete();
 
         return back()->with('success', 'Catatan penarikan dihapus.');

@@ -26,6 +26,13 @@
         </a>
     @endif
 
+    @if (auth()->user()->isOwner() && (! $lastBackup || $lastBackup->created_at->lt(now()->subDays(7))))
+        <a href="{{ route('backup') }}" class="block mb-4 bg-yellow-100 text-yellow-900 text-sm rounded-lg p-3">
+            💾 {{ $lastBackup ? 'Backup terakhir ' . $lastBackup->created_at->diffForHumans() . '.' : 'Belum pernah backup database.' }}
+            <b>Ketuk untuk membuat backup.</b>
+        </a>
+    @endif
+
     @if ($weakPassword)
         <a href="{{ route('account') }}" class="block mb-4 bg-yellow-100 text-yellow-900 text-sm rounded-lg p-3">
             ⚠ Anda masih memakai password bawaan. <b>Ketuk di sini untuk menggantinya.</b>

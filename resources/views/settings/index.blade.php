@@ -5,6 +5,12 @@
 @php $input = 'w-full rounded-lg border border-cream bg-white px-3 py-2'; @endphp
 
 <h2 class="text-xl font-bold mb-3">Pengaturan toko</h2>
+
+<div class="grid grid-cols-3 gap-2 mb-4 text-center text-sm">
+    <a href="{{ route('vouchers') }}" class="bg-cream text-espresso rounded-xl p-3">🎟<br>Voucher</a>
+    <a href="{{ route('audit') }}" class="bg-cream text-espresso rounded-xl p-3">📜<br>Riwayat</a>
+    <a href="{{ route('backup') }}" class="bg-cream text-espresso rounded-xl p-3">💾<br>Backup</a>
+</div>
 <p class="text-sm text-espresso mb-4">Data yang masih bertanda <b>[TBD_OWNER]</b> perlu diganti dengan data asli kafe.</p>
 
 <form method="POST" action="{{ route('settings.update') }}" class="space-y-4">

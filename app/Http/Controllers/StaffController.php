@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Audit;
 use App\Support\Msg;
 use App\Support\Permissions;
 use Illuminate\Http\Request;
@@ -39,6 +40,8 @@ class StaffController extends Controller
             'is_active'   => true,
         ]);
 
+        Audit::log('staff.created', 'Tambah karyawan ' . strtolower(trim($data['email'])) . ' (' . count($data['permissions'] ?? []) . ' izin)');
+
         return redirect()->route('staff')->with('success', 'Karyawan ditambahkan.');
     }
 
@@ -68,7 +71,15 @@ class StaffController extends Controller
             $fields['password'] = $data['password'];
         }
 
+        $oldPerms = $user->permissions ?? [];
         $user->update($fields);
+
+        $added   = array_values(array_diff($fields['permissions'], $oldPerms));
+        $removed = array_values(array_diff($oldPerms, $fields['permissions']));
+        Audit::log('staff.updated', 'Ubah karyawan ' . $user->email
+            . ($added ? ' | izin ditambah: ' . implode(', ', $added) : '')
+            . ($removed ? ' | izin dicabut: ' . implode(', ', $removed) : '')
+            . (! empty($data['password']) ? ' | password diganti' : ''), $user);
 
         return redirect()->route('staff')->with('success', 'Data karyawan disimpan.');
     }
@@ -77,6 +88,7 @@ class StaffController extends Controller
     {
         $this->ensureEmployee($user);
         $user->update(['is_active' => ! $user->is_active]);
+        Audit::log('staff.toggled', ($user->is_active ? 'Aktifkan' : 'Nonaktifkan') . ' akun ' . $user->email, $user);
 
         return back()->with('success', $user->is_active ? 'Akun diaktifkan.' : 'Akun dinonaktifkan (tidak bisa masuk).');
     }

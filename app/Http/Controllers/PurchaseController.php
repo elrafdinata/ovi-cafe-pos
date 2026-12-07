@@ -8,6 +8,7 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchasePayment;
 use App\Models\Supplier;
 use App\Services\StockService;
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,8 @@ class PurchaseController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
+        Audit::log('purchase.received', 'Terima barang ' . $purchase->po_number, $purchase);
+
         return back()->with('success', 'Barang diterima. Stok dan harga rata-rata bahan sudah diperbarui.');
     }
 
@@ -140,6 +143,7 @@ class PurchaseController extends Controller
         }
 
         $purchase->update(['status' => 'CANCELLED']);
+        Audit::log('purchase.cancelled', 'Batalkan pembelian ' . $purchase->po_number, $purchase);
 
         return back()->with('success', 'Pembelian dibatalkan.');
     }
@@ -178,6 +182,8 @@ class PurchaseController extends Controller
         } catch (OrderException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
+
+        Audit::log('purchase.paid', 'Bayar supplier ' . $purchase->po_number . ' Rp ' . number_format((int) $data['amount'], 0, ',', '.'), $purchase);
 
         return back()->with('success', 'Pembayaran dicatat.');
     }
