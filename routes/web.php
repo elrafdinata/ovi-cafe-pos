@@ -17,6 +17,7 @@ use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\RecipeController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShiftController;
@@ -208,6 +209,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
         Route::post('/vouchers/{voucher}/toggle', [VoucherController::class, 'toggle'])->name('vouchers.toggle');
 
         Route::get('/audit', [AuditController::class, 'index'])->name('audit');
+        Route::get('/readiness', [ReadinessController::class, 'index'])->name('readiness');
 
         Route::get('/backup', [BackupController::class, 'index'])->name('backup');
         Route::post('/backup/download', [BackupController::class, 'download'])->name('backup.download');

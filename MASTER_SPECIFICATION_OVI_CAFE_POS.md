@@ -241,7 +241,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-05 (S11 dianggap selesai; S12 file dibuat — menunggu Owner menjalankan `php artisan migrate --force` dan mencoba voucher, riwayat perubahan, backup. Cetak Bluetooth S7b masih menunggu uji printer asli. Data hosting AnymHost belum ada, S14 ditunda)
+**Terakhir diperbarui:** 2026-12-07 (S12 dianggap selesai; S12b persiapan rilis dibuat — tidak ada migration baru. Cetak Bluetooth S7b masih menunggu uji printer asli. Data hosting AnymHost BELUM ada, S14 menunggu)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal (sudah pernah dipakai Owner untuk proyek Karaksa Waste). Terverifikasi `flutter doctor -v`: Flutter 3.50.1 (Dart 3.14.0) di `C:\src\flutter`, Android SDK 36.1.0 di `C:\Users\Pongo\AppData\Local\Android\sdk`, JDK Temurin 17.0.18, semua lisensi Android diterima. Visual Studio tidak terpasang (tidak diperlukan).
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -263,7 +263,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [x] S9 Website pelanggan + QR meja (Owner melanjutkan ke S10)
 - [x] S10 Inventaris, resep, HPP, supplier, pembelian (Owner melanjutkan ke S11)
 - [x] S11 Keuangan: shift kasir, pengeluaran, modal, penarikan Owner, laba rugi (Owner melanjutkan ke S12)
-- [~] S12 Voucher, audit log, backup (file dalam `S12_files.zip`; Owner perlu `php artisan migrate --force`)
+- [x] S12 Voucher, audit log, backup (Owner melanjutkan)
+- [~] S12b Persiapan rilis: halaman Kesiapan rilis, perintah `ovi:bersihkan-data-uji`, perintah `ovi:atur-password`, `PANDUAN_DEPLOY_HOSTING.md` (file dalam `S13_files.zip`; tanpa migration)
 - [ ] S13 Offline + sinkronisasi
 - [ ] S14 Deploy AnymHost + APK rilis
 
@@ -272,6 +273,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Database MVP + data dummy terisi (S2).
 - Login + hak akses + layout (S3).
 - Kategori, produk, varian, topping, gambar (S5).
+- Voucher, riwayat perubahan (audit log), backup database (S12).
 - Shift kasir, pengeluaran, modal, penarikan Owner, laba rugi (S11).
 - Stok bahan, resep + HPP, supplier, pembelian + utang (S10).
 - Website pelanggan, pemesanan tamu, lacak pesanan, QR meja (S9).
@@ -282,7 +284,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - APK Flutter WebView terpasang di HP. Alamat server di HP: `http://10.95.193.218:8000` (IP `192.168.56.1` = adaptor VirtualBox, JANGAN dipakai; jika Wi-Fi/IP berubah, ubah lewat tombol "Ubah alamat server" di aplikasi).
 
 ### Sedang dikerjakan
-- S12: voucher (kode, % atau Rp, minimal belanja, batas potongan, tanggal, kuota) di kasir dan website; audit log (riwayat perubahan, Owner); backup database `.sql` (Owner).
+- S12b: halaman `/app/readiness` (Owner), perintah terminal `ovi:bersihkan-data-uji` dan `ovi:atur-password`, panduan deploy.
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -383,6 +385,13 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `routes/web.php` (diganti: `POST /voucher` publik [throttle 20/menit] `web.voucher`; `POST /app/pos/voucher` `pos.voucher`; Owner: `vouchers*`, `audit`, `backup`, `backup.download`; dashboard menambah `lastBackup`)
 - `resources/views/vouchers/index`, `audit/index`, `backup/index`; `pos/index.blade.php` dan `public/menu.blade.php` (diganti: kolom kode voucher), `dashboard.blade.php` (pengingat backup > 7 hari untuk Owner), `settings/index.blade.php` (tautan Voucher/Riwayat/Backup), `orders/show.blade.php` (tampilkan kode voucher)
 
+### File dibuat/diubah (S12b)
+- `app/Services/ReadinessService.php` (13 pemeriksaan otomatis: password bawaan, akun contoh, data toko `TBD_OWNER`, pajak/service, produk `[DUMMY]`, meja, resep, karyawan, backup, data pesanan uji, printer [manual], mode debug, HTTPS), `app/Http/Controllers/ReadinessController.php`, `resources/views/readiness/index.blade.php`
+- `app/Console/Commands/CleanTestData.php` (`php artisan ovi:bersihkan-data-uji [--reset-stok] [--yes]`; wajib ketik `HAPUS DATA UJI`; mengosongkan pesanan, pembayaran, riwayat stok, shift/kas, pengeluaran, modal, penarikan, pembelian, audit log, riwayat backup; voucher `used_count` → 0; meja → AVAILABLE; produk/bahan/resep/akun/pengaturan tetap; stok bahan tidak berubah kecuali `--reset-stok`)
+- `app/Console/Commands/SetPassword.php` (`php artisan ovi:atur-password {email}`; juga mengaktifkan akun; dicatat di audit log)
+- `routes/web.php` (diganti: `readiness` [Owner]), `resources/views/settings/index.blade.php` (diganti: kartu "Kesiapan rilis")
+- `PANDUAN_DEPLOY_HOSTING.md` (BUKAN file master; panduan umum hosting PHP+MySQL, jalur dengan/tanpa SSH, opsi document root; detail AnymHost belum diverifikasi)
+
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
 - Akun awal (WAJIB diganti nanti): `owner@ovicafe.local` / `Owner123!` (OWNER); `kasir@ovicafe.local` / `Kasir123!` (EMPLOYEE).
@@ -430,6 +439,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - S12 voucher: satu voucher per pesanan; tidak bisa digabung dengan diskon manual (kasir) — server menolak bila keduanya dikirim. Kode disimpan HURUF BESAR. Pemeriksaan: aktif, tanggal mulai/berakhir (inklusif, zona Asia/Jakarta), kuota (`used_count` < `usage_limit`), minimal belanja (dihitung dari subtotal sebelum diskon), potongan % dibatasi `max_discount`, tidak melebihi subtotal. Pemeriksaan resmi dan penambahan `used_count` terjadi saat pesanan disimpan (kunci baris); tombol "Pakai" hanya pratinjau. Voucher ber-kuota dikembalikan saat pesanan dibatalkan. Kasir tidak butuh izin `pos.discount` untuk memakai voucher. Promo otomatis (tanpa kode) dan voucher per pelanggan BELUM ada (tabel `promotions` tidak dibuat).
 - S12 audit log: dicatat — ubah/hapus/nonaktif produk (termasuk perubahan harga), batal dan lunas pesanan, pengeluaran, modal, penarikan, buka/tutup shift (termasuk selisih), tambah/ubah/nonaktif karyawan (termasuk perubahan izin), ubah pengaturan, koreksi stok, terima/batal/bayar pembelian, voucher, unduh backup, ganti password sendiri. Tidak dicatat: login, penjualan biasa, perubahan kategori/topping/meja/supplier. Tidak ada fitur ubah/hapus catatan di aplikasi. Hanya Owner yang melihat (`/app/audit`).
 - S12 backup: file `.sql` dibuat murni dengan PHP (tanpa `mysqldump`; cocok untuk hosting), mencakup semua tabel kecuali `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`. Dari browser komputer (unduhan dari WebView aplikasi HP belum didukung cangkang Flutter). Pemulihan manual lewat HeidiSQL/phpMyAdmin (Run SQL file). Aplikasi tidak menyediakan tombol restore. Dashboard mengingatkan Owner bila backup terakhir > 7 hari atau belum pernah.
+- S12b: halaman Kesiapan rilis hanya membantu (bukan penghalang); tanda ⚠️ boleh diabaikan bila disengaja. Pemeriksaan printer tidak bisa dilakukan server (pilihan printer ada di HP). Perintah pembersih data uji sengaja destruktif dan berhati-hati: konfirmasi ketik teks, peringatan khusus di produksi, disarankan backup dahulu. Jalur pindah ke hosting tanpa SSH: bersihkan data uji → unduh backup → impor `.sql` lewat phpMyAdmin (tabel `migrations` ikut terbawa sehingga Laravel menganggap sudah termigrasi). Menggeser aplikasi HP ke domain baru: matikan server laptop → layar gagal terhubung → "Ubah alamat server" (atau hapus data aplikasi). Usulan perbaikan cangkang: tombol "Ubah alamat server" permanen (perlu build APK sekali).
 - Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
 - Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
@@ -444,7 +454,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Jika Owner melaporkan S12 berfungsi:** tandai S12 `[x]`. Semua fitur Fase 1–5 selesai kecuali **offline + sinkronisasi (S13)** dan **deploy (S14)**. Prioritas berikutnya: **(a) S14 Deploy AnymHost** — sangat disarankan sebelum dipakai berjualan sungguhan; butuh data Owner: domain, paket hosting (versi PHP ≥ versi yang dipakai Laravel proyek, akses SSH atau File Manager, MySQL, Cron, SSL gratis), apakah bisa mengubah document root ke folder `public`. Langkah: siapkan `.env` produksi (`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain`, kredensial MySQL hosting), `composer install --no-dev --optimize-autoloader` (di lokal bila hosting tanpa SSH, lalu unggah `vendor`), `php artisan key:generate` HANYA bila `.env` baru (jangan ganti `APP_KEY` jika data terenkripsi sudah ada), `php artisan migrate --force`, seeder HANYA sekali untuk akun awal lalu GANTI password, izin tulis `storage` dan `bootstrap/cache`, aset Tailwind/Alpine tetap CDN, ganti alamat server di aplikasi HP menjadi `https://domain` (tombol "Ubah alamat server"), cetak ulang QR meja dari domain produksi, jadwalkan backup rutin, uji cetak dari HP. Aplikasi tidak butuh build APK ulang untuk ganti alamat. **(b) Pengerasan sebelum rilis**: ganti semua password bawaan, nonaktifkan akun contoh, isi data Owner asli (Bagian 12), cek setelan pajak/service, cek izin tiap karyawan, uji berjualan beberapa hari paralel dengan pencatatan lama. **(c) S13 offline** hanya bila Owner meminta (besar dan berisiko). **Jika ada error di S12:** perbaiki sesuai pesan; kemungkinan umum: migration belum dijalankan, kolom `orders.voucher_id` belum ada.
+**Status:** semua fitur utama (Fase 1–5 kecuali offline) sudah dibuat; cetak Bluetooth (S7b) belum diuji dengan printer asli; deploy (S14) menunggu data hosting. **Jika Owner melaporkan S12b berfungsi:** tandai S12b `[x]`. Lalu: **(a) S14 Deploy** begitu Owner memberi data hosting (domain, versi PHP, ada SSH atau tidak, phpMyAdmin, SSL, bisa ubah document root) — ikuti `PANDUAN_DEPLOY_HOSTING.md`, sesuaikan langkahnya dengan jawaban Owner, pandu satu langkah per giliran, verifikasi detail hosting AnymHost dari sumber resmi (cari di web) sebelum menyebutnya; **(b)** tombol "Ubah alamat server" permanen di cangkang Flutter + dukungan unduhan file (backup) di WebView + (bila perlu) penanganan unggah gambar — butuh `node scripts/buat-apk.cjs` sekali dan pasang APK baru; **(c) uji dengan printer asli** (S7b) dan perbaikan bila ada; **(d) S13 offline + sinkronisasi** hanya bila Owner meminta. Selama menunggu data hosting, bantu Owner menyelesaikan daftar Kesiapan rilis (isi data toko, ganti menu dummy, ganti password, buat akun karyawan, isi bahan/resep/stok, uji cetak). **Jika ada error di S12b:** perbaiki sesuai pesan; perintah artisan tidak muncul → `php artisan optimize:clear`, cek file ada di `app/Console/Commands`.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**

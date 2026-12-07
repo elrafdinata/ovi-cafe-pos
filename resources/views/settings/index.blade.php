@@ -6,7 +6,8 @@
 
 <h2 class="text-xl font-bold mb-3">Pengaturan toko</h2>
 
-<div class="grid grid-cols-3 gap-2 mb-4 text-center text-sm">
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 text-center text-sm">
+    <a href="{{ route('readiness') }}" class="bg-caramel text-white rounded-xl p-3 font-semibold">✅<br>Kesiapan rilis</a>
     <a href="{{ route('vouchers') }}" class="bg-cream text-espresso rounded-xl p-3">🎟<br>Voucher</a>
     <a href="{{ route('audit') }}" class="bg-cream text-espresso rounded-xl p-3">📜<br>Riwayat</a>
     <a href="{{ route('backup') }}" class="bg-cream text-espresso rounded-xl p-3">💾<br>Backup</a>

@@ -165,6 +165,9 @@ Halaman meja (status, hubungkan pesanan dine-in, cetak QR nanti Fase 2), halaman
 
 **S12 — Promo, audit log, backup.** Diskon %, nominal, voucher; audit log perubahan sensitif; backup database manual (unduh) oleh Owner.
 
+**S12b — Persiapan rilis (sudah dibuat).**
+Halaman Kesiapan rilis (`/app/readiness`), perintah `php artisan ovi:bersihkan-data-uji` dan `ovi:atur-password`, serta `PANDUAN_DEPLOY_HOSTING.md` (panduan umum; bukan file master). Detail hosting AnymHost belum diverifikasi — cari dari sumber resmi saat Owner memberi data hosting.
+
 **S13 — Offline + sinkronisasi.** API `/api/v1`, antrean lokal dengan UUID dan idempotency key, retry aman, penanda konflik. Dikerjakan hanya jika Owner meminta.
 
 **S14 — Deploy AnymHost + APK rilis.** Periksa paket hosting (PHP, SSH, MySQL, Cron, SSL), unggah, migrasi, ganti `server.url` ke domain HTTPS, matikan cleartext, APK rilis bertanda tangan (keystore disimpan aman di laptop, tidak masuk Git). Backup sebelum migrasi di server.
