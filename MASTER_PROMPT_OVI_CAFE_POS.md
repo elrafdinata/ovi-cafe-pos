@@ -183,7 +183,7 @@ Halaman Kesiapan rilis (`/app/readiness`), perintah `php artisan ovi:bersihkan-d
 - Migration baru untuk setiap perubahan skema; selama belum ada data penting boleh `migrate:fresh --seed`; jika sudah ada data nyata, jangan hapus data (buat migration tambahan).
 - Pilih versi paket stabil dan kompatibel (cek `composer.json`/`package.json`); catat versi di Status Progres.
 - Semua teks tampilan dalam Bahasa Indonesia; mata uang `Rp 15.000`.
-- Tampilan: premium minimal cafe; Espresso Brown, Cream, Caramel Gold, Warm White, Deep Brown; tombol besar dan jelas untuk jam ramai; ada state kosong, memuat, dan pesan error yang ramah.
+- Tampilan: ikuti desain S12c (lihat SPEC Bagian 13, "S12c aturan desain"): warna merek tetap, kartu/tombol/input memakai kelas standar yang dipoles otomatis oleh `public/css/ovi.css`, ikon lewat `App\Support\Icon::svg`, halaman staf `@extends('layouts.app')`, mobile-first (HP 360px) dan memanfaatkan layar lebar (sidebar ≥768px, kasir dua panel ≥1024px). Ada keadaan kosong, memuat, dan pesan error yang ramah. Tombol cukup besar untuk jam ramai.
 - Printer: abstraksi `PrintService` agar metode cetak bisa diganti. Dialog cetak wajib sebelum mengirim ke printer.
 
 ## 8. Git

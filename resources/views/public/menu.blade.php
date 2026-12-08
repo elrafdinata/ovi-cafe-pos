@@ -270,10 +270,14 @@ function menuApp(cfg) {
         Pemesanan online sedang ditutup. Menu tetap bisa dilihat.
     </div>
 
-    <input type="text" x-model="q" placeholder="Cari menu…"
-           class="w-full rounded-lg border border-cream bg-white px-3 py-3 mb-3">
+    <div class="pos-sticky">
+    <div class="relative mb-2">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso/45 pointer-events-none">{!! \App\Support\Icon::svg('search', 'w-5 h-5') !!}</span>
+        <input type="text" x-model="q" placeholder="Cari menu…"
+               class="w-full rounded-xl border border-cream bg-white pl-11 pr-3 py-3">
+    </div>
 
-    <div class="flex gap-2 overflow-x-auto pb-2 mb-3">
+    <div class="flex gap-2 overflow-x-auto pb-1">
         <button type="button" x-on:click="catId = null"
                 x-bind:class="catId === null ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                 class="px-4 py-2 rounded-full text-sm whitespace-nowrap">Semua</button>
@@ -283,18 +287,22 @@ function menuApp(cfg) {
                     class="px-4 py-2 rounded-full text-sm whitespace-nowrap" x-text="c.name"></button>
         </template>
     </div>
+    </div>
 
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
         <template x-for="p in filtered" x-bind:key="p.id">
             <button type="button" x-on:click="pick(p)"
-                    class="bg-white border border-cream rounded-xl p-2 text-left active:scale-95 transition">
-                <div class="aspect-square rounded-lg bg-cream flex items-center justify-center overflow-hidden text-4xl mb-2">
+                    class="prod-card bg-white border border-cream rounded-2xl p-2 text-left">
+                <div class="prod-img aspect-square rounded-xl flex items-center justify-center overflow-hidden text-4xl mb-2">
                     <img x-show="p.image_url" x-bind:src="p.image_url" alt="" class="w-full h-full object-cover">
                     <span x-show="!p.image_url">☕</span>
                 </div>
-                <div class="text-sm font-semibold leading-tight" x-text="p.name"></div>
-                <div class="text-xs text-espresso mt-0.5" x-show="p.description" x-text="p.description"></div>
-                <div class="text-sm font-bold text-caramel mt-1" x-text="rp(p.price)"></div>
+                <div class="text-sm font-semibold leading-tight line-clamp-2" x-text="p.name"></div>
+                <div class="text-xs text-espresso/70 mt-0.5 line-clamp-2" x-show="p.description" x-text="p.description"></div>
+                <div class="flex items-center justify-between mt-1.5">
+                    <div class="text-sm font-extrabold text-caramel" x-text="rp(p.price)"></div>
+                    <span class="w-7 h-7 rounded-full bg-espresso text-cream flex items-center justify-center">{!! \App\Support\Icon::svg('plus', 'w-4 h-4') !!}</span>
+                </div>
             </button>
         </template>
     </div>
@@ -305,8 +313,9 @@ function menuApp(cfg) {
     {{-- Bar keranjang --}}
     <div x-show="cart.length" class="fixed inset-x-0 z-30 px-4" style="bottom: calc(16px + env(safe-area-inset-bottom))">
         <button type="button" x-on:click="error = ''; cartOpen = true"
-                class="w-full max-w-5xl mx-auto block bg-caramel text-white font-semibold rounded-xl py-3 shadow-lg">
-            🛒 <span x-text="count"></span> item · <span x-text="rp(total)"></span> — Lihat pesanan
+                class="w-full max-w-5xl mx-auto flex items-center justify-between bg-caramel text-white font-semibold rounded-2xl px-5 py-3.5 shadow-xl">
+            <span class="flex items-center gap-2.5">{!! \App\Support\Icon::svg('cart', 'w-5 h-5') !!}<span><span x-text="count"></span> item</span></span>
+            <span class="flex items-center gap-2"><span x-text="rp(total)"></span><span class="text-[11px] bg-white/25 rounded-full px-2.5 py-0.5">Lihat pesanan</span></span>
         </button>
     </div>
 

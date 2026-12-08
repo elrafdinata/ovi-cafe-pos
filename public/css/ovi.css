@@ -1,0 +1,174 @@
+/* =====================================================================
+   OVI CAFE POS — lapisan desain global (v2: modern, responsif)
+   Dimuat setelah Tailwind. Selector sengaja "lebih spesifik" daripada kelas Tailwind
+   sehingga tampilan semua halaman ikut naik tanpa mengubah logika.
+   ===================================================================== */
+:root {
+  --topbar-h: 60px;
+  --brand: #4B2E20;
+  --deep: #2A1810;
+  --gold: #C68E3F;
+  --gold-dark: #A9732B;
+  --cream: #F5EBDD;
+  --paper: #FFFBF5;
+  --line: rgba(75, 46, 32, .10);
+  --shadow-soft: 0 1px 2px rgba(42, 24, 16, .04), 0 6px 18px -8px rgba(42, 24, 16, .10);
+  --shadow-lift: 0 2px 4px rgba(42, 24, 16, .06), 0 14px 30px -12px rgba(42, 24, 16, .22);
+  --panel-w: 380px;
+}
+@media (min-width: 1280px) { :root { --panel-w: 420px; } }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+  background-image:
+    radial-gradient(900px 420px at 100% -8%, rgba(198, 142, 63, .13), transparent 62%),
+    radial-gradient(700px 360px at -10% 105%, rgba(75, 46, 32, .07), transparent 60%);
+  background-attachment: fixed;
+}
+::selection { background: rgba(198, 142, 63, .35); }
+
+/* ---------- Permukaan ---------- */
+main .rounded-xl  { border-radius: 1rem; }
+main .rounded-2xl { border-radius: 1.25rem; }
+main .rounded-lg  { border-radius: .75rem; }
+main .bg-white.border.rounded-xl {
+  border-color: var(--line);
+  box-shadow: var(--shadow-soft);
+}
+main .bg-cream.rounded-xl { box-shadow: inset 0 0 0 1px rgba(75, 46, 32, .04); }
+main a.block.bg-white.border.rounded-xl,
+main .bg-white.border.rounded-xl.block { transition: transform .15s ease, box-shadow .2s ease; }
+@media (hover: hover) {
+  main a.block.bg-white.border.rounded-xl:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+}
+main details > summary { list-style: none; }
+main details > summary::-webkit-details-marker { display: none; }
+
+/* ---------- Form ---------- */
+main input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]),
+main select {
+  min-height: 44px;
+  border-radius: .75rem;
+  border-color: rgba(75, 46, 32, .16);
+  background-color: #fff;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+main textarea { border-radius: .75rem; border-color: rgba(75, 46, 32, .16); background-color: #fff; transition: border-color .15s ease, box-shadow .15s ease; }
+main input:not([type=checkbox]):not([type=radio]):focus,
+main select:focus,
+main textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(198, 142, 63, .28);
+}
+main input[type=checkbox], main input[type=radio] { width: 1.15rem; height: 1.15rem; accent-color: var(--gold); }
+main input[type=file] { font-size: .875rem; }
+main input::placeholder, main textarea::placeholder { color: rgba(75, 46, 32, .45); }
+
+/* ---------- Tombol ---------- */
+button, [role=button] { touch-action: manipulation; }
+main button:not(.underline):not(.ovi-plain) {
+  min-height: 40px;
+  transition: transform .08s ease, filter .15s ease, box-shadow .2s ease, background-color .15s ease;
+}
+main button:active:not(:disabled):not(.ovi-plain) { transform: scale(.97); }
+main button:disabled { opacity: .5; cursor: not-allowed; }
+main button.bg-caramel, main a.bg-caramel {
+  background-image: linear-gradient(135deg, #D6A154 0%, #B9802F 100%);
+  box-shadow: 0 8px 18px -8px rgba(185, 128, 47, .75);
+}
+main button.bg-espresso, main a.bg-espresso { background-image: linear-gradient(135deg, #5B3B2A 0%, #3E261A 100%); }
+main button.bg-deep { background-image: linear-gradient(135deg, #3A2218 0%, #22130C 100%); }
+@media (hover: hover) {
+  main button.bg-caramel:hover:not(:disabled), main a.bg-caramel:hover { filter: brightness(1.06); }
+  main button.bg-cream:hover:not(:disabled) { filter: brightness(.97); }
+}
+main button.bg-gray-300 { background-image: none; box-shadow: none; }
+
+/* ---------- Chip kategori & scroller ---------- */
+.overflow-x-auto { scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; }
+.overflow-x-auto::-webkit-scrollbar { display: none; }
+main .rounded-full.whitespace-nowrap { transition: background-color .15s ease, color .15s ease, transform .08s ease; }
+
+/* ---------- Animasi ---------- */
+@keyframes ovi-fade  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ovi-sheet { from { transform: translateY(28px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes ovi-pop   { from { transform: scale(.95); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes ovi-rise  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ovi-toast { from { transform: translate(-50%, -10px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
+
+main { animation: ovi-rise .28s ease-out both; }
+.fixed.inset-0.z-50 { animation: ovi-fade .18s ease-out; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.fixed.inset-0.z-50 > div.absolute.bottom-0 { animation: ovi-sheet .26s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 -20px 50px -20px rgba(42, 24, 16, .45); }
+.fixed.inset-0.z-50 > div.rounded-2xl:not(.absolute) { animation: ovi-pop .22s ease-out; box-shadow: var(--shadow-lift); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Kerangka aplikasi (layout staf) ---------- */
+.ovi-topbar {
+  height: var(--topbar-h);
+  background: rgba(255, 251, 245, .82);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.ovi-bottomnav {
+  background: rgba(255, 255, 255, .88);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  backdrop-filter: saturate(160%) blur(16px);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -8px 24px -14px rgba(42, 24, 16, .25);
+}
+.ovi-sidebar { background: linear-gradient(180deg, #34200F 0%, #2A1810 55%, #22130C 100%); }
+.ovi-navlink { transition: background-color .15s ease, color .15s ease; }
+.ovi-navlink.is-active { background: rgba(198, 142, 63, .18); color: #F5D9A6; box-shadow: inset 3px 0 0 var(--gold); }
+@media (hover: hover) { .ovi-navlink:not(.is-active):hover { background: rgba(245, 235, 221, .07); } }
+.ovi-tab { transition: color .15s ease; }
+.ovi-tab .ovi-tab-ico { transition: background-color .2s ease, transform .2s ease; }
+.ovi-tab.is-active { color: var(--gold-dark); font-weight: 600; }
+.ovi-tab.is-active .ovi-tab-ico { background: rgba(198, 142, 63, .18); transform: translateY(-1px); }
+.ovi-badge { min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
+
+/* Toast pesan sukses / gagal */
+.ovi-toast {
+  position: fixed; left: 50%; top: calc(var(--topbar-h) + 10px + env(safe-area-inset-top)); transform: translateX(-50%);
+  z-index: 60; width: min(92vw, 440px); animation: ovi-toast .25s ease-out both;
+  box-shadow: var(--shadow-lift);
+}
+
+/* ---------- Kasir: dua panel di layar lebar ---------- */
+.pos-sticky {
+  position: sticky; top: var(--topbar-h); z-index: 15;
+  margin: -4px -16px 12px; padding: 8px 16px 6px;
+  background: rgba(255, 251, 245, .9);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+@media (min-width: 1024px) {
+  .pos-root { margin-right: calc(var(--panel-w) + 16px); }
+  .fixed.inset-0.z-50.pos-cart-overlay {
+    inset: auto !important; top: var(--topbar-h) !important; right: 0 !important; bottom: 0 !important; left: auto !important;
+    width: var(--panel-w); background: transparent !important; z-index: 25 !important;
+    pointer-events: none; animation: none !important; backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .fixed.inset-0.z-50.pos-cart-overlay > div.pos-cart-panel {
+    position: absolute !important; inset: 0 !important; max-height: none !important; border-radius: 0 !important;
+    background: var(--paper); border-left: 1px solid var(--line); box-shadow: -14px 0 30px -22px rgba(42, 24, 16, .35) !important;
+    pointer-events: auto; animation: none !important; padding-bottom: 1rem !important;
+  }
+}
+
+/* Kartu produk kasir/website */
+.prod-card { position: relative; overflow: hidden; transition: transform .12s ease, box-shadow .2s ease; }
+.prod-card:active { transform: scale(.97); }
+@media (hover: hover) { .prod-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); } }
+.prod-card .prod-img { background: linear-gradient(135deg, #F5EBDD, #EBD9BF); }
+
+/* ---------- Cetak: sembunyikan kerangka ---------- */
+@media print {
+  .ovi-sidebar, .ovi-topbar, .ovi-bottomnav, .ovi-toast { display: none !important; }
+  body { background: #fff !important; }
+}

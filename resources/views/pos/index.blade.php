@@ -20,6 +20,7 @@ function posApp(cfg) {
 
     // jendela keranjang / pembayaran
     cartOpen: false,
+    isWide: false, flash: '', _ft: null,
     serviceType: 'DINE_IN', tableId: '', customerName: '', customerPhone: '', address: '', orderNotes: '',
     discType: 'NOMINAL', discValue: '',
     voucherCode: '', voucherOk: null, voucherMsg: '', voucherBusy: false,
@@ -27,6 +28,13 @@ function posApp(cfg) {
     busy: false, error: '', done: null,
 
     rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
+
+    inCart(p) { return this.cart.filter(l => l.product_id === p.id).reduce((s, l) => s + l.qty, 0); },
+    notify(msg) {
+      this.flash = msg;
+      clearTimeout(this._ft);
+      this._ft = setTimeout(() => { this.flash = ''; }, 1300);
+    },
 
     // ---------- daftar produk ----------
     get filtered() {
@@ -94,22 +102,23 @@ function posApp(cfg) {
       const unit = Math.max(0, p.price + (v ? v.price_diff : 0) + mods.reduce((s, m) => s + m.price, 0));
       const key = [p.id, variantId, mods.map(m => m.id).sort().join('.'), notes].join('|');
       const ex = this.cart.find(l => l.key === key);
-      if (ex) { ex.qty += qty; return; }
+      if (ex) { ex.qty += qty; this.notify(p.name); return; }
       this.cart.push({
         key: key, product_id: p.id, name: p.name,
         variant_id: variantId, variant_name: v ? v.name : '',
         mods: mods, unit: unit, qty: qty, notes: notes
       });
+      this.notify(p.name);
     },
 
     inc(l) { if (l.qty < 99) l.qty++; },
     dec(l) {
       if (l.qty > 1) { l.qty--; }
-      else { this.cart = this.cart.filter(x => x.key !== l.key); if (!this.cart.length) this.cartOpen = false; }
+      else { this.cart = this.cart.filter(x => x.key !== l.key); if (!this.cart.length) this.cartOpen = this.isWide; }
     },
     remove(l) {
       this.cart = this.cart.filter(x => x.key !== l.key);
-      if (!this.cart.length) this.cartOpen = false;
+      if (!this.cart.length) this.cartOpen = this.isWide;
     },
 
     // ---------- total (tampilan saja; server menghitung ulang) ----------
@@ -146,6 +155,13 @@ function posApp(cfg) {
     get canLater() { return this.cart.length > 0 && !this.busy && this.deliveryOk; },
 
     init() {
+      // Layar lebar (tablet landscape / laptop): keranjang tampil sebagai panel di kanan
+      const mq = window.matchMedia('(min-width: 1024px)');
+      this.isWide = mq.matches;
+      if (this.isWide) this.cartOpen = true;
+      const onMq = (e) => { this.isWide = e.matches; this.cartOpen = e.matches; };
+      if (mq.addEventListener) { mq.addEventListener('change', onMq); } else if (mq.addListener) { mq.addListener(onMq); }
+
       // Jika isi keranjang berubah, voucher harus diterapkan ulang
       this.$watch('subtotal', () => {
         if (this.voucherOk) { this.voucherOk = null; this.voucherMsg = 'Keranjang berubah — terapkan voucher lagi.'; }
@@ -187,7 +203,7 @@ function posApp(cfg) {
     openCart() { this.error = ''; this.received = ''; this.cartOpen = true; },
 
     resetOrder() {
-      this.cart = []; this.cartOpen = false;
+      this.cart = []; this.cartOpen = this.isWide;
       this.tableId = ''; this.customerName = ''; this.customerPhone = ''; this.address = ''; this.orderNotes = '';
       this.discValue = ''; this.received = ''; this.serviceType = 'DINE_IN';
       this.voucherCode = ''; this.voucherOk = null; this.voucherMsg = '';
@@ -253,13 +269,22 @@ function posApp(cfg) {
 }
 </script>
 
-<div x-data="posApp(window.POS_CFG)" x-cloak>
+<div x-data="posApp(window.POS_CFG)" x-cloak class="pos-root">
+
+    <div x-show="flash" x-transition.opacity class="fixed left-1/2 -translate-x-1/2 z-40 bg-deep text-cream text-sm font-medium px-4 py-2 rounded-full shadow-xl"
+         style="top: calc(var(--topbar-h) + 14px)">
+        <span x-text="flash"></span> <span class="text-caramel">+1</span>
+    </div>
 
     {{-- ===== Pencarian + kategori ===== --}}
-    <input type="text" x-model="q" placeholder="Cari produk…"
-           class="w-full rounded-lg border border-cream bg-white px-3 py-3 mb-3">
+    <div class="pos-sticky">
+    <div class="relative mb-2">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso/45 pointer-events-none">{!! \App\Support\Icon::svg('search', 'w-5 h-5') !!}</span>
+        <input type="text" x-model="q" placeholder="Cari produk…"
+               class="w-full rounded-xl border border-cream bg-white pl-11 pr-3 py-3">
+    </div>
 
-    <div class="flex gap-2 overflow-x-auto pb-2 mb-3">
+    <div class="flex gap-2 overflow-x-auto pb-1">
         <button type="button" x-on:click="catId = null"
                 x-bind:class="catId === null ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                 class="px-4 py-2 rounded-full text-sm whitespace-nowrap">Semua</button>
@@ -269,19 +294,24 @@ function posApp(cfg) {
                     class="px-4 py-2 rounded-full text-sm whitespace-nowrap" x-text="c.name"></button>
         </template>
     </div>
+    </div>
 
     {{-- ===== Daftar produk ===== --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
         <template x-for="p in filtered" x-bind:key="p.id">
             <button type="button" x-on:click="pick(p)"
-                    class="bg-white border border-cream rounded-xl p-2 text-left active:scale-95 transition">
-                <div class="aspect-square rounded-lg bg-cream flex items-center justify-center overflow-hidden text-4xl mb-2">
+                    class="prod-card bg-white border border-cream rounded-2xl p-2 text-left">
+                <span x-show="inCart(p) > 0" class="absolute top-3 right-3 z-10 min-w-[24px] h-6 px-1.5 rounded-full bg-caramel text-white text-xs font-bold flex items-center justify-center shadow"
+                      x-text="inCart(p)"></span>
+                <div class="prod-img aspect-square rounded-xl flex items-center justify-center overflow-hidden text-4xl mb-2">
                     <img x-show="p.image_url" x-bind:src="p.image_url" alt="" class="w-full h-full object-cover">
                     <span x-show="!p.image_url">☕</span>
                 </div>
-                <div class="text-sm font-semibold leading-tight" x-text="p.name"></div>
-                <div class="text-sm font-bold text-caramel" x-text="rp(p.price)"></div>
-                <div class="text-xs text-espresso" x-show="p.variants.length || p.groups.length">Pilihan tersedia</div>
+                <div class="text-sm font-semibold leading-tight line-clamp-2 min-h-[2.4em]" x-text="p.name"></div>
+                <div class="flex items-center justify-between mt-1">
+                    <div class="text-sm font-extrabold text-caramel" x-text="rp(p.price)"></div>
+                    <span x-show="p.variants.length || p.groups.length" class="text-[10px] font-semibold bg-cream text-espresso rounded-full px-2 py-0.5">Pilihan</span>
+                </div>
             </button>
         </template>
     </div>
@@ -293,11 +323,12 @@ function posApp(cfg) {
     <div class="h-20"></div>
 
     {{-- ===== Bar keranjang (melayang) ===== --}}
-    <div x-show="cart.length" class="fixed inset-x-0 z-30 px-4"
-         style="bottom: calc(76px + env(safe-area-inset-bottom))">
+    <div x-show="cart.length && !isWide" class="fixed inset-x-0 z-30 px-4"
+         style="bottom: calc(82px + env(safe-area-inset-bottom))">
         <button type="button" x-on:click="openCart()"
-                class="w-full max-w-5xl mx-auto block bg-caramel text-white font-semibold rounded-xl py-3 shadow-lg">
-            🛒 <span x-text="count"></span> item · <span x-text="rp(total)"></span> — Lihat pesanan
+                class="w-full max-w-5xl mx-auto flex items-center justify-between bg-caramel text-white font-semibold rounded-2xl px-5 py-3.5 shadow-xl">
+            <span class="flex items-center gap-2.5">{!! \App\Support\Icon::svg('cart', 'w-5 h-5') !!}<span><span x-text="count"></span> item</span></span>
+            <span class="flex items-center gap-2"><span x-text="rp(total)"></span><span class="text-[11px] bg-white/25 rounded-full px-2.5 py-0.5">Lihat</span></span>
         </button>
     </div>
 
@@ -370,13 +401,13 @@ function posApp(cfg) {
     </div>
 
     {{-- ===== Jendela keranjang & pembayaran ===== --}}
-    <div x-show="cartOpen" class="fixed inset-0 z-50 bg-black/50" x-on:click.self="cartOpen = false">
-        <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[94vh] overflow-y-auto"
+    <div x-show="cartOpen" class="fixed inset-0 z-50 bg-black/50 pos-cart-overlay" x-on:click.self="cartOpen = !isWide ? false : true">
+        <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[94vh] overflow-y-auto pos-cart-panel"
              style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
 
             <div class="flex justify-between items-center mb-3">
                 <div class="text-lg font-bold">Pesanan</div>
-                <button type="button" class="text-2xl leading-none px-2" x-on:click="cartOpen = false">×</button>
+                <button type="button" x-show="!isWide" class="text-2xl leading-none px-2" x-on:click="cartOpen = false">×</button>
             </div>
 
             {{-- Jenis layanan --}}
@@ -414,7 +445,11 @@ function posApp(cfg) {
             </div>
 
             {{-- Isi keranjang --}}
-            <div class="bg-white border border-cream rounded-xl divide-y divide-cream mb-3">
+            <div x-show="!cart.length" class="text-center text-espresso/70 py-10 text-sm">
+                <div class="mx-auto w-14 h-14 rounded-2xl bg-cream text-espresso flex items-center justify-center mb-3">{!! \App\Support\Icon::svg('cart', 'w-7 h-7') !!}</div>
+                Keranjang masih kosong.<br>Ketuk produk untuk menambahkan.
+            </div>
+            <div x-show="cart.length" class="bg-white border border-cream rounded-xl divide-y divide-cream mb-3">
                 <template x-for="l in cart" x-bind:key="l.key">
                     <div class="p-3 flex gap-3 items-center">
                         <div class="flex-1 min-w-0">

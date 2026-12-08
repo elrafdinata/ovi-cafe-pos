@@ -241,7 +241,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 
 ## 13. STATUS PROGRES (catatan hidup — WAJIB diperbarui)
 
-**Terakhir diperbarui:** 2026-12-07 (S12 dianggap selesai; S12b persiapan rilis dibuat — tidak ada migration baru. Cetak Bluetooth S7b masih menunggu uji printer asli. Data hosting AnymHost BELUM ada, S14 menunggu)
+**Terakhir diperbarui:** 2026-12-07 (S12b dianggap selesai; S12c = desain ulang UI/UX modern + responsif dibuat — tanpa migration, tanpa build APK baru. Owner menyatakan hosting sudah ada (PHP/SSH/phpMyAdmin/SSL/document root tersedia) tetapi NILAI pastinya (nama domain, angka versi PHP) belum dikirim. Cetak Bluetooth S7b masih menunggu uji printer asli)
 **Environment laptop:** Windows + Laragon. PHP 8.5.8, Composer 2.10.3, Node v22.23.1, npm 10.9.8, Git 2.37.3, MySQL 8.0.30. Android Studio tidak dibuka; Flutter + Android SDK dipakai lewat terminal (sudah pernah dipakai Owner untuk proyek Karaksa Waste). Terverifikasi `flutter doctor -v`: Flutter 3.50.1 (Dart 3.14.0) di `C:\src\flutter`, Android SDK 36.1.0 di `C:\Users\Pongo\AppData\Local\Android\sdk`, JDK Temurin 17.0.18, semua lisensi Android diterima. Visual Studio tidak terpasang (tidak diperlukan).
 **Versi yang dipakai:** Laravel (versi dari `composer create-project`, cek `composer.json`), Livewire (composer require livewire/livewire), Tailwind via Vite bawaan Laravel
 **Folder proyek:** `C:\laragon\www\ovi-cafe-pos` (dua file master ada di root proyek)
@@ -264,7 +264,8 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - [x] S10 Inventaris, resep, HPP, supplier, pembelian (Owner melanjutkan ke S11)
 - [x] S11 Keuangan: shift kasir, pengeluaran, modal, penarikan Owner, laba rugi (Owner melanjutkan ke S12)
 - [x] S12 Voucher, audit log, backup (Owner melanjutkan)
-- [~] S12b Persiapan rilis: halaman Kesiapan rilis, perintah `ovi:bersihkan-data-uji`, perintah `ovi:atur-password`, `PANDUAN_DEPLOY_HOSTING.md` (file dalam `S13_files.zip`; tanpa migration)
+- [x] S12b Persiapan rilis (Owner melanjutkan)
+- [~] S12c Desain ulang UI/UX modern + responsif (file dalam `S14_files.zip`; tanpa migration)
 - [ ] S13 Offline + sinkronisasi
 - [ ] S14 Deploy AnymHost + APK rilis
 
@@ -273,6 +274,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - Database MVP + data dummy terisi (S2).
 - Login + hak akses + layout (S3).
 - Kategori, produk, varian, topping, gambar (S5).
+- Persiapan rilis: Kesiapan rilis, pembersih data uji, reset password, panduan deploy (S12b).
 - Voucher, riwayat perubahan (audit log), backup database (S12).
 - Shift kasir, pengeluaran, modal, penarikan Owner, laba rugi (S11).
 - Stok bahan, resep + HPP, supplier, pembelian + utang (S10).
@@ -284,7 +286,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - APK Flutter WebView terpasang di HP. Alamat server di HP: `http://10.95.193.218:8000` (IP `192.168.56.1` = adaptor VirtualBox, JANGAN dipakai; jika Wi-Fi/IP berubah, ubah lewat tombol "Ubah alamat server" di aplikasi).
 
 ### Sedang dikerjakan
-- S12b: halaman `/app/readiness` (Owner), perintah terminal `ovi:bersihkan-data-uji` dan `ovi:atur-password`, panduan deploy.
+- S12c: desain ulang UI — kerangka baru (sidebar tablet/laptop, bar bawah + menu Lainnya di HP, bar atas, toast), ikon SVG konsisten, dashboard baru + grafik 7 hari, login baru, kasir dua panel di layar lebar, website pelanggan dipoles, lapisan CSS global.
 
 ### File dibuat/diubah (S2)
 - `database/migrations/2026_12_04_000001_add_ovi_columns_to_users_table.php` (tambah role, permissions JSON, phone, is_active ke users)
@@ -392,6 +394,15 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - `routes/web.php` (diganti: `readiness` [Owner]), `resources/views/settings/index.blade.php` (diganti: kartu "Kesiapan rilis")
 - `PANDUAN_DEPLOY_HOSTING.md` (BUKAN file master; panduan umum hosting PHP+MySQL, jalur dengan/tanpa SSH, opsi document root; detail AnymHost belum diverifikasi)
 
+### File dibuat/diubah (S12c — desain ulang UI/UX)
+- `public/css/ovi.css` (BARU; lapisan desain global: token warna/bayangan, kartu, form, tombol, animasi sheet/toast, kerangka sidebar/topbar/bottomnav, kasir dua panel; dimuat setelah Tailwind, selector sengaja lebih spesifik)
+- `app/Support/Icon.php` (BARU; `Icon::svg('nama', 'kelas')`, ±35 ikon garis: home, pos, orders, table, product, stock, cash, report, finance, staff, settings, more, user, logout, printer, search, plus, minus, x, trash, cart, bell, alert, check, tag, history, save, chevron, eye, lock, mail, cup, pin, clock, phone)
+- `resources/views/layouts/app.blade.php` (DITULIS ULANG: sidebar [ikon saja di ≥768px, penuh di ≥1280px], bar atas blur + menu pengguna, bar bawah HP [Beranda/Kasir/Pesanan + "Lainnya"], lembar "Lainnya", toast sukses/gagal, lencana pesanan online menunggu; jembatan `OviPrint` tetap ada)
+- `resources/views/layouts/public.blade.php` (ditulis ulang: header blur, footer 3 kolom), `public/home.blade.php` (hero, 3 langkah, kartu info), `public/menu.blade.php` (bar cari/kategori menempel, kartu produk baru, bar keranjang baru)
+- `resources/views/auth/login.blade.php` (ditulis ulang: gradien, ikon, tombol lihat password, status "Memeriksa…")
+- `resources/views/dashboard.blade.php` (ditulis ulang: sambutan + angka utama, pemberitahuan, akses cepat, grafik penjualan 7 hari) dan `routes/web.php` (diganti: data `week` untuk grafik)
+- `resources/views/pos/index.blade.php` (diganti: pencarian + kategori menempel, kartu produk dengan lencana jumlah di keranjang dan "Pilihan", notifikasi "+1" saat tambah, bar keranjang baru, **layar ≥1024px: keranjang menjadi panel kanan permanen**), `settings/index.blade.php` (kartu alat dengan ikon)
+
 ### Database / migration
 - Uang = bilangan bulat Rupiah (`unsignedBigInteger`). Selisih harga varian boleh negatif (`bigInteger`).
 - Akun awal (WAJIB diganti nanti): `owner@ovicafe.local` / `Owner123!` (OWNER); `kasir@ovicafe.local` / `Kasir123!` (EMPLOYEE).
@@ -440,12 +451,15 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - S12 audit log: dicatat — ubah/hapus/nonaktif produk (termasuk perubahan harga), batal dan lunas pesanan, pengeluaran, modal, penarikan, buka/tutup shift (termasuk selisih), tambah/ubah/nonaktif karyawan (termasuk perubahan izin), ubah pengaturan, koreksi stok, terima/batal/bayar pembelian, voucher, unduh backup, ganti password sendiri. Tidak dicatat: login, penjualan biasa, perubahan kategori/topping/meja/supplier. Tidak ada fitur ubah/hapus catatan di aplikasi. Hanya Owner yang melihat (`/app/audit`).
 - S12 backup: file `.sql` dibuat murni dengan PHP (tanpa `mysqldump`; cocok untuk hosting), mencakup semua tabel kecuali `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`. Dari browser komputer (unduhan dari WebView aplikasi HP belum didukung cangkang Flutter). Pemulihan manual lewat HeidiSQL/phpMyAdmin (Run SQL file). Aplikasi tidak menyediakan tombol restore. Dashboard mengingatkan Owner bila backup terakhir > 7 hari atau belum pernah.
 - S12b: halaman Kesiapan rilis hanya membantu (bukan penghalang); tanda ⚠️ boleh diabaikan bila disengaja. Pemeriksaan printer tidak bisa dilakukan server (pilihan printer ada di HP). Perintah pembersih data uji sengaja destruktif dan berhati-hati: konfirmasi ketik teks, peringatan khusus di produksi, disarankan backup dahulu. Jalur pindah ke hosting tanpa SSH: bersihkan data uji → unduh backup → impor `.sql` lewat phpMyAdmin (tabel `migrations` ikut terbawa sehingga Laravel menganggap sudah termigrasi). Menggeser aplikasi HP ke domain baru: matikan server laptop → layar gagal terhubung → "Ubah alamat server" (atau hapus data aplikasi). Usulan perbaikan cangkang: tombol "Ubah alamat server" permanen (perlu build APK sekali).
+- S12c aturan desain (WAJIB diikuti halaman baru): warna merek tetap `espresso/deep/cream/caramel/warm`; kartu = `bg-white border border-cream rounded-xl|2xl` (bayangan dan radius ditambahkan otomatis oleh `ovi.css`); tombol utama = `bg-caramel` (gradien otomatis), sekunder = `bg-espresso` / `bg-cream`; input memakai elemen biasa (tinggi ≥44px, fokus emas otomatis); ikon lewat `Icon::svg` (hindari emoji baru di navigasi); teks uang memakai angka tabular (otomatis); halaman staf harus `@extends('layouts.app')` (konten di dalam `<main>` agar CSS berlaku); sheet/modal memakai pola `fixed inset-0 z-50` + panel `absolute bottom-0` agar dapat animasi otomatis. Titik henti responsif: `md` ≥768px = sidebar ikon; `lg` ≥1024px = kasir dua panel; `xl` ≥1280px = sidebar penuh. Hindari `transform`/`filter` pada elemen pembungkus `fixed`.
+- S12c: perubahan murni tampilan (tanpa perubahan logika bisnis/database). Aplikasi HP tidak perlu dibangun ulang. Peningkatan cangkang yang masih opsional (butuh build APK sekali): kunci ukuran teks WebView 100% (agar pembesaran font Android tidak merusak tata letak), tombol "Ubah alamat server" permanen, unduhan file, splash/ikon aplikasi dengan logo asli.
 - Tailwind lewat CDN (`cdn.tailwindcss.com`) agar tidak perlu `npm run build` tiap perubahan; warna brand didefinisikan di `tailwind.config` di layout (espresso, deep, cream, caramel, warm). Ganti ke Vite saat deploy (S14).
 - Setiap halaman baru: `@extends('layouts.app')` dan route dengan middleware `EnsurePermission` atau `EnsureOwner`.
 
 ### Risiko / blocker
 - Printer Bluetooth: kompatibilitas plugin belum diketahui (menunggu merek/model printer Owner).
 - Build APK lokal bergantung pada Flutter + Android SDK + lisensi Android yang benar; jika gagal, minta Owner menempel output terminal. GitHub Actions tersedia sebagai cadangan.
+- Tampilan baru belum diperiksa visual di perangkat sungguhan oleh Claude (tidak ada akses layar). Owner diminta memeriksa di HP, tablet (jika ada), dan laptop; laporkan bagian yang terpotong/tumpang tindih beserta tangkapan layar.
 - Unduh backup dari aplikasi HP (WebView) belum diuji/didukung; gunakan browser komputer. Jika dibutuhkan, tambahkan penanganan unduhan di cangkang Flutter.
 - Laporan laba rugi bergantung pada kelengkapan resep dan harga bahan; selama resep belum lengkap, laba terlihat lebih besar dari kenyataan.
 - Jika stok bahan belum diisi tetapi resep sudah dibuat dan stok minus tidak diizinkan, kasir akan ditolak menjual produk itu. Urutan aman: tambah bahan + stok awal → buat resep → baru jual.
@@ -454,7 +468,7 @@ Saat Owner menjawab: catat jawabannya di Bagian 13 (tabel "Data Owner yang sudah
 - PHP 8.5 sangat baru; jika ada paket yang menolak, sesuaikan versi paket.
 
 ### NEXT EXACT STEP
-**Status:** semua fitur utama (Fase 1–5 kecuali offline) sudah dibuat; cetak Bluetooth (S7b) belum diuji dengan printer asli; deploy (S14) menunggu data hosting. **Jika Owner melaporkan S12b berfungsi:** tandai S12b `[x]`. Lalu: **(a) S14 Deploy** begitu Owner memberi data hosting (domain, versi PHP, ada SSH atau tidak, phpMyAdmin, SSL, bisa ubah document root) — ikuti `PANDUAN_DEPLOY_HOSTING.md`, sesuaikan langkahnya dengan jawaban Owner, pandu satu langkah per giliran, verifikasi detail hosting AnymHost dari sumber resmi (cari di web) sebelum menyebutnya; **(b)** tombol "Ubah alamat server" permanen di cangkang Flutter + dukungan unduhan file (backup) di WebView + (bila perlu) penanganan unggah gambar — butuh `node scripts/buat-apk.cjs` sekali dan pasang APK baru; **(c) uji dengan printer asli** (S7b) dan perbaikan bila ada; **(d) S13 offline + sinkronisasi** hanya bila Owner meminta. Selama menunggu data hosting, bantu Owner menyelesaikan daftar Kesiapan rilis (isi data toko, ganti menu dummy, ganti password, buat akun karyawan, isi bahan/resep/stok, uji cetak). **Jika ada error di S12b:** perbaiki sesuai pesan; perintah artisan tidak muncul → `php artisan optimize:clear`, cek file ada di `app/Console/Commands`.
+**Setelah Owner melaporkan hasil pemeriksaan tampilan S12c (kirim tangkapan layar bila ada yang janggal):** perbaiki masalah tampilan yang dilaporkan (prioritas: kasir di HP kecil 360px, menu bar bawah/Lainnya, dashboard, website pelanggan) dengan perubahan kecil pada `public/css/ovi.css` atau view terkait; lalu tandai S12c `[x]`. **Berikutnya S14 Deploy:** minta Owner menyebutkan NILAI pastinya — (1) nama domain, (2) angka versi PHP di hosting (mis. 8.2/8.3), (3) bila hosting punya pemilih versi PHP, versi tertinggi yang tersedia, (4) apakah document root bisa diarahkan ke `public` — lalu pandu satu langkah per giliran memakai `PANDUAN_DEPLOY_HOSTING.md`; periksa kecocokan versi PHP dengan `composer.json` dan folder `vendor` (laptop memakai PHP 8.5.8; bila PHP hosting lebih rendah, bangun ulang `vendor` dengan `composer config platform.php <versi hosting>` lalu `composer update --no-dev` dan uji). Setelah live: aplikasi HP diarahkan ke domain (layar gagal-terhubung → "Ubah alamat server"), cetak ulang QR meja dari domain, jadwalkan backup. **Opsional setelahnya:** cangkang Flutter v1.2 (kunci ukuran teks, tombol alamat server, unduhan file, ikon/splash logo asli) → `node scripts/buat-apk.cjs`; uji printer asli (S7b); S13 offline hanya bila diminta.
 
 ---
 **Akhir MASTER SPECIFICATION OVI CAFE POS v2.0**

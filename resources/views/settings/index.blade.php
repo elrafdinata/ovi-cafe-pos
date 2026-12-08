@@ -6,11 +6,19 @@
 
 <h2 class="text-xl font-bold mb-3">Pengaturan toko</h2>
 
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 text-center text-sm">
-    <a href="{{ route('readiness') }}" class="bg-caramel text-white rounded-xl p-3 font-semibold">✅<br>Kesiapan rilis</a>
-    <a href="{{ route('vouchers') }}" class="bg-cream text-espresso rounded-xl p-3">🎟<br>Voucher</a>
-    <a href="{{ route('audit') }}" class="bg-cream text-espresso rounded-xl p-3">📜<br>Riwayat</a>
-    <a href="{{ route('backup') }}" class="bg-cream text-espresso rounded-xl p-3">💾<br>Backup</a>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 text-center text-sm">
+    <a href="{{ route('readiness') }}" class="flex flex-col items-center gap-2 rounded-2xl p-4 text-white font-semibold shadow-lg active:scale-95 transition" style="background: linear-gradient(135deg,#D6A154,#B9802F)">
+        {!! \App\Support\Icon::svg('check', 'w-6 h-6') !!}Kesiapan rilis
+    </a>
+    <a href="{{ route('vouchers') }}" class="flex flex-col items-center gap-2 bg-white border border-cream rounded-2xl p-4 text-espresso font-semibold shadow-sm active:scale-95 transition">
+        {!! \App\Support\Icon::svg('tag', 'w-6 h-6') !!}Voucher
+    </a>
+    <a href="{{ route('audit') }}" class="flex flex-col items-center gap-2 bg-white border border-cream rounded-2xl p-4 text-espresso font-semibold shadow-sm active:scale-95 transition">
+        {!! \App\Support\Icon::svg('history', 'w-6 h-6') !!}Riwayat
+    </a>
+    <a href="{{ route('backup') }}" class="flex flex-col items-center gap-2 bg-white border border-cream rounded-2xl p-4 text-espresso font-semibold shadow-sm active:scale-95 transition">
+        {!! \App\Support\Icon::svg('save', 'w-6 h-6') !!}Backup
+    </a>
 </div>
 <p class="text-sm text-espresso mb-4">Data yang masih bertanda <b>[TBD_OWNER]</b> perlu diganti dengan data asli kafe.</p>
 

@@ -65,6 +65,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
 
     Route::get('/', function () {
         $sum = SalesReport::summary(now()->startOfDay(), now()->endOfDay());
+        $weekRows = SalesReport::summary(now()->subDays(6)->startOfDay(), now()->endOfDay())['by_day']->keyBy('d');
         $user = auth()->user();
 
         return view('dashboard', [
@@ -75,6 +76,12 @@ Route::middleware('auth')->prefix('app')->group(function () {
             'pendingCount' => Order::where('status', 'PENDING')->count(),
             'shift'        => CashShift::where('status', 'OPEN')->latest('id')->first(),
             'lastBackup'   => $user->isOwner() ? BackupRecord::latest('id')->first() : null,
+            'week'         => collect(range(6, 0))->map(function ($i) use ($weekRows) {
+                $d   = now()->subDays($i);
+                $row = $weekRows->get($d->toDateString());
+
+                return ['label' => $d->translatedFormat('D'), 'date' => $d->format('d/m'), 'total' => (int) ($row->total ?? 0), 'today' => $i === 0];
+            })->values(),
             'lowStock'     => Ingredient::where('is_active', true)->where('min_stock', '>', 0)->whereColumn('stock', '<=', 'min_stock')->count(),
             'weakPassword' => Hash::check('Owner123!', $user->password) || Hash::check('Kasir123!', $user->password),
         ]);

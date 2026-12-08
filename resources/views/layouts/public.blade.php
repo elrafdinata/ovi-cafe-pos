@@ -5,10 +5,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#4B2E20">
     <title>@yield('title', $store['name'])</title>
     <style>[x-cloak]{display:none !important}</style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -18,16 +19,20 @@
             } }
         }
     </script>
+    <link rel="stylesheet" href="{{ asset('css/ovi.css') }}?v=2">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-warm text-deep font-sans min-h-screen flex flex-col">
 
-<header class="bg-espresso text-cream sticky top-0 z-20" style="padding-top: env(safe-area-inset-top)">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-        <a href="{{ route('home') }}" class="font-bold text-lg">☕ {{ $store['name'] }}</a>
-        <nav class="flex gap-4 text-sm">
-            <a href="{{ route('menu') }}" class="hover:text-caramel">Menu</a>
-            <a href="{{ route('track') }}" class="hover:text-caramel">Lacak pesanan</a>
+<header class="ovi-topbar sticky top-0 z-30" style="padding-top: env(safe-area-inset-top)">
+    <div class="max-w-5xl mx-auto px-4 h-[60px] flex items-center justify-between gap-3">
+        <a href="{{ route('home') }}" class="flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-xl bg-espresso text-caramel flex items-center justify-center shrink-0">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!}</span>
+            <span class="font-extrabold tracking-tight truncate">{{ $store['name'] }}</span>
+        </a>
+        <nav class="flex items-center gap-1 text-sm font-medium">
+            <a href="{{ route('menu') }}" class="px-3 py-2 rounded-xl {{ request()->routeIs('menu') ? 'bg-cream text-espresso' : 'text-espresso/75 hover:bg-cream' }}">Menu</a>
+            <a href="{{ route('track') }}" class="px-3 py-2 rounded-xl {{ request()->routeIs('track') ? 'bg-cream text-espresso' : 'text-espresso/75 hover:bg-cream' }}">Lacak</a>
         </nav>
     </div>
 </header>
@@ -36,15 +41,23 @@
     @yield('content')
 </main>
 
-<footer class="bg-deep text-cream text-sm mt-8" style="padding-bottom: env(safe-area-inset-bottom)">
-    <div class="max-w-5xl mx-auto px-4 py-6 space-y-1">
-        <div class="font-semibold">{{ $store['name'] }}</div>
-        @if ($store['address']) <div>{{ $store['address'] }}</div> @endif
-        @if ($store['hours']) <div>Jam buka: {{ $store['hours'] }}</div> @endif
-        @if ($store['phone']) <div>Telepon: {{ $store['phone'] }}</div> @endif
-        <div class="pt-2 text-caramel">
-            <a href="{{ route('privacy') }}" class="underline">Kebijakan privasi</a> ·
-            <a href="{{ route('login') }}" class="underline">Masuk staf</a>
+<footer class="bg-deep text-cream text-sm mt-10" style="padding-bottom: env(safe-area-inset-bottom)">
+    <div class="max-w-5xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3">
+        <div>
+            <div class="flex items-center gap-2 font-bold text-base">
+                <span class="w-8 h-8 rounded-lg bg-caramel text-deep flex items-center justify-center">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!}</span>
+                {{ $store['name'] }}
+            </div>
+            <p class="text-cream/55 mt-2 text-xs">Pesan dari meja atau dari rumah.</p>
+        </div>
+        <div class="space-y-1.5 text-cream/75">
+            @if ($store['address']) <div class="flex gap-2">{!! \App\Support\Icon::svg('pin', 'w-4 h-4 mt-0.5 shrink-0 text-caramel') !!}<span>{{ $store['address'] }}</span></div> @endif
+            @if ($store['hours']) <div class="flex gap-2">{!! \App\Support\Icon::svg('clock', 'w-4 h-4 mt-0.5 shrink-0 text-caramel') !!}<span>{{ $store['hours'] }}</span></div> @endif
+            @if ($store['phone']) <div class="flex gap-2">{!! \App\Support\Icon::svg('phone', 'w-4 h-4 mt-0.5 shrink-0 text-caramel') !!}<span>{{ $store['phone'] }}</span></div> @endif
+        </div>
+        <div class="text-caramel text-xs space-y-1.5">
+            <div><a href="{{ route('privacy') }}" class="underline">Kebijakan privasi</a></div>
+            <div><a href="{{ route('login') }}" class="underline">Masuk staf</a></div>
         </div>
     </div>
 </footer>
