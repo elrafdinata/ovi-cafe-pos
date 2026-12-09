@@ -7,6 +7,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#4B2E20">
     <title>@yield('title', $store['name'])</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/icon-180.png') }}">
     <style>[x-cloak]{display:none !important}</style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -30,7 +32,7 @@
             <a href="{{ route('home') }}" onclick="if (window.history.length > 1 && document.referrer) { window.history.back(); return false; }" class="ovi-back" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
         @endunless
         <a href="{{ route('home') }}" class="flex items-center gap-2.5 min-w-0 flex-1">
-            <span class="w-9 h-9 rounded-xl bg-espresso text-caramel flex items-center justify-center shrink-0">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!}</span>
+            <img src="{{ asset('img/logo-hitam.png') }}" alt="{{ $store['name'] }}" class="w-10 h-10 shrink-0">
             <span class="font-extrabold tracking-tight truncate">{{ $store['name'] }}</span>
         </a>
         <nav class="flex items-center gap-1 text-sm font-medium">
@@ -48,7 +50,7 @@
     <div class="max-w-5xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3">
         <div>
             <div class="flex items-center gap-2 font-bold text-base">
-                <span class="w-8 h-8 rounded-lg bg-caramel text-deep flex items-center justify-center">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!}</span>
+                <img src="{{ asset('img/logo-putih.png') }}" alt="{{ $store['name'] }}" class="w-12 h-12">
                 {{ $store['name'] }}
             </div>
             <p class="text-cream/55 mt-2 text-xs">Pesan dari meja atau dari rumah.</p>

@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#4B2E20">
     <title>@yield('title', 'OVI CAFE POS')</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/icon-180.png') }}">
     <style>[x-cloak]{display:none !important}</style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -81,7 +83,7 @@
 {{-- ================= Sidebar (tablet / laptop) ================= --}}
 <aside class="ovi-sidebar hidden md:flex fixed inset-y-0 left-0 z-30 w-20 xl:w-64 flex-col text-cream">
     <div class="h-[60px] shrink-0 flex items-center justify-center xl:justify-start gap-3 xl:px-5 border-b border-white/10">
-        <div class="w-10 h-10 rounded-xl bg-caramel text-deep flex items-center justify-center shrink-0">{!! $icon('cup', 'w-6 h-6') !!}</div>
+        <img src="{{ asset('img/logo-putih.png') }}" alt="{{ $storeName }}" class="w-11 h-11 shrink-0">
         <div class="hidden xl:block min-w-0">
             <div class="font-bold truncate leading-tight">{{ $storeName }}</div>
             <div class="text-[10px] tracking-[.3em] text-caramel">POS</div>
@@ -130,7 +132,7 @@
     {{-- ================= Bilah atas ================= --}}
     <header class="ovi-topbar sticky top-0 z-30 flex items-center gap-3 px-4">
         @if (request()->routeIs('dashboard'))
-            <div class="md:hidden w-9 h-9 rounded-xl bg-espresso text-caramel flex items-center justify-center shrink-0">{!! $icon('cup', 'w-5 h-5') !!}</div>
+            <img src="{{ asset('img/logo-hitam.png') }}" alt="{{ $storeName }}" class="md:hidden w-10 h-10 shrink-0">
         @else
             <a href="{{ route('dashboard') }}" onclick="if (window.history.length > 1 && document.referrer) { window.history.back(); return false; }" class="ovi-back" aria-label="Kembali">{!! $icon('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
         @endif

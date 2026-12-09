@@ -8,9 +8,7 @@
          style="background: radial-gradient(600px 300px at 80% 0%, rgba(198,142,63,.45), transparent 60%), linear-gradient(145deg,#4B2E20,#2A1810);">
     <div class="absolute inset-0 opacity-60" style="background-image: radial-gradient(rgba(245,235,221,.08) 1px, transparent 1px); background-size: 20px 20px;"></div>
     <div class="relative">
-        <div class="mx-auto w-20 h-20 rounded-3xl flex items-center justify-center text-deep shadow-2xl" style="background: linear-gradient(135deg,#E3B572,#C68E3F)">
-            {!! \App\Support\Icon::svg('cup', 'w-11 h-11') !!}
-        </div>
+        <img src="{{ asset('img/logo-putih.png') }}" alt="{{ $store['name'] }}" class="mx-auto w-32 h-32 sm:w-40 sm:h-40">
         <h1 class="mt-5 text-4xl sm:text-5xl font-extrabold tracking-tight">{{ $store['name'] }}</h1>
         <p class="text-caramel mt-2">Pesan dari meja atau dari rumah — cepat, tanpa antre.</p>
 

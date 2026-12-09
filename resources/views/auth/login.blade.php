@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#2A1810">
     <title>Masuk — OVI CAFE POS</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/icon-180.png') }}">
     <style>[x-cloak]{display:none !important}</style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -34,12 +36,9 @@
     <div class="w-full max-w-sm rise">
 
         <div class="text-center mb-7">
-            <div class="mx-auto w-16 h-16 rounded-2xl flex items-center justify-center text-deep shadow-2xl"
-                 style="background: linear-gradient(135deg,#E3B572,#C68E3F)">
-                {!! \App\Support\Icon::svg('cup', 'w-9 h-9') !!}
-            </div>
-            <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-cream">{{ \App\Models\Setting::get('store_name', 'OVI CAFE') }}</h1>
-            <p class="text-caramel text-xs tracking-[.4em] mt-1">POINT OF SALE</p>
+            <img src="{{ asset('img/logo-putih.png') }}" alt="{{ \App\Models\Setting::get('store_name', 'OVI CAFE') }}" class="mx-auto w-36 h-36">
+            <h1 class="sr-only">{{ \App\Models\Setting::get('store_name', 'OVI CAFE') }}</h1>
+            <p class="text-caramel text-xs tracking-[.4em] mt-2">POINT OF SALE</p>
         </div>
 
         <form method="POST" action="{{ route('login.attempt') }}" x-data="{ show: false, busy: false }" x-on:submit="busy = true"
