@@ -20,7 +20,6 @@ function purchaseForm(cfg) {
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Pembelian baru</h2>
-    <a href="{{ route('purchases') }}" class="text-sm text-espresso underline">← Kembali</a>
 </div>
 
 @if ($suppliers->isEmpty())

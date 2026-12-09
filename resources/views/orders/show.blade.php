@@ -73,8 +73,7 @@ function orderShow(cfg) {
 
 <div x-data="orderShow(@js($cfg))" x-cloak>
 
-    <div class="flex items-center justify-between mb-2">
-        <a href="{{ route('orders') }}" class="text-sm text-espresso underline">← Daftar pesanan</a>
+    <div class="flex items-center justify-end mb-2">
         <button type="button" x-on:click="dlg = true" class="bg-espresso text-cream text-sm px-4 py-2 rounded-lg">🖨 Cetak</button>
     </div>
 

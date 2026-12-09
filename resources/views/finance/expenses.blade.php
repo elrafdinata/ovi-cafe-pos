@@ -9,7 +9,6 @@
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Pengeluaran</h2>
-    <a href="{{ route('finance') }}" class="text-sm text-espresso underline">← Keuangan</a>
 </div>
 
 <form method="POST" action="{{ route('finance.expenses.store') }}" class="bg-cream rounded-xl p-3 mb-4 space-y-2">

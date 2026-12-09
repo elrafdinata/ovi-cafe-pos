@@ -10,7 +10,6 @@
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Kesiapan rilis</h2>
-    <a href="{{ route('settings') }}" class="text-sm text-espresso underline">← Pengaturan</a>
 </div>
 
 <div class="bg-cream rounded-xl p-4 mb-4">

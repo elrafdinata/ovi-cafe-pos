@@ -9,7 +9,6 @@
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Laba rugi</h2>
-    <a href="{{ route('finance') }}" class="text-sm text-espresso underline">← Keuangan</a>
 </div>
 
 <div class="flex gap-2 overflow-x-auto mb-3 text-sm">

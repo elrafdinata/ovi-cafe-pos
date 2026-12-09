@@ -9,7 +9,6 @@
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Supplier</h2>
-    <a href="{{ route('purchases') }}" class="text-sm text-espresso underline">← Pembelian</a>
 </div>
 
 @if ($canManage)

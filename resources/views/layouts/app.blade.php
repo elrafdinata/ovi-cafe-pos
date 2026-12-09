@@ -54,6 +54,7 @@
 @php
     $user = auth()->user();
     $storeName = \App\Models\Setting::get('store_name', 'OVI CAFE');
+    $bellCount = \App\Services\StaffNotices::urgentCount(\App\Services\StaffNotices::for($user));
     $pendingBadge = $user->can_do('orders.view') ? \App\Models\Order::where('status', 'PENDING')->count() : 0;
 
     $items = [
@@ -142,12 +143,13 @@
             <div class="text-[11px] text-espresso/60 leading-tight">{{ now()->translatedFormat('l, d F Y') }}</div>
         </div>
 
-        @if ($pendingBadge > 0)
-            <a href="{{ route('orders') }}" class="relative w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center" title="{{ $pendingBadge }} pesanan online menunggu">
-                {!! $icon('bell', 'w-5 h-5') !!}
-                <span class="ovi-badge absolute -top-1 -right-1 bg-red-500 text-white font-bold rounded-full text-center">{{ $pendingBadge }}</span>
-            </a>
-        @endif
+        <a href="{{ route('notifications') }}" aria-label="Pemberitahuan"
+           class="relative w-10 h-10 rounded-xl flex items-center justify-center {{ $bellCount > 0 ? 'bg-red-50 text-red-600' : 'bg-cream text-espresso' }}">
+            {!! $icon('bell', 'w-5 h-5') !!}
+            @if ($bellCount > 0)
+                <span class="ovi-badge absolute -top-1 -right-1 bg-red-500 text-white font-bold rounded-full text-center">{{ $bellCount }}</span>
+            @endif
+        </a>
 
         <div class="relative" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
             <button type="button" x-on:click="open = !open"

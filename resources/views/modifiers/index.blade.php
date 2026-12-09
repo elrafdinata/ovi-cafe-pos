@@ -9,7 +9,6 @@
 
 <div class="flex items-center justify-between mb-2">
     <h2 class="text-xl font-bold">Topping / Modifier</h2>
-    <a href="{{ route('products') }}" class="text-sm text-espresso underline">← Produk</a>
 </div>
 <p class="text-sm text-espresso mb-4">
     Buat grup (misalnya "Topping"), lalu isi pilihannya: <b>satu baris satu pilihan</b>, format <code>Nama | harga</code>.

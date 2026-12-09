@@ -10,7 +10,6 @@
 
 <div class="flex items-center justify-between mb-4">
     <h2 class="text-xl font-bold">{{ $user->exists ? 'Ubah Karyawan' : 'Karyawan Baru' }}</h2>
-    <a href="{{ route('staff') }}" class="text-sm text-espresso underline">← Kembali</a>
 </div>
 
 <form method="POST" action="{{ $user->exists ? route('staff.update', $user) : route('staff.store') }}" class="space-y-4">

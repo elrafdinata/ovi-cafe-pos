@@ -10,6 +10,7 @@ use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ModifierController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PrinterController;
@@ -86,6 +87,9 @@ Route::middleware('auth')->prefix('app')->group(function () {
             'weakPassword' => Hash::check('Owner123!', $user->password) || Hash::check('Kasir123!', $user->password),
         ]);
     })->middleware(EnsurePermission::class . ':dashboard.view')->name('dashboard');
+
+    // ----- Pemberitahuan (lonceng) -----
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
 
     // ----- Akun saya (semua pengguna): ganti password -----
     Route::get('/account', [AccountController::class, 'edit'])->name('account');

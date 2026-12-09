@@ -4,7 +4,6 @@
 @section('content')
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Backup data</h2>
-    <a href="{{ route('settings') }}" class="text-sm text-espresso underline">← Pengaturan</a>
 </div>
 
 <div class="bg-white border border-cream rounded-xl p-4 mb-3 space-y-3">

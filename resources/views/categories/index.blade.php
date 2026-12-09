@@ -9,7 +9,6 @@
 
 <div class="flex items-center justify-between mb-4">
     <h2 class="text-xl font-bold">Kategori</h2>
-    <a href="{{ route('products') }}" class="text-sm text-espresso underline">← Produk</a>
 </div>
 
 @if ($canManage)

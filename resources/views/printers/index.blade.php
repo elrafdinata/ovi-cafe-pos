@@ -53,7 +53,6 @@ function printerPage(cfg) {
 <div x-data="printerPage(@js($cfg))" x-cloak>
     <div class="flex items-center justify-between mb-3">
         <h2 class="text-xl font-bold">Atur Printer</h2>
-        <a href="{{ route('orders') }}" class="text-sm text-espresso underline">← Pesanan</a>
     </div>
 
     {{-- Ukuran kertas (Owner) --}}

@@ -7,8 +7,7 @@
     $input = 'w-full rounded-lg border border-cream bg-white px-3 py-2';
 @endphp
 
-<div class="flex items-center justify-between mb-3">
-    <a href="{{ route('purchases') }}" class="text-sm text-espresso underline">← Pembelian</a>
+<div class="flex items-center justify-end mb-3">
     <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Fmt::purchaseClass($po->status) }}">{{ \App\Support\Fmt::purchaseStatus($po->status) }}</span>
 </div>
 

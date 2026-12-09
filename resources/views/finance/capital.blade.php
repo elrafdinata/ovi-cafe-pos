@@ -9,7 +9,6 @@
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Modal &amp; penarikan Owner</h2>
-    <a href="{{ route('finance') }}" class="text-sm text-espresso underline">← Keuangan</a>
 </div>
 
 <div class="bg-yellow-100 text-yellow-900 text-xs rounded-lg p-3 mb-3">

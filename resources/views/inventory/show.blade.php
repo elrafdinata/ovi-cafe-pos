@@ -7,8 +7,7 @@
     $input = 'w-full rounded-lg border border-cream bg-white px-3 py-2';
 @endphp
 
-<div class="flex items-center justify-between mb-3">
-    <a href="{{ route('inventory') }}" class="text-sm text-espresso underline">← Stok</a>
+<div class="flex items-center justify-end mb-3">
     @unless ($ing->is_active) <span class="text-xs rounded px-2 py-0.5 bg-red-100 text-red-700">Nonaktif</span> @endunless
 </div>
 

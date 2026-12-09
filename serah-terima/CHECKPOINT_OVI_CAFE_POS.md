@@ -1,6 +1,6 @@
 # CHECKPOINT OVI CAFE POS
 
-Diperbarui: 2026-12-09 (revisi 13) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
+Diperbarui: 2026-12-09 (revisi 14) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
 
 **ATURAN PEMELIHARAAN:** folder `serah-terima/` SELALU diperbarui oleh Claude pada setiap giliran yang mengubah apa pun, dan ikut di dalam ZIP update yang SAMA (bukan ZIP terpisah). Owner tidak perlu mengedit isinya.
 
@@ -29,6 +29,8 @@ Claude berperan sebagai **MASTER UI/UX**. Owner mengirim screenshot tampilan; bi
 * Langkah 7a: selesai, Owner: "semuanya sudah sesuai".
 * Langkah 7b (perbaikan APK dari screenshot Owner), DIKIRIM `langkah7b.zip`, menunggu konfirmasi. Masalah #1: di Kasir, jendela pilih varian/topping tertutup menu bawah dan tombol "Tambah" tidak terlihat. Penyebab: `main { animation ... both }` di `ovi.css` membentuk lapisan tumpuk sehingga jendela z-50 berada di bawah bottom nav z-40. Perbaikan: `both` diganti `backwards`; baris qty+Tambah dibuat sticky di dasar jendela (pos/index dan public/menu). Berkas: `public/css/ovi.css`, `resources/views/pos/index.blade.php`, `resources/views/public/menu.blade.php`. Belum dijalankan.
 * Langkah 7c (APK, dikirim `langkah7c.zip`, menunggu konfirmasi): #1 halaman Produk melebar keluar layar HP (baris cari + kategori + tombol tidak muat) -> baris cari dibuat grid 2 baris, tombol Kategori/Topping jadi grid 2 kolom tanpa emoji; #2 tombol "Atur printer" dihapus dari halaman Pesanan (`orders/index.blade.php`; rute `printers` tetap ada, tautan di `orders/show` dibiarkan). Berkas: `products/index.blade.php`, `orders/index.blade.php`.
+* Langkah 7b dan 7c: Owner konfirmasi "sudah sesuai semua".
+* Langkah 7d (APK, dikirim `langkah7d.zip`, menunggu konfirmasi): #1 semua tautan "← Kembali/← Produk/← Pengaturan/dst." di dalam halaman staf dihapus (20 berkas view), karena tombol Kembali di bilah atas (`layouts/app.blade.php`) sudah ada. Dibiarkan: tombol Kembali di `orders/print.blade.php` (halaman cetak berdiri sendiri tanpa bilah atas) dan "← Lebih baru" di paginasi audit. Untuk halaman yang kiri-kanannya tersisa tombol/lencana (orders/show, purchases/show, inventory/show, shifts/show) dibuat `justify-end`. #2 lonceng di bilah atas kini SELALU tampil dan membuka halaman baru `/app/notifications` (rute `notifications`, `NotificationController`, `app/Services/StaffNotices.php`, `resources/views/notifications/index.blade.php`). Isi: pesanan online menunggu (+ daftar 10 terbaru), stok menipis, backup (Owner), password bawaan (hasil cek disimpan di sesi), info shift. Lencana merah = jumlah item "urgent" (info shift tidak dihitung). Berkas: 20 view tadi + `layouts/app.blade.php`, `routes/web.php`. Sintaks PHP sudah di-lint; Blade belum dijalankan.
 * Revisi 9: tidak ada perubahan kode; hanya rancangan baru, aturan kerja baru, dan folder `serah-terima/` dibentuk (berkas serah-terima dipindah dari root proyek ke `serah-terima/`).
 * S13 offline: belum. S14 hosting: belum.
 
@@ -76,4 +78,4 @@ Hasilnya `C:\laragon\www\kirim-ke-claude.zip`. Ini SATU-SATUNYA berkas yang perl
 
 ## NEXT EXACT STEP
 
-Tunggu Owner memasang `langkah7b.zip` dan menilai: jendela varian di Kasir (APK) menutup menu bawah dan tombol "Tambah" terlihat. Lalu Owner akan mengirim masalah/screenshot berikutnya (bernomor); kerjakan sebagai Master UI/UX, APK dulu. Periksa juga jendela keranjang Kasir (`pos-cart-panel`) dan jendela "Lainnya" setelah perbaikan z-index. Akhir Langkah 7: ikon/splash APK (`node scripts/buat-apk.cjs`).
+Tunggu Owner memasang `langkah7d.zip` dan menilai: (1) tidak ada lagi tautan "← ..." di dalam halaman staf, (2) lonceng selalu tampil dan membuka halaman Pemberitahuan. Lalu Owner mengirim masalah/screenshot berikutnya (bernomor); kerjakan sebagai Master UI/UX, APK dulu. Periksa juga jendela keranjang Kasir (`pos-cart-panel`) dan jendela "Lainnya". Opsional: dashboard (`dashboard.blade.php`) masih punya blok pemberitahuan sendiri; bila Owner mau, samakan dengan `StaffNotices`. Akhir Langkah 7: ikon/splash APK (`node scripts/buat-apk.cjs`).

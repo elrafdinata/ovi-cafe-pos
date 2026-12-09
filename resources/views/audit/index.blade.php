@@ -6,7 +6,6 @@
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Riwayat perubahan</h2>
-    <a href="{{ route('settings') }}" class="text-sm text-espresso underline">← Pengaturan</a>
 </div>
 
 <p class="text-xs text-espresso mb-3">Mencatat kejadian penting: siapa melakukan apa dan kapan. Catatan ini tidak bisa diubah atau dihapus dari aplikasi.</p>

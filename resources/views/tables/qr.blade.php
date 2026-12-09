@@ -14,7 +14,6 @@
 <div class="no-print">
     <div class="flex items-center justify-between mb-2">
         <h2 class="text-xl font-bold">QR meja</h2>
-        <a href="{{ route('tables') }}" class="text-sm text-espresso underline">← Meja</a>
     </div>
     <div class="bg-yellow-100 text-yellow-900 text-sm rounded-lg p-3 mb-3">
         QR ini berisi alamat server saat halaman dibuka: <b>{{ url('/') }}</b>.

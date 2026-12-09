@@ -7,8 +7,7 @@
     $d  = (int) $shift->difference;
 @endphp
 
-<div class="flex items-center justify-between mb-3">
-    <a href="{{ route('shifts') }}" class="text-sm text-espresso underline">← Kas &amp; shift</a>
+<div class="flex items-center justify-end mb-3">
     <span class="text-xs rounded px-2 py-0.5 {{ $shift->isOpen() ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700' }}">{{ $shift->isOpen() ? 'Terbuka' : 'Ditutup' }}</span>
 </div>
 

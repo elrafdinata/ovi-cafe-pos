@@ -35,7 +35,6 @@ function recipeForm(cfg) {
 
 <div class="flex items-center justify-between mb-2">
     <h2 class="text-xl font-bold">Resep &amp; HPP</h2>
-    <a href="{{ route('products') }}" class="text-sm text-espresso underline">← Produk</a>
 </div>
 <div class="mb-3">
     <div class="font-semibold">{{ $product->name }}</div>
