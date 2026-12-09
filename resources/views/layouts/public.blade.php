@@ -62,7 +62,6 @@
         </div>
         <div class="text-caramel text-xs space-y-1.5">
             <div><a href="{{ route('privacy') }}" class="underline">Kebijakan privasi</a></div>
-            <div><a href="{{ route('login') }}" class="underline">Masuk staf</a></div>
         </div>
     </div>
 </footer>
