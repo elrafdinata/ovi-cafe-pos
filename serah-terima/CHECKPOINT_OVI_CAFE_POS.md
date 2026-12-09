@@ -1,6 +1,6 @@
 # CHECKPOINT OVI CAFE POS
 
-Diperbarui: 2026-12-09 (revisi 12) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
+Diperbarui: 2026-12-09 (revisi 13) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
 
 **ATURAN PEMELIHARAAN:** folder `serah-terima/` SELALU diperbarui oleh Claude pada setiap giliran yang mengubah apa pun, dan ikut di dalam ZIP update yang SAMA (bukan ZIP terpisah). Owner tidak perlu mengedit isinya.
 
@@ -28,6 +28,7 @@ Claude berperan sebagai **MASTER UI/UX**. Owner mengirim screenshot tampilan; bi
 * Langkah 6 (rapikan sesuai rancangan): selesai, Owner: "SUDAH SESUAI" (2026-12-09). Tautan "Masuk staf" di footer dan tombol Kembali di login dihapus.
 * Langkah 7a: selesai, Owner: "semuanya sudah sesuai".
 * Langkah 7b (perbaikan APK dari screenshot Owner), DIKIRIM `langkah7b.zip`, menunggu konfirmasi. Masalah #1: di Kasir, jendela pilih varian/topping tertutup menu bawah dan tombol "Tambah" tidak terlihat. Penyebab: `main { animation ... both }` di `ovi.css` membentuk lapisan tumpuk sehingga jendela z-50 berada di bawah bottom nav z-40. Perbaikan: `both` diganti `backwards`; baris qty+Tambah dibuat sticky di dasar jendela (pos/index dan public/menu). Berkas: `public/css/ovi.css`, `resources/views/pos/index.blade.php`, `resources/views/public/menu.blade.php`. Belum dijalankan.
+* Langkah 7c (APK, dikirim `langkah7c.zip`, menunggu konfirmasi): #1 halaman Produk melebar keluar layar HP (baris cari + kategori + tombol tidak muat) -> baris cari dibuat grid 2 baris, tombol Kategori/Topping jadi grid 2 kolom tanpa emoji; #2 tombol "Atur printer" dihapus dari halaman Pesanan (`orders/index.blade.php`; rute `printers` tetap ada, tautan di `orders/show` dibiarkan). Berkas: `products/index.blade.php`, `orders/index.blade.php`.
 * Revisi 9: tidak ada perubahan kode; hanya rancangan baru, aturan kerja baru, dan folder `serah-terima/` dibentuk (berkas serah-terima dipindah dari root proyek ke `serah-terima/`).
 * S13 offline: belum. S14 hosting: belum.
 

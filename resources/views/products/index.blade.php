@@ -7,25 +7,25 @@
 <div class="flex items-center justify-between mb-4">
     <h2 class="text-xl font-bold">Produk</h2>
     @if ($canManage)
-        <a href="{{ route('products.create') }}" class="bg-caramel text-white font-semibold px-4 py-2 rounded-lg">+ Produk</a>
+        <a href="{{ route('products.create') }}" class="bg-caramel text-white font-semibold px-4 py-2 rounded-xl shrink-0">+ Produk</a>
     @endif
 </div>
 
-<div class="flex gap-2 mb-4 text-sm">
-    <a href="{{ route('categories') }}" class="bg-cream text-espresso px-3 py-2 rounded-lg">📂 Kategori</a>
-    <a href="{{ route('modifiers') }}" class="bg-cream text-espresso px-3 py-2 rounded-lg">➕ Topping / Modifier</a>
+<div class="grid grid-cols-2 gap-2 mb-4 text-sm font-medium">
+    <a href="{{ route('categories') }}" class="bg-cream text-espresso px-3 py-2.5 rounded-xl text-center truncate">Kategori</a>
+    <a href="{{ route('modifiers') }}" class="bg-cream text-espresso px-3 py-2.5 rounded-xl text-center truncate">Topping / Modifier</a>
 </div>
 
-<form method="GET" action="{{ route('products') }}" class="flex gap-2 mb-4">
+<form method="GET" action="{{ route('products') }}" class="grid grid-cols-[minmax(0,1fr)_auto] gap-2 mb-4">
     <input type="text" name="q" value="{{ $q }}" placeholder="Cari nama atau kode…"
-           class="flex-1 rounded-lg border border-cream bg-white px-3 py-2">
-    <select name="category" class="rounded-lg border border-cream bg-white px-2 py-2">
+           class="col-span-2 w-full min-w-0 rounded-xl border border-cream bg-white px-3 py-2">
+    <select name="category" class="w-full min-w-0 rounded-xl border border-cream bg-white px-3 py-2">
         <option value="">Semua kategori</option>
         @foreach ($categories as $c)
             <option value="{{ $c->id }}" @selected((string) $cat === (string) $c->id)>{{ $c->name }}</option>
         @endforeach
     </select>
-    <button class="bg-espresso text-cream px-4 rounded-lg">Cari</button>
+    <button class="bg-espresso text-cream font-semibold px-6 rounded-xl">Cari</button>
 </form>
 
 @forelse ($products as $p)

@@ -8,7 +8,6 @@
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Pesanan</h2>
-    <a href="{{ route('printers') }}" class="text-sm bg-cream text-espresso px-3 py-2 rounded-lg">🖨 Atur printer</a>
 </div>
 
 <div class="flex gap-2 overflow-x-auto mb-3 text-sm">
