@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Support\Label;
+use App\Support\StrukFormat;
 use Illuminate\Support\Str;
 
 /**
@@ -13,32 +14,34 @@ use Illuminate\Support\Str;
  */
 class EscPos
 {
+    /** Ubah ke false bila printer tidak bisa mencetak gambar (logo dilewati). */
+    public const PRINT_LOGO = true;
+
     private string $buf = '';
+    private int $paperMm = 58;
     private int $cols;
 
     public function __construct(int $paper = 58)
     {
-        $this->cols = $paper === 80 ? 48 : 32;
+        $this->cols    = $paper === 80 ? 48 : 32;
+        $this->paperMm = $paper === 80 ? 80 : 58;
     }
 
     // ===================== Dokumen =====================
 
-    public static function receipt(Order $order, array $store, int $paper = 58): string
+    public static function receipt(Order $order, array $store, int $paper = 58, bool $reprint = false): string
     {
         $e  = new self($paper);
         $rp = fn ($n) => number_format((int) $n, 0, ',', '.');
 
         $e->init();
         $e->align('center');
-        $e->bold(true);
-        $name = $e->clean((string) ($store['name'] ?? 'OVI CAFE'));
-        if (strlen($name) <= intdiv($e->cols, 2)) {
-            $e->size(2, 2);
-            $e->raw($name . "\n");
-            $e->size(1, 1);
-        } else {
-            $e->wrap($name);
+        $e->logo();
+        if ($reprint) {
+            $e->raw("Cetak Ulang\n");
         }
+        $e->bold(true);
+        $e->wrap((string) ($store['name'] ?? 'OVI CAFE'));
         $e->bold(false);
         if (! empty($store['address'])) {
             $e->wrap((string) $store['address']);
@@ -46,21 +49,21 @@ class EscPos
         if (! empty($store['phone'])) {
             $e->wrap((string) $store['phone']);
         }
+        $e->raw("\n");
 
         $e->align('left');
-        $e->line();
-        $e->row('No', $order->order_number);
-        $e->row('Tanggal', $order->created_at->format('d/m/Y H:i'));
-        if ($order->creator) {
-            $e->row('Kasir', $order->creator->name);
-        }
-        $e->row('Layanan', Label::service($order->service_type));
+        $e->row('Waktu Penjualan', 'Kasir');
+        $e->row(StrukFormat::waktu($order->created_at), $order->creator->name ?? '-');
+        $e->raw("\n");
+        $e->row($order->order_number, $order->table ? 'Meja ' . $order->table->label : Label::service($order->service_type));
         if ($order->table) {
-            $e->row('Meja', $order->table->label);
+            $e->row('Layanan', Label::service($order->service_type));
         }
         if ($order->customer_name) {
             $e->row('Pelanggan', $order->customer_name);
         }
+        $e->line();
+        $e->row('Item', 'Jumlah');
         $e->line();
 
         foreach ($order->items as $it) {
@@ -212,6 +215,19 @@ class EscPos
     private function raw(string $s): void
     {
         $this->buf .= $s;
+    }
+
+    /** Cetak logo (gambar hitam putih yang sudah disiapkan di resources/escpos). */
+    private function logo(): void
+    {
+        if (! self::PRINT_LOGO) {
+            return;
+        }
+        $file = resource_path('escpos/logo-' . $this->paperMm . '.bin');
+        if (is_file($file)) {
+            $this->raw((string) file_get_contents($file));
+            $this->raw("\n");
+        }
     }
 
     private function init(): void

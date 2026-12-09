@@ -24,6 +24,8 @@
         .line { border-top: 1px dashed #000; margin: 5px 0; }
         .ind { padding-left: 10px; font-size: 11px; }
         .big { font-size: 15px; }
+        .logo { width: 62%; height: auto; margin: 2mm 0 3mm; }
+        .gap { height: 8px; }
         .pb { page-break-after: always; break-after: page; }
         @media print {
             body { background: #fff; }
@@ -40,16 +42,20 @@
 
     @if ($doc === 'receipt' || $doc === 'both')
         <div class="paper {{ $doc === 'both' ? 'pb' : '' }}">
-            <div class="c b big">{{ $store['name'] }}</div>
+            <div class="c"><img class="logo" src="{{ asset('img/logo-struk.png') }}" alt="ovi cafe"></div>
+            @if ($reprint) <div class="c">Cetak Ulang</div> @endif
+            <div class="c b">{{ $store['name'] }}</div>
             @if ($store['address']) <div class="c">{{ $store['address'] }}</div> @endif
             @if ($store['phone']) <div class="c">{{ $store['phone'] }}</div> @endif
-            <div class="line"></div>
-            <div class="row"><span>No</span><span class="b">{{ $order->order_number }}</span></div>
-            <div class="row"><span>Tanggal</span><span>{{ $order->created_at->format('d/m/Y H:i') }}</span></div>
-            @if ($order->creator) <div class="row"><span>Kasir</span><span>{{ $order->creator->name }}</span></div> @endif
-            <div class="row"><span>Layanan</span><span>{{ \App\Support\Label::service($order->service_type) }}</span></div>
-            @if ($order->table) <div class="row"><span>Meja</span><span>{{ $order->table->label }}</span></div> @endif
+            <div class="gap"></div>
+            <div class="row"><span>Waktu Penjualan</span><span>Kasir</span></div>
+            <div class="row"><span>{{ \App\Support\StrukFormat::waktu($order->created_at) }}</span><span>{{ $order->creator->name ?? '-' }}</span></div>
+            <div class="gap"></div>
+            <div class="row"><span>{{ $order->order_number }}</span><span>{{ $order->table ? 'Meja ' . $order->table->label : \App\Support\Label::service($order->service_type) }}</span></div>
+            @if ($order->table) <div class="row"><span>Layanan</span><span>{{ \App\Support\Label::service($order->service_type) }}</span></div> @endif
             @if ($order->customer_name) <div class="row"><span>Pelanggan</span><span>{{ $order->customer_name }}</span></div> @endif
+            <div class="line"></div>
+            <div class="row"><span>Item</span><span>Jumlah</span></div>
             <div class="line"></div>
 
             @foreach ($order->items as $it)

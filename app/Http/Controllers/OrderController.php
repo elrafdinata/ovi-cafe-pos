@@ -126,6 +126,7 @@ class OrderController extends Controller
             'doc'    => $doc,
             'paper'  => $this->paper(),
             'store'  => $this->storeInfo(),
+            'reprint' => $this->isReprint($order, request()->boolean('auto')),
         ]);
     }
 
@@ -141,13 +142,27 @@ class OrderController extends Controller
         $jobs  = [];
 
         if ($doc === 'receipt' || $doc === 'both') {
-            $jobs[] = ['doc' => 'RECEIPT', 'data' => EscPos::receipt($order, $store, $paper)];
+            $jobs[] = ['doc' => 'RECEIPT', 'data' => EscPos::receipt($order, $store, $paper, $this->isReprint($order, false))];
         }
         if ($doc === 'kot' || $doc === 'both') {
             $jobs[] = ['doc' => 'KOT', 'data' => EscPos::kot($order, $store, $paper)];
         }
 
         return response()->json(['ok' => true, 'jobs' => $jobs]);
+    }
+
+    /**
+     * Struk dianggap "Cetak Ulang" bila struk pesanan ini pernah dicetak sebelumnya.
+     * Di browser, catatan cetak sudah dibuat sebelum halaman terbuka (auto=1), jadi batasnya 2.
+     */
+    private function isReprint(Order $order, bool $logAlreadyWritten): bool
+    {
+        $count = PrintJob::where('order_id', $order->id)
+            ->where('doc_type', 'RECEIPT')
+            ->whereIn('result', ['PRINTED', 'REQUESTED'])
+            ->count();
+
+        return $count >= ($logAlreadyWritten ? 2 : 1);
     }
 
     private function paper(): int
