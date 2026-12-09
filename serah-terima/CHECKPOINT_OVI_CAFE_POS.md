@@ -1,6 +1,6 @@
 # CHECKPOINT OVI CAFE POS
 
-Diperbarui: 2026-12-09 (revisi 10) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
+Diperbarui: 2026-12-09 (revisi 11) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
 
 **ATURAN PEMELIHARAAN:** folder `serah-terima/` SELALU diperbarui oleh Claude pada setiap giliran yang mengubah apa pun, dan ikut di dalam ZIP update yang SAMA (bukan ZIP terpisah). Owner tidak perlu mengedit isinya.
 
@@ -21,7 +21,8 @@ Diperbarui: 2026-12-09 (revisi 10) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah
 * Langkah 3 (struk mirip contoh + logo thermal): selesai pada tampilan. Cetak thermal Bluetooth asli belum diuji (S7b). Bila printer bermasalah dengan gambar: ubah `PRINT_LOGO = true` menjadi `false` di `app/Services/EscPos.php`.
 * Langkah 4 (alamat/HP kafe): selesai. Migration `2026_12_09_000001_isi_data_toko_ovi_cafe.php`. Sisa `TBD_OWNER` di Pengaturan: Jam buka, Catatan QRIS, Catatan transfer (Owner isi sendiri).
 * Langkah 5 (beranda website lengkap): selesai, Owner: "SUDAH SESUAI" (2026-12-09). Beranda: hero, Tentang kami (setting `about_text`, diubah di Pengaturan > Tentang kafe), chip kategori, Menu pilihan (maks. 6), cara pesan, lokasi + Google Maps, jam buka, kontak/WhatsApp. Migration `2026_12_09_000002_tambah_teks_tentang_kafe.php`. File: `PublicController.php`, `SettingsController.php`, `public/home.blade.php`, `settings/index.blade.php`, `SettingSeeder.php`.
-* Langkah 6 (rapikan sesuai rancangan): DIKIRIM, menunggu konfirmasi Owner. File berubah: `resources/views/layouts/public.blade.php` (tautan "Masuk staf" di footer dihapus), `resources/views/auth/login.blade.php` (tombol Kembali dihapus; tautan "halaman pemesanan" di teks bawah juga dihapus, sisa teks "Khusus staf kafe."). `resources/views/welcome.blade.php` (bawaan Laravel, ada tautan login) tidak dipakai rute mana pun, dibiarkan. Rute `/login` dan redirect APK ke `/app` tidak diubah. Belum dijalankan di sini (sandbox tanpa PHP).
+* Langkah 6 (rapikan sesuai rancangan): selesai, Owner: "SUDAH SESUAI" (2026-12-09). Tautan "Masuk staf" di footer dan tombol Kembali di login dihapus.
+* Langkah 7a (UI/UX halaman pelanggan: menu, pesan/keranjang, lacak): DIKIRIM (`langkah7a.zip`), menunggu konfirmasi Owner. Hanya tampilan, logika JS/PHP tidak diubah. Berkas: `public/css/ovi.css` (blok baru "Halaman pelanggan", kelas berawalan `pub-`, di akhir berkas), `resources/views/public/menu.blade.php`, `resources/views/public/track.blade.php`, `resources/views/layouts/public.blade.php` (hanya `ovi.css?v=4`). Isi: judul halaman, kartu produk, pil varian/topping, stepper jumlah berikon, sheet dengan handle, dialog sukses, garis waktu status pesanan. Belum dijalankan (sandbox tanpa PHP).
 * Revisi 9: tidak ada perubahan kode; hanya rancangan baru, aturan kerja baru, dan folder `serah-terima/` dibentuk (berkas serah-terima dipindah dari root proyek ke `serah-terima/`).
 * S13 offline: belum. S14 hosting: belum.
 
@@ -32,8 +33,8 @@ Diperbarui: 2026-12-09 (revisi 10) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah
 3. [x] Struk mirip contoh (Langkah 3)
 4. [x] Alamat/HP kafe (Langkah 4)
 5. [x] Beranda website lengkap (Langkah 5)
-6. [~] **Langkah 6: rapikan sesuai rancangan (DIKIRIM, menunggu konfirmasi Owner; lihat Posisi nyata).** (a) Hapus tautan "Masuk staf" di `resources/views/layouts/public.blade.php` (baris footer, sekitar baris 65). (b) Hapus tombol Kembali di `resources/views/auth/login.blade.php` (sekitar baris 34). (c) Periksa `resources/views/welcome.blade.php` (bawaan Laravel, ada tautan login; kemungkinan tidak terpakai, cek rute `/`) dan cari tautan lain ke `route('login')` di halaman publik. (d) Biarkan rute `/login` dan redirect APK ke `/app`. Kecil, satu giliran.
-7. [ ] **Langkah 7: perbaikan UI/UX (langkah terakhir sebelum hosting).** Modernkan halaman menu + pesan + lacak pelanggan, login, dashboard, kasir, dan halaman staf lain. Boleh dipecah 7a/7b/7c bila besar, tetap satu per giliran. Akhir Langkah 7: ikon/splash logo APK (butuh `node scripts/buat-apk.cjs` + `cd build_app && flutter install && cd ..`).
+6. [x] **Langkah 6: rapikan sesuai rancangan (selesai).** (a) Hapus tautan "Masuk staf" di `resources/views/layouts/public.blade.php` (baris footer, sekitar baris 65). (b) Hapus tombol Kembali di `resources/views/auth/login.blade.php` (sekitar baris 34). (c) Periksa `resources/views/welcome.blade.php` (bawaan Laravel, ada tautan login; kemungkinan tidak terpakai, cek rute `/`) dan cari tautan lain ke `route('login')` di halaman publik. (d) Biarkan rute `/login` dan redirect APK ke `/app`. Kecil, satu giliran.
+7. [~] **Langkah 7 (7a dikirim; sisa 7b = login + dashboard + kasir, 7c = halaman staf lain): perbaikan UI/UX (langkah terakhir sebelum hosting).** Modernkan halaman menu + pesan + lacak pelanggan, login, dashboard, kasir, dan halaman staf lain. Boleh dipecah 7a/7b/7c bila besar, tetap satu per giliran. Akhir Langkah 7: ikon/splash logo APK (butuh `node scripts/buat-apk.cjs` + `cd build_app && flutter install && cd ..`).
 8. [ ] **Langkah 8: hosting AnymHost (S14).** Butuh: nilai domain, versi PHP, apakah document root bisa ke folder `public` (Owner lihat di cPanel). Cari dokumentasi resmi AnymHost; jangan mengarang. Saat itu QR meja dicetak ulang dengan domain produksi, dan alamat server APK diganti ke domain HTTPS.
 9. [ ] Menyusul: uji printer Bluetooth asli (S7b), offline (S13, hanya bila Owner minta).
 
@@ -69,4 +70,4 @@ Hasilnya `C:\laragon\www\kirim-ke-claude.zip`. Ini SATU-SATUNYA berkas yang perl
 
 ## NEXT EXACT STEP
 
-Tunggu Owner memasang `langkah6.zip` dan mengonfirmasi: (1) footer website tanpa "Masuk staf", (2) halaman `/login` tanpa tombol Kembali dan tanpa tautan ke website, (3) APK/HP masih langsung masuk ke login lalu `/app`. Setelah Owner puas, kerjakan **Langkah 7a** (UI/UX, mulai dari halaman menu + pesan + lacak pelanggan). Baca dulu `resources/views/public/menu.blade.php`, `track.blade.php`, `public/css/ovi.css` dari ZIP terbaru. Satu langkah saja per giliran; tunggu konfirmasi Owner.
+Tunggu Owner memasang `langkah7a.zip` (tanpa migration, tanpa build APK) dan mengonfirmasi tampilan menu, keranjang/pesan, dan lacak di laptop dan HP. Bila puas ("lanjut"), kerjakan **Langkah 7b** (login, dashboard, kasir): baca dulu `resources/views/auth/login.blade.php`, `dashboard.blade.php`, `pos/*.blade.php`, `layouts/app.blade.php`. Pakai pola kelas `pub-`/komponen yang sama di `ovi.css`. Hemat sesi: ubah tampilan saja, jangan tulis ulang logika. Akhir Langkah 7 (setelah 7c): ikon/splash APK (butuh `node scripts/buat-apk.cjs`). Satu langkah per giliran.

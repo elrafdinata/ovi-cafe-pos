@@ -263,10 +263,16 @@ function menuApp(cfg) {
 
 <div x-data="menuApp(window.MENU_CFG)" x-cloak>
 
-    <div x-show="cfg.table" class="mb-3 bg-cream text-espresso text-sm rounded-lg p-3">
-        🪑 Anda memesan dari <b x-text="cfg.table ? cfg.table.label : ''"></b>. Pesanan akan diantar ke meja Anda.
+    <div class="mb-4">
+        <h1 class="pub-title">Menu kami</h1>
+        <p class="pub-sub">Pilih favoritmu, kami siapkan dengan sepenuh hati.</p>
     </div>
-    <div x-show="!cfg.open" class="mb-3 bg-red-100 text-red-800 text-sm rounded-lg p-3">
+
+    <div x-show="cfg.table" class="pub-note mb-3">
+        <span class="pub-note-ico">{!! \App\Support\Icon::svg('table', 'w-4 h-4') !!}</span>
+        <span>Anda memesan dari <b x-text="cfg.table ? cfg.table.label : ''"></b>. Pesanan akan diantar ke meja Anda.</span>
+    </div>
+    <div x-show="!cfg.open" class="pub-note pub-note-warn mb-3">
         Pemesanan online sedang ditutup. Menu tetap bisa dilihat.
     </div>
 
@@ -292,21 +298,21 @@ function menuApp(cfg) {
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
         <template x-for="p in filtered" x-bind:key="p.id">
             <button type="button" x-on:click="pick(p)"
-                    class="prod-card bg-white border border-cream rounded-2xl p-2 text-left">
+                    class="prod-card pub-card bg-white border border-cream rounded-2xl p-2 text-left">
                 <div class="prod-img aspect-square rounded-xl flex items-center justify-center overflow-hidden text-4xl mb-2">
                     <img x-show="p.image_url" x-bind:src="p.image_url" alt="" class="w-full h-full object-cover">
-                    <span x-show="!p.image_url">☕</span>
+                    <span x-show="!p.image_url" class="text-espresso/35">{!! \App\Support\Icon::svg('cup', 'w-10 h-10') !!}</span>
                 </div>
                 <div class="text-sm font-semibold leading-tight line-clamp-2" x-text="p.name"></div>
                 <div class="text-xs text-espresso/70 mt-0.5 line-clamp-2" x-show="p.description" x-text="p.description"></div>
                 <div class="flex items-center justify-between mt-1.5">
                     <div class="text-sm font-extrabold text-caramel" x-text="rp(p.price)"></div>
-                    <span class="w-7 h-7 rounded-full bg-espresso text-cream flex items-center justify-center">{!! \App\Support\Icon::svg('plus', 'w-4 h-4') !!}</span>
+                    <span class="pub-add">{!! \App\Support\Icon::svg('plus', 'w-4 h-4') !!}</span>
                 </div>
             </button>
         </template>
     </div>
-    <div x-show="!filtered.length" class="bg-cream rounded-xl p-6 text-center text-espresso">Tidak ada menu yang cocok.</div>
+    <div x-show="!filtered.length" class="pub-empty">Tidak ada menu yang cocok.</div>
 
     <div class="h-24"></div>
 
@@ -325,21 +331,22 @@ function menuApp(cfg) {
              style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
             <template x-if="cur">
                 <div class="max-w-xl mx-auto">
+                    <div class="pub-handle"></div>
                     <div class="flex justify-between items-start mb-3">
                         <div>
-                            <div class="text-lg font-bold" x-text="cur.name"></div>
-                            <div class="text-sm text-espresso" x-text="rp(cur.price)"></div>
+                            <div class="text-xl font-extrabold tracking-tight" x-text="cur.name"></div>
+                            <div class="text-sm font-bold text-caramel" x-text="rp(cur.price)"></div>
                         </div>
-                        <button type="button" class="text-2xl leading-none px-2" x-on:click="modalOpen = false">×</button>
+                        <button type="button" class="pub-close ovi-plain" aria-label="Tutup" x-on:click="modalOpen = false">{!! \App\Support\Icon::svg('x', 'w-4 h-4') !!}</button>
                     </div>
 
                     <div x-show="cur.variants.length" class="mb-4">
-                        <div class="font-medium mb-1">Varian</div>
+                        <div class="pub-label">Varian</div>
                         <div class="flex flex-wrap gap-2">
                             <template x-for="v in cur.variants" x-bind:key="v.id">
                                 <button type="button" x-on:click="curVariant = v.id"
                                         x-bind:class="curVariant === v.id ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
-                                        class="px-4 py-2 rounded-lg text-sm">
+                                        class="pub-opt">
                                     <span x-text="v.name"></span>
                                     <span x-show="v.price_diff !== 0" x-text="' (' + (v.price_diff > 0 ? '+' : '') + rp(v.price_diff) + ')'"></span>
                                 </button>
@@ -349,15 +356,15 @@ function menuApp(cfg) {
 
                     <template x-for="g in cur.groups" x-bind:key="g.id">
                         <div class="mb-4">
-                            <div class="font-medium mb-1">
+                            <div class="pub-label">
                                 <span x-text="g.name"></span>
-                                <span class="text-xs text-espresso" x-text="g.required ? ' (wajib, maks ' + g.max + ')' : ' (opsional, maks ' + g.max + ')'"></span>
+                                <span class="pub-hint" x-text="g.required ? ' (wajib, maks ' + g.max + ')' : ' (opsional, maks ' + g.max + ')'"></span>
                             </div>
                             <div class="flex flex-wrap gap-2">
                                 <template x-for="m in g.modifiers" x-bind:key="m.id">
                                     <button type="button" x-on:click="toggleMod(g, m)"
                                             x-bind:class="modSelected(g, m) ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
-                                            class="px-4 py-2 rounded-lg text-sm">
+                                            class="pub-opt">
                                         <span x-text="m.name"></span>
                                         <span x-show="m.price > 0" x-text="' (+' + rp(m.price) + ')'"></span>
                                     </button>
@@ -370,14 +377,14 @@ function menuApp(cfg) {
                            class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-4">
 
                     <div class="flex items-center gap-3">
-                        <div class="flex items-center gap-2">
-                            <button type="button" class="w-10 h-10 rounded-lg bg-cream text-xl" x-on:click="curQty = Math.max(1, curQty - 1)">−</button>
-                            <span class="w-8 text-center font-semibold" x-text="curQty"></span>
-                            <button type="button" class="w-10 h-10 rounded-lg bg-cream text-xl" x-on:click="curQty = Math.min(20, curQty + 1)">+</button>
+                        <div class="pub-qty">
+                            <button type="button" class="ovi-plain" aria-label="Kurangi" x-on:click="curQty = Math.max(1, curQty - 1)">{!! \App\Support\Icon::svg('minus', 'w-4 h-4') !!}</button>
+                            <span x-text="curQty"></span>
+                            <button type="button" class="ovi-plain" aria-label="Tambah" x-on:click="curQty = Math.min(20, curQty + 1)">{!! \App\Support\Icon::svg('plus', 'w-4 h-4') !!}</button>
                         </div>
                         <button type="button" x-on:click="confirmAdd()" x-bind:disabled="!curValid"
                                 x-bind:class="curValid ? 'bg-caramel' : 'bg-gray-300'"
-                                class="flex-1 text-white font-semibold rounded-lg py-3">
+                                class="flex-1 text-white font-semibold rounded-xl py-3.5">
                             Tambah · <span x-text="rp(curUnit * curQty)"></span>
                         </button>
                     </div>
@@ -392,9 +399,10 @@ function menuApp(cfg) {
         <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[94vh] overflow-y-auto"
              style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
             <div class="max-w-xl mx-auto">
+                <div class="pub-handle"></div>
                 <div class="flex justify-between items-center mb-3">
-                    <div class="text-lg font-bold">Pesanan Anda</div>
-                    <button type="button" class="text-2xl leading-none px-2" x-on:click="cartOpen = false">×</button>
+                    <div class="text-xl font-extrabold tracking-tight">Pesanan Anda</div>
+                    <button type="button" class="pub-close ovi-plain" aria-label="Tutup" x-on:click="cartOpen = false">{!! \App\Support\Icon::svg('x', 'w-4 h-4') !!}</button>
                 </div>
 
                 <div class="bg-white border border-cream rounded-xl divide-y divide-cream mb-3">
@@ -407,17 +415,18 @@ function menuApp(cfg) {
                                 <div class="text-xs italic text-espresso" x-show="l.notes" x-text="l.notes"></div>
                                 <div class="text-sm font-bold text-caramel" x-text="rp(l.unit * l.qty)"></div>
                             </div>
-                            <div class="flex items-center gap-1">
-                                <button type="button" class="w-8 h-8 rounded-lg bg-cream" x-on:click="dec(l)">−</button>
-                                <span class="w-6 text-center text-sm font-semibold" x-text="l.qty"></span>
-                                <button type="button" class="w-8 h-8 rounded-lg bg-cream" x-on:click="inc(l)">+</button>
+                            <div class="pub-qty pub-qty-sm">
+                                <button type="button" class="ovi-plain" aria-label="Kurangi" x-on:click="dec(l)">{!! \App\Support\Icon::svg('minus', 'w-3.5 h-3.5') !!}</button>
+                                <span x-text="l.qty"></span>
+                                <button type="button" class="ovi-plain" aria-label="Tambah" x-on:click="inc(l)">{!! \App\Support\Icon::svg('plus', 'w-3.5 h-3.5') !!}</button>
                             </div>
-                            <button type="button" class="text-red-600 text-lg px-1" x-on:click="remove(l)">🗑</button>
+                            <button type="button" class="pub-trash ovi-plain" aria-label="Hapus" x-on:click="remove(l)">{!! \App\Support\Icon::svg('trash', 'w-4 h-4') !!}</button>
                         </div>
                     </template>
                 </div>
 
-                <div class="space-y-3 mb-3">
+                <div class="pub-label mt-1">Data pemesan</div>
+                <div class="space-y-3 mb-4">
                     <input type="text" x-model="name" maxlength="100" placeholder="Nama Anda *"
                            class="w-full rounded-lg border border-cream bg-white px-3 py-3">
                     <input type="tel" x-model="phone" maxlength="20" inputmode="tel" placeholder="Nomor HP * (untuk melacak pesanan)"
@@ -431,7 +440,7 @@ function menuApp(cfg) {
                                 x-bind:class="serviceType === 'DELIVERY' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                                 class="rounded-lg py-2">Diantar</button>
                     </div>
-                    <div x-show="cfg.table" class="text-sm bg-cream rounded-lg p-2">
+                    <div x-show="cfg.table" class="pub-note pub-note-sm">
                         Makan di tempat · <b x-text="cfg.table ? cfg.table.label : ''"></b>
                     </div>
 
@@ -445,7 +454,7 @@ function menuApp(cfg) {
                            class="w-full rounded-lg border border-cream bg-white px-3 py-2">
 
                     <div>
-                        <div class="text-sm font-medium mb-1">Rencana pembayaran</div>
+                        <div class="pub-label">Rencana pembayaran</div>
                         <div class="grid grid-cols-3 gap-2 text-sm">
                             <button type="button" x-on:click="pay = 'CASHIER'"
                                     x-bind:class="pay === 'CASHIER' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
@@ -457,8 +466,8 @@ function menuApp(cfg) {
                                     x-bind:class="pay === 'TRANSFER' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                                     class="rounded-lg py-2">Transfer</button>
                         </div>
-                        <div x-show="pay === 'QRIS'" class="mt-2 text-xs bg-cream rounded-lg p-2" x-text="cfg.qrisNote"></div>
-                        <div x-show="pay === 'TRANSFER'" class="mt-2 text-xs bg-cream rounded-lg p-2" x-text="cfg.transferNote"></div>
+                        <div x-show="pay === 'QRIS'" class="pub-note pub-note-sm mt-2" x-text="cfg.qrisNote"></div>
+                        <div x-show="pay === 'TRANSFER'" class="pub-note pub-note-sm mt-2" x-text="cfg.transferNote"></div>
                         <p class="text-xs text-espresso mt-1">Pembayaran dikonfirmasi oleh kasir kafe. Pesanan baru diproses setelah dikonfirmasi.</p>
                     </div>
 
@@ -493,7 +502,7 @@ function menuApp(cfg) {
 
                 <button type="button" x-on:click="submit()" x-bind:disabled="!canOrder"
                         x-bind:class="canOrder ? 'bg-caramel' : 'bg-gray-300'"
-                        class="w-full text-white font-semibold rounded-lg py-3">
+                        class="w-full text-white font-semibold rounded-xl py-3.5">
                     <span x-show="!busy">Kirim pesanan · <span x-text="rp(total)"></span></span>
                     <span x-show="busy">Mengirim…</span>
                 </button>
@@ -507,16 +516,16 @@ function menuApp(cfg) {
     {{-- Berhasil --}}
     <div x-show="done" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="bg-warm rounded-2xl p-6 w-full max-w-sm text-center">
-            <div class="text-5xl mb-2">✅</div>
-            <div class="text-lg font-bold">Pesanan terkirim!</div>
+            <div class="pub-success">{!! \App\Support\Icon::svg('check', 'w-8 h-8') !!}</div>
+            <div class="text-xl font-extrabold tracking-tight">Pesanan terkirim!</div>
             <div class="text-sm text-espresso mt-1">Kode pesanan Anda (simpan untuk melacak):</div>
-            <div class="text-2xl font-bold text-caramel my-1" x-text="done ? done.number : ''"></div>
+            <div class="pub-code" x-text="done ? done.number : ''"></div>
             <div class="text-sm" x-text="done ? 'Total ' + rp(done.total) : ''"></div>
             <p class="text-xs text-espresso mt-3">Kafe akan mengonfirmasi pesanan Anda. Lakukan pembayaran sesuai pilihan Anda.</p>
             <a x-bind:href="cfg.trackUrl + '?code=' + (done ? encodeURIComponent(done.number) : '')"
-               class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4">Lacak pesanan</a>
+               class="block w-full bg-espresso text-cream text-center font-semibold rounded-xl py-3.5 mt-4">Lacak pesanan</a>
             <button type="button" x-on:click="done = null"
-                    class="w-full bg-cream text-espresso font-semibold rounded-lg py-3 mt-2">Pesan lagi</button>
+                    class="w-full bg-cream text-espresso font-semibold rounded-xl py-3.5 mt-2">Pesan lagi</button>
         </div>
     </div>
 </div>

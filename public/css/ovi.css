@@ -188,3 +188,53 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   .ovi-sidebar, .ovi-topbar, .ovi-bottomnav, .ovi-toast { display: none !important; }
   body { background: #fff !important; }
 }
+
+/* =====================================================================
+   Halaman pelanggan (menu, pesan, lacak) — Langkah 7a. Semua kelas berawalan pub-
+   ===================================================================== */
+.pub-title { font-size: 1.65rem; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; color: var(--deep); }
+.pub-sub { margin-top: .25rem; font-size: .9rem; color: rgba(75, 46, 32, .7); }
+.pub-label { display: flex; align-items: baseline; gap: .35rem; margin-bottom: .45rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(75, 46, 32, .65); }
+.pub-hint { font-size: .72rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(75, 46, 32, .55); }
+.pub-panel { background: #fff; border: 1px solid var(--line); border-radius: 1.25rem; padding: 1.1rem; box-shadow: var(--shadow-soft); }
+.pub-empty { background: var(--cream); border-radius: 1rem; padding: 2rem 1rem; text-align: center; color: var(--brand); }
+
+.pub-note { display: flex; gap: .6rem; align-items: flex-start; padding: .75rem .9rem; border-radius: 1rem; background: var(--cream); color: var(--brand); font-size: .875rem; line-height: 1.4; }
+.pub-note-sm { font-size: .78rem; padding: .6rem .75rem; border-radius: .85rem; }
+.pub-note-warn { background: #FDECEA; color: #8F2A22; }
+.pub-note-ico { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: #fff; color: var(--gold-dark); }
+
+.pub-card { border-color: var(--line) !important; box-shadow: var(--shadow-soft); }
+.pub-card .prod-img { border-radius: .9rem; }
+.pub-add { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 999px; background: var(--brand); color: var(--cream); transition: background-color .15s ease, transform .15s ease; }
+.pub-card:active .pub-add { background: var(--gold); transform: scale(1.08); }
+
+.pub-handle { width: 2.5rem; height: .3rem; margin: -.25rem auto .9rem; border-radius: 999px; background: rgba(75, 46, 32, .18); }
+.pub-close { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--cream); color: var(--brand); flex-shrink: 0; }
+.pub-trash { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 999px; color: #B3372E; flex-shrink: 0; }
+
+.pub-opt { padding: .5rem 1rem; border-radius: 999px; font-size: .875rem; font-weight: 500; border: 1px solid transparent; transition: background-color .15s ease, color .15s ease; }
+.pub-opt.bg-cream { border-color: var(--line); }
+
+.pub-qty { display: inline-flex; align-items: center; background: var(--cream); border-radius: 999px; padding: .2rem; }
+.pub-qty button { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; border-radius: 999px; background: #fff; color: var(--brand); box-shadow: 0 1px 2px rgba(42, 24, 16, .12); }
+.pub-qty span { min-width: 2rem; text-align: center; font-weight: 700; }
+.pub-qty-sm button { width: 1.9rem; height: 1.9rem; }
+.pub-qty-sm span { min-width: 1.6rem; font-size: .875rem; }
+
+.pub-success { display: inline-flex; align-items: center; justify-content: center; width: 4rem; height: 4rem; margin-bottom: .75rem; border-radius: 999px; background: #E3F3E6; color: #2E7D43; }
+.pub-code { margin: .4rem 0; padding: .55rem .75rem; border-radius: .9rem; background: var(--cream); border: 1px dashed rgba(75, 46, 32, .3); font-size: 1.35rem; font-weight: 800; letter-spacing: .02em; color: var(--brand); user-select: all; }
+
+/* Garis waktu status pesanan */
+.pub-steps { position: relative; list-style: none; margin: 0; padding: 0; }
+.pub-step { position: relative; display: flex; align-items: center; gap: .85rem; padding-bottom: 1.1rem; font-size: .9rem; color: rgba(75, 46, 32, .4); }
+.pub-step:last-child { padding-bottom: 0; }
+.pub-step::before { content: ""; position: absolute; left: .7rem; top: 1.4rem; bottom: -.1rem; width: 2px; background: rgba(75, 46, 32, .12); }
+.pub-step:last-child::before { display: none; }
+.pub-step.is-done::before { background: var(--gold); }
+.pub-dot { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 1.45rem; height: 1.45rem; border-radius: 999px; background: #fff; border: 2px solid rgba(75, 46, 32, .18); color: #fff; }
+.pub-step.is-done { color: var(--brand); }
+.pub-step.is-done .pub-dot { background: var(--gold); border-color: var(--gold); }
+.pub-step.is-now { color: var(--deep); font-weight: 700; }
+.pub-step.is-now .pub-dot { border-color: var(--gold); background: #fff; box-shadow: 0 0 0 4px rgba(198, 142, 63, .25); }
+.pub-step.is-now .pub-dot::after { content: ""; width: .55rem; height: .55rem; border-radius: 999px; background: var(--gold); }
