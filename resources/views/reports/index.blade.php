@@ -25,6 +25,21 @@
     <button class="bg-espresso text-cream px-4 py-2 rounded-lg">Tampilkan</button>
 </form>
 
+<div class="bg-white border border-cream rounded-2xl p-3 mb-4">
+    <div class="text-xs text-espresso mb-2">Unduh laporan periode ini</div>
+    <div class="grid grid-cols-2 gap-2">
+        <a href="{{ $xlsxUrl }}" class="h-11 flex items-center justify-center gap-2 rounded-xl bg-green-700 text-white text-sm font-semibold">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            Excel (.xlsx)
+        </a>
+        <a href="{{ $pdfUrl }}" class="h-11 flex items-center justify-center gap-2 rounded-xl bg-red-700 text-white text-sm font-semibold">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            PDF
+        </a>
+    </div>
+    <p class="text-[11px] text-espresso/70 mt-2">Excel berisi ringkasan, produk, per hari, dan daftar semua pesanan. File tersimpan di folder Unduhan HP.</p>
+</div>
+
 <p class="text-xs text-espresso mb-3">
     Periode: <b>{{ $from->format('d/m/Y') }}{{ $same ? '' : ' – ' . $to->format('d/m/Y') }}</b>.
     Penjualan = pesanan <b>lunas</b> yang tidak dibatalkan, dihitung menurut tanggal pesanan.
@@ -65,10 +80,14 @@
 
 <div class="bg-white border border-cream rounded-xl p-4 mb-4 text-sm">
     <div class="font-medium mb-2">Per metode pembayaran</div>
+    @php $methodMax = max(1, (int) $r['by_method']->max('total')); @endphp
     @forelse ($r['by_method'] as $m)
-        <div class="flex justify-between py-1">
-            <span>{{ $methodLabel[$m->method] ?? $m->method }} <span class="text-xs text-espresso">({{ $m->n }}×)</span></span>
-            <span class="font-semibold">{{ $rp($m->total) }}</span>
+        <div class="py-1.5">
+            <div class="flex justify-between">
+                <span>{{ $methodLabel[$m->method] ?? $m->method }} <span class="text-xs text-espresso">({{ $m->n }}×)</span></span>
+                <span class="font-semibold">{{ $rp($m->total) }}</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-cream mt-1 overflow-hidden"><div class="h-full rounded-full bg-caramel" style="width: {{ round(((int) $m->total / $methodMax) * 100) }}%"></div></div>
         </div>
     @empty
         <div class="text-espresso text-xs">Belum ada pembayaran.</div>
@@ -102,10 +121,14 @@
 @if (! $same)
     <div class="bg-white border border-cream rounded-xl p-4 mb-4 text-sm">
         <div class="font-medium mb-2">Per hari</div>
+        @php $dayMax = max(1, (int) $r['by_day']->max('total')); @endphp
         @forelse ($r['by_day'] as $d)
-            <div class="flex justify-between py-1">
-                <span>{{ \Carbon\Carbon::parse($d->d)->format('d/m/Y') }} <span class="text-xs text-espresso">({{ $d->n }}×)</span></span>
-                <span class="font-semibold">{{ $rp($d->total) }}</span>
+            <div class="py-1.5">
+                <div class="flex justify-between">
+                    <span>{{ \Carbon\Carbon::parse($d->d)->format('d/m/Y') }} <span class="text-xs text-espresso">({{ $d->n }}×)</span></span>
+                    <span class="font-semibold">{{ $rp($d->total) }}</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-cream mt-1 overflow-hidden"><div class="h-full rounded-full bg-caramel" style="width: {{ round(((int) $d->total / $dayMax) * 100) }}%"></div></div>
             </div>
         @empty
             <div class="text-espresso text-xs">Belum ada data.</div>

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'printer_bridge.dart';
@@ -206,6 +207,15 @@ class _WebPageState extends State<WebPage> {
         },
       )
       ..setNavigationDelegate(NavigationDelegate(
+        // Unduhan laporan (Excel/PDF): WebView tidak bisa mengunduh sendiri,
+        // jadi tautan unduhan dibuka di peramban HP (tautan sudah bertanda tangan, tanpa login).
+        onNavigationRequest: (NavigationRequest request) {
+          if (request.url.contains('/reports/unduh/')) {
+            launchUrl(Uri.parse(request.url), mode: LaunchMode.externalApplication);
+            return NavigationDecision.prevent;
+          }
+          return NavigationDecision.navigate;
+        },
         onPageStarted: (_) {
           if (mounted) setState(() => _loading = true);
         },

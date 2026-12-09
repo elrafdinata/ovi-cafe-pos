@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\ReportController;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Unduhan laporan (Excel/PDF). Tidak butuh login karena dijaga tanda tangan URL
+        // (tautan dibuat hanya di halaman Laporan dan berlaku 15 menit).
+        // Catatan hosting: bila memakai "php artisan route:cache", pindahkan rute ini ke routes/web.php.
+        Route::middleware(['web', 'signed'])
+            ->get('/app/reports/unduh/{format}', [ReportController::class, 'download'])
+            ->whereIn('format', ['xlsx', 'pdf'])
+            ->name('reports.download');
     }
 }
