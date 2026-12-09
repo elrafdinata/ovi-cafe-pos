@@ -1,8 +1,12 @@
 # CHECKPOINT OVI CAFE POS
 
-Diperbarui: 2026-12-09 (revisi 11) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
+Diperbarui: 2026-12-09 (revisi 12) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
 
 **ATURAN PEMELIHARAAN:** folder `serah-terima/` SELALU diperbarui oleh Claude pada setiap giliran yang mengubah apa pun, dan ikut di dalam ZIP update yang SAMA (bukan ZIP terpisah). Owner tidak perlu mengedit isinya.
+
+## PERAN CLAUDE (perintah Owner 2026-12-10, WAJIB)
+
+Claude berperan sebagai **MASTER UI/UX**. Owner mengirim screenshot tampilan; bila tidak suka, Claude memperbaiki sesuai selera ahli: rapikan, percantik, pastikan responsif dan alur/logikanya benar. Owner menulis masalah bernomor. Urutan kerja: **APK (staf/kasir) dulu**, lalu website pelanggan. Hemat sesi: ubah seperlunya, jangan baca/tulis ulang berkas besar tanpa perlu. Langkah 7a Owner: "semuanya sudah sesuai".
 
 ## Rancangan dan tujuan (dikonfirmasi Owner 2026-12-09, WAJIB dipatuhi)
 
@@ -22,7 +26,8 @@ Diperbarui: 2026-12-09 (revisi 11) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah
 * Langkah 4 (alamat/HP kafe): selesai. Migration `2026_12_09_000001_isi_data_toko_ovi_cafe.php`. Sisa `TBD_OWNER` di Pengaturan: Jam buka, Catatan QRIS, Catatan transfer (Owner isi sendiri).
 * Langkah 5 (beranda website lengkap): selesai, Owner: "SUDAH SESUAI" (2026-12-09). Beranda: hero, Tentang kami (setting `about_text`, diubah di Pengaturan > Tentang kafe), chip kategori, Menu pilihan (maks. 6), cara pesan, lokasi + Google Maps, jam buka, kontak/WhatsApp. Migration `2026_12_09_000002_tambah_teks_tentang_kafe.php`. File: `PublicController.php`, `SettingsController.php`, `public/home.blade.php`, `settings/index.blade.php`, `SettingSeeder.php`.
 * Langkah 6 (rapikan sesuai rancangan): selesai, Owner: "SUDAH SESUAI" (2026-12-09). Tautan "Masuk staf" di footer dan tombol Kembali di login dihapus.
-* Langkah 7a (UI/UX halaman pelanggan: menu, pesan/keranjang, lacak): DIKIRIM (`langkah7a.zip`), menunggu konfirmasi Owner. Hanya tampilan, logika JS/PHP tidak diubah. Berkas: `public/css/ovi.css` (blok baru "Halaman pelanggan", kelas berawalan `pub-`, di akhir berkas), `resources/views/public/menu.blade.php`, `resources/views/public/track.blade.php`, `resources/views/layouts/public.blade.php` (hanya `ovi.css?v=4`). Isi: judul halaman, kartu produk, pil varian/topping, stepper jumlah berikon, sheet dengan handle, dialog sukses, garis waktu status pesanan. Belum dijalankan (sandbox tanpa PHP).
+* Langkah 7a: selesai, Owner: "semuanya sudah sesuai".
+* Langkah 7b (perbaikan APK dari screenshot Owner), DIKIRIM `langkah7b.zip`, menunggu konfirmasi. Masalah #1: di Kasir, jendela pilih varian/topping tertutup menu bawah dan tombol "Tambah" tidak terlihat. Penyebab: `main { animation ... both }` di `ovi.css` membentuk lapisan tumpuk sehingga jendela z-50 berada di bawah bottom nav z-40. Perbaikan: `both` diganti `backwards`; baris qty+Tambah dibuat sticky di dasar jendela (pos/index dan public/menu). Berkas: `public/css/ovi.css`, `resources/views/pos/index.blade.php`, `resources/views/public/menu.blade.php`. Belum dijalankan.
 * Revisi 9: tidak ada perubahan kode; hanya rancangan baru, aturan kerja baru, dan folder `serah-terima/` dibentuk (berkas serah-terima dipindah dari root proyek ke `serah-terima/`).
 * S13 offline: belum. S14 hosting: belum.
 
@@ -70,4 +75,4 @@ Hasilnya `C:\laragon\www\kirim-ke-claude.zip`. Ini SATU-SATUNYA berkas yang perl
 
 ## NEXT EXACT STEP
 
-Tunggu Owner memasang `langkah7a.zip` (tanpa migration, tanpa build APK) dan mengonfirmasi tampilan menu, keranjang/pesan, dan lacak di laptop dan HP. Bila puas ("lanjut"), kerjakan **Langkah 7b** (login, dashboard, kasir): baca dulu `resources/views/auth/login.blade.php`, `dashboard.blade.php`, `pos/*.blade.php`, `layouts/app.blade.php`. Pakai pola kelas `pub-`/komponen yang sama di `ovi.css`. Hemat sesi: ubah tampilan saja, jangan tulis ulang logika. Akhir Langkah 7 (setelah 7c): ikon/splash APK (butuh `node scripts/buat-apk.cjs`). Satu langkah per giliran.
+Tunggu Owner memasang `langkah7b.zip` dan menilai: jendela varian di Kasir (APK) menutup menu bawah dan tombol "Tambah" terlihat. Lalu Owner akan mengirim masalah/screenshot berikutnya (bernomor); kerjakan sebagai Master UI/UX, APK dulu. Periksa juga jendela keranjang Kasir (`pos-cart-panel`) dan jendela "Lainnya" setelah perbaikan z-index. Akhir Langkah 7: ikon/splash APK (`node scripts/buat-apk.cjs`).

@@ -99,7 +99,7 @@ main .rounded-full.whitespace-nowrap { transition: background-color .15s ease, c
 @keyframes ovi-rise  { from { opacity: 0 } to { opacity: 1 } }
 @keyframes ovi-toast { from { transform: translate(-50%, -10px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
 
-main { animation: ovi-rise .28s ease-out both; }
+main { animation: ovi-rise .28s ease-out backwards; }  /* backwards: tidak membentuk lapisan tumpuk setelah selesai, agar jendela z-50 menutupi menu bawah */
 .fixed.inset-0.z-50 { animation: ovi-fade .18s ease-out; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 .fixed.inset-0.z-50 > div.absolute.bottom-0 { animation: ovi-sheet .26s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 -20px 50px -20px rgba(42, 24, 16, .45); }
 .fixed.inset-0.z-50 > div.rounded-2xl:not(.absolute) { animation: ovi-pop .22s ease-out; box-shadow: var(--shadow-lift); }

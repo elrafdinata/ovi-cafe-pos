@@ -334,8 +334,7 @@ function posApp(cfg) {
 
     {{-- ===== Jendela pilih varian / topping ===== --}}
     <div x-show="modalOpen" class="fixed inset-0 z-50 bg-black/50" x-on:click.self="modalOpen = false">
-        <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[90vh] overflow-y-auto"
-             style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
+        <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl px-4 pt-4 pb-0 max-h-[90vh] overflow-y-auto">
             <template x-if="cur">
                 <div>
                     <div class="flex justify-between items-start mb-3">
@@ -382,7 +381,9 @@ function posApp(cfg) {
                     <input type="text" x-model="curNotes" maxlength="150" placeholder="Catatan (mis. less sugar)"
                            class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-4">
 
-                    <div class="flex items-center gap-3">
+                    <p x-show="!curValid" class="text-xs text-red-700 mb-2">Pilih opsi yang wajib terlebih dahulu.</p>
+                    <div class="sticky bottom-0 -mx-4 px-4 pt-3 bg-warm border-t border-cream flex items-center gap-3"
+                         style="padding-bottom: calc(.75rem + env(safe-area-inset-bottom))">
                         <div class="flex items-center gap-2">
                             <button type="button" class="w-10 h-10 rounded-lg bg-cream text-xl" x-on:click="curQty = Math.max(1, curQty - 1)">−</button>
                             <span class="w-8 text-center font-semibold" x-text="curQty"></span>
@@ -394,7 +395,6 @@ function posApp(cfg) {
                             Tambah · <span x-text="rp(curUnit * curQty)"></span>
                         </button>
                     </div>
-                    <p x-show="!curValid" class="text-xs text-red-700 mt-2">Pilih opsi yang wajib terlebih dahulu.</p>
                 </div>
             </template>
         </div>
