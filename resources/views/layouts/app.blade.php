@@ -18,7 +18,7 @@
             } }
         }
     </script>
-    <link rel="stylesheet" href="{{ asset('css/ovi.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/ovi.css') }}?v=3">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script>
     // Jembatan ke aplikasi HP (Flutter). Di browser komputer jembatan ini tidak ada.
@@ -129,7 +129,11 @@
 
     {{-- ================= Bilah atas ================= --}}
     <header class="ovi-topbar sticky top-0 z-30 flex items-center gap-3 px-4">
-        <div class="md:hidden w-9 h-9 rounded-xl bg-espresso text-caramel flex items-center justify-center shrink-0">{!! $icon('cup', 'w-5 h-5') !!}</div>
+        @if (request()->routeIs('dashboard'))
+            <div class="md:hidden w-9 h-9 rounded-xl bg-espresso text-caramel flex items-center justify-center shrink-0">{!! $icon('cup', 'w-5 h-5') !!}</div>
+        @else
+            <a href="{{ route('dashboard') }}" onclick="if (window.history.length > 1 && document.referrer) { window.history.back(); return false; }" class="ovi-back" aria-label="Kembali">{!! $icon('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
+        @endif
         <div class="min-w-0 flex-1">
             <div class="font-bold leading-tight truncate md:hidden">{{ $storeName }}</div>
             <div class="hidden md:block font-semibold leading-tight truncate">Halo, {{ explode(' ', $user->name)[0] }} 👋</div>

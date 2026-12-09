@@ -23,10 +23,13 @@
         .rise { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
         .grain { background-image: radial-gradient(rgba(245,235,221,.07) 1px, transparent 1px); background-size: 18px 18px; }
         input { font-variant-numeric: tabular-nums; }
+        html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+        *::-webkit-scrollbar { display: none; width: 0; height: 0; }
     </style>
 </head>
 <body class="font-sans min-h-screen text-deep bg-deep"
       style="background-image: radial-gradient(900px 500px at 85% -10%, rgba(198,142,63,.35), transparent 60%), radial-gradient(700px 500px at -10% 110%, rgba(198,142,63,.18), transparent 60%);">
+<a href="{{ route('home') }}" onclick="if (window.history.length > 1 && document.referrer) { window.history.back(); return false; }" class="fixed z-10 left-4 flex items-center gap-1.5 h-10 px-3 rounded-xl bg-white/10 text-cream text-sm font-semibold" style="top: calc(1rem + env(safe-area-inset-top))" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 'w-5 h-5') !!} Kembali</a>
 <div class="grain min-h-screen flex items-center justify-center px-4 py-10" style="padding-bottom: calc(2.5rem + env(safe-area-inset-bottom))">
     <div class="w-full max-w-sm rise">
 

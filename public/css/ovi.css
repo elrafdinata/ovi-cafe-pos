@@ -167,6 +167,22 @@ main { animation: ovi-rise .28s ease-out both; }
 @media (hover: hover) { .prod-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); } }
 .prod-card .prod-img { background: linear-gradient(135deg, #F5EBDD, #EBD9BF); }
 
+/* ---------- Sembunyikan scrollbar di semua halaman (tetap bisa digulir) ---------- */
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar, html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
+
+/* ---------- Tombol Kembali ---------- */
+.ovi-back {
+  display: inline-flex; align-items: center; gap: .35rem; flex-shrink: 0;
+  height: 38px; min-width: 38px; padding: 0 .6rem; justify-content: center;
+  border-radius: .85rem; background: var(--cream); color: var(--brand);
+  font-size: .8125rem; font-weight: 600; transition: background-color .15s ease, transform .08s ease;
+}
+.ovi-back:active { transform: scale(.95); }
+@media (hover: hover) { .ovi-back:hover { background: #EBDCC4; } }
+.ovi-back .ovi-back-text { display: none; }
+@media (min-width: 640px) { .ovi-back .ovi-back-text { display: inline; } }
+
 /* ---------- Cetak: sembunyikan kerangka ---------- */
 @media print {
   .ovi-sidebar, .ovi-topbar, .ovi-bottomnav, .ovi-toast { display: none !important; }

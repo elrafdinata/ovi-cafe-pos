@@ -19,14 +19,17 @@
             } }
         }
     </script>
-    <link rel="stylesheet" href="{{ asset('css/ovi.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/ovi.css') }}?v=3">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-warm text-deep font-sans min-h-screen flex flex-col">
 
 <header class="ovi-topbar sticky top-0 z-30" style="padding-top: env(safe-area-inset-top)">
     <div class="max-w-5xl mx-auto px-4 h-[60px] flex items-center justify-between gap-3">
-        <a href="{{ route('home') }}" class="flex items-center gap-2.5 min-w-0">
+        @unless (request()->routeIs('home'))
+            <a href="{{ route('home') }}" onclick="if (window.history.length > 1 && document.referrer) { window.history.back(); return false; }" class="ovi-back" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
+        @endunless
+        <a href="{{ route('home') }}" class="flex items-center gap-2.5 min-w-0 flex-1">
             <span class="w-9 h-9 rounded-xl bg-espresso text-caramel flex items-center justify-center shrink-0">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!}</span>
             <span class="font-extrabold tracking-tight truncate">{{ $store['name'] }}</span>
         </a>
