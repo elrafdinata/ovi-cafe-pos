@@ -10,6 +10,9 @@
     <style>[x-cloak]{display:none !important}</style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+@if (file_exists(public_path('css/tw.css')))
+    <link rel="stylesheet" href="{{ asset('css/tw.css') }}?v={{ filemtime(public_path('css/tw.css')) }}">
+@else
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -19,6 +22,7 @@
             } }
         }
     </script>
+@endif
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
         @keyframes rise { from { opacity:0; transform: translateY(14px) } to { opacity:1; transform:none } }

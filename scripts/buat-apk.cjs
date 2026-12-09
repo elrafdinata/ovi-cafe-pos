@@ -24,6 +24,25 @@ try {
   fs.rmSync(path.join(app, 'test'), { recursive: true, force: true });
   fs.cpSync(path.join(root, 'mobile_src', 'lib'), path.join(app, 'lib'), { recursive: true });
 
+  // 2b. Aset Flutter (logo di layar muat/pengaturan) dan ikon + splash Android
+  fs.rmSync(path.join(app, 'assets'), { recursive: true, force: true });
+  if (fs.existsSync(path.join(root, 'mobile_src', 'assets'))) {
+    fs.cpSync(path.join(root, 'mobile_src', 'assets'), path.join(app, 'assets'), { recursive: true });
+  }
+  const resSrc = path.join(root, 'mobile_src', 'android_res');
+  const resDst = path.join(app, 'android', 'app', 'src', 'main', 'res');
+  if (fs.existsSync(resSrc) && fs.existsSync(resDst)) {
+    // buang ikon bawaan Flutter (png/webp/xml) agar tidak terjadi "resource ganda"
+    for (const d of fs.readdirSync(resDst)) {
+      if (!d.startsWith('mipmap-')) continue;
+      for (const f of fs.readdirSync(path.join(resDst, d))) {
+        if (f.startsWith('ic_launcher')) fs.rmSync(path.join(resDst, d, f), { force: true });
+      }
+    }
+    fs.cpSync(resSrc, resDst, { recursive: true, force: true });
+    console.log('Ikon OVI CAFE dan splash dipasang.');
+  }
+
   // 3. Izinkan internet + http lokal, dan beri nama aplikasi
   const manifest = path.join(app, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
   let x = fs.readFileSync(manifest, 'utf8');

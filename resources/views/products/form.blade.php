@@ -15,9 +15,7 @@
     $input = 'w-full rounded-lg border border-cream bg-white px-3 py-2';
 @endphp
 
-<div class="flex items-center justify-between mb-4">
-    <h2 class="text-xl font-bold">{{ $product->exists ? 'Ubah Produk' : 'Produk Baru' }}</h2>
-</div>
+<h2 class="text-xl font-bold mb-4">{{ $product->exists ? 'Ubah Produk' : 'Produk Baru' }}</h2>
 
 @if ($categories->isEmpty())
     <div class="bg-yellow-100 text-yellow-800 rounded-lg p-3 mb-4 text-sm">
@@ -63,16 +61,76 @@
         <textarea name="description" rows="2" maxlength="500" class="{{ $input }}">{{ old('description', $product->description) }}</textarea>
     </div>
 
-    <div>
-        <label class="block text-sm font-medium mb-1">Gambar (jpg/png/webp, maks 2 MB)</label>
-        @if ($product->image_url)
-            <div class="flex items-center gap-3 mb-2">
-                <img src="{{ $product->image_url }}" alt="" class="w-20 h-20 rounded-lg object-cover">
-                <label class="text-sm"><input type="checkbox" name="remove_image" value="1"> Hapus gambar</label>
+    <div x-data="oviImg(@js($product->image_url))">
+        <label class="block text-sm font-medium mb-1">Gambar produk</label>
+        <div class="flex items-center gap-3">
+            <div class="shrink-0 w-24 h-24 rounded-2xl bg-cream overflow-hidden flex items-center justify-center text-espresso/50">
+                <template x-if="src"><img :src="src" alt="" class="w-full h-full object-cover"></template>
+                <template x-if="!src">{!! \App\Support\Icon::svg('product', 'w-9 h-9') !!}</template>
             </div>
+            <div class="min-w-0 flex-1">
+                <label class="flex items-center justify-center bg-cream text-espresso font-semibold rounded-xl py-3 cursor-pointer">
+                    <span x-text="src ? 'Ganti gambar' : 'Pilih gambar'">Pilih gambar</span>
+                    <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="sr-only" x-ref="file" @change="pick($event)">
+                </label>
+                <p class="text-xs mt-1.5" :class="err ? 'text-red-600' : 'text-espresso'" x-text="err || info">JPG, PNG, atau WebP. Otomatis diperkecil.</p>
+            </div>
+        </div>
+        @if ($product->image_url)
+            <label class="flex items-center gap-2 text-sm mt-2"><input type="checkbox" name="remove_image" value="1"> Hapus gambar saat ini</label>
         @endif
-        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="{{ $input }}">
     </div>
+
+    <script>
+    // Memilih gambar: pratinjau langsung + diperkecil otomatis (maks 1280 px, JPEG) agar lolos batas 2 MB.
+    document.addEventListener('alpine:init', function () {
+        Alpine.data('oviImg', function (initial) {
+            return {
+                src: initial || null,
+                err: '',
+                info: 'JPG, PNG, atau WebP. Otomatis diperkecil.',
+                shrink: function (f) {
+                    return new Promise(function (resolve) {
+                        var url = URL.createObjectURL(f), im = new Image();
+                        im.onload = function () {
+                            var r = Math.min(1, 1280 / Math.max(im.width, im.height));
+                            if (r === 1 && f.size <= 1500000) { URL.revokeObjectURL(url); return resolve(f); }
+                            var c = document.createElement('canvas');
+                            c.width = Math.max(1, Math.round(im.width * r));
+                            c.height = Math.max(1, Math.round(im.height * r));
+                            var x = c.getContext('2d');
+                            x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+                            x.drawImage(im, 0, 0, c.width, c.height);
+                            c.toBlob(function (b) {
+                                URL.revokeObjectURL(url);
+                                resolve(b ? new File([b], (f.name.replace(/\.[^.]+$/, '') || 'gambar') + '.jpg', { type: 'image/jpeg' }) : f);
+                            }, 'image/jpeg', 0.85);
+                        };
+                        im.onerror = function () { URL.revokeObjectURL(url); resolve(f); };
+                        im.src = url;
+                    });
+                },
+                pick: async function (e) {
+                    var input = e.target, f = input.files && input.files[0];
+                    this.err = '';
+                    if (!f) return;
+                    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) {
+                        this.err = 'Format harus JPG, PNG, atau WebP.'; input.value = ''; return;
+                    }
+                    var nf = await this.shrink(f);
+                    if (nf !== f) {
+                        try { var dt = new DataTransfer(); dt.items.add(nf); input.files = dt.files; } catch (x) { nf = f; }
+                    }
+                    if (nf.size > 2 * 1024 * 1024) {
+                        this.err = 'Gambar masih terlalu besar (maks 2 MB). Pilih gambar lain.'; input.value = ''; return;
+                    }
+                    this.src = URL.createObjectURL(nf);
+                    this.info = nf.name + ' · ' + Math.max(1, Math.round(nf.size / 1024)) + ' KB';
+                }
+            };
+        });
+    });
+    </script>
 
     <div class="bg-cream rounded-xl p-3">
         <div class="font-medium mb-1">Varian (opsional)</div>

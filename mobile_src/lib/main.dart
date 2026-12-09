@@ -2,15 +2,18 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'printer_bridge.dart';
 
 const Color kEspresso = Color(0xFF4B2E20);
 const Color kCream = Color(0xFFF5EBDD);
 const Color kCaramel = Color(0xFFC68E3F);
+const Color kPaper = Color(0xFFFFFBF5);
 const String kPrefKey = 'server_url';
 
 void main() {
@@ -50,7 +53,10 @@ class Gate extends StatelessWidget {
       future: SharedPreferences.getInstance(),
       builder: (context, snap) {
         if (!snap.hasData) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return Scaffold(
+            backgroundColor: kPaper,
+            body: Center(child: Image.asset('assets/logo-hitam.png', width: 150)),
+          );
         }
         final url = snap.data!.getString(kPrefKey);
         if (url == null || url.isEmpty) return const SetupPage();
@@ -124,10 +130,10 @@ class _SetupPageState extends State<SetupPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('☕', style: TextStyle(fontSize: 56)),
-                const SizedBox(height: 8),
+                Image.asset('assets/logo-putih.png', width: 120),
+                const SizedBox(height: 12),
                 const Text('OVI CAFE POS',
-                    style: TextStyle(color: kCream, fontSize: 28, fontWeight: FontWeight.bold)),
+                    style: TextStyle(color: kCream, fontSize: 24, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 24),
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -193,6 +199,7 @@ class _WebPageState extends State<WebPage> {
   late final WebViewController _controller;
   bool _failed = false;
   bool _loading = true;
+  bool _splash = true; // logo menutupi halaman sampai muat pertama selesai
 
   @override
   void initState() {
@@ -200,6 +207,7 @@ class _WebPageState extends State<WebPage> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(kCream)
+      ..enableZoom(false)
       ..addJavaScriptChannel(
         'OviPrinter',
         onMessageReceived: (JavaScriptMessage m) {
@@ -207,8 +215,18 @@ class _WebPageState extends State<WebPage> {
         },
       )
       ..setNavigationDelegate(NavigationDelegate(
-        // Unduhan laporan (Excel/PDF): WebView tidak bisa mengunduh sendiri,
-        // jadi tautan unduhan dibuka di peramban HP (tautan sudah bertanda tangan, tanpa login).
+        onPageStarted: (_) {
+          if (mounted) setState(() => _loading = true);
+        },
+        onPageFinished: (_) {
+          if (mounted) {
+            setState(() {
+              _loading = false;
+              _splash = false;
+            });
+          }
+        },
+        // Unduhan Laporan (Excel/PDF) tidak bisa di WebView: buka di peramban/Unduhan HP.
         onNavigationRequest: (NavigationRequest request) {
           if (request.url.contains('/reports/unduh/')) {
             launchUrl(Uri.parse(request.url), mode: LaunchMode.externalApplication);
@@ -216,22 +234,91 @@ class _WebPageState extends State<WebPage> {
           }
           return NavigationDecision.navigate;
         },
-        onPageStarted: (_) {
-          if (mounted) setState(() => _loading = true);
-        },
-        onPageFinished: (_) {
-          if (mounted) setState(() => _loading = false);
-        },
         onWebResourceError: (error) {
           if (error.isForMainFrame != false && mounted) {
             setState(() {
               _failed = true;
               _loading = false;
+              _splash = false;
             });
           }
         },
       ))
       ..loadRequest(Uri.parse(widget.url));
+
+    // Tombol "Pilih File" di halaman web (mis. gambar produk): buka kamera / galeri Android.
+    final platform = _controller.platform;
+    if (platform is AndroidWebViewController) {
+      platform.setOnShowFileSelector((params) => _pickImage());
+    }
+  }
+
+  /// Memilih gambar lewat kamera atau galeri. Hasilnya diperkecil (maks 1280 px) agar di bawah batas 2 MB.
+  /// WAJIB selalu mengembalikan daftar (kosong bila batal) supaya WebView tidak menggantung.
+  Future<List<String>> _pickImage() async {
+    if (!mounted) return [];
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: kPaper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0x334B2E20),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Pilih gambar',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kEspresso)),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: kEspresso),
+                title: const Text('Galeri'),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined, color: kEspresso),
+                title: const Text('Kamera'),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null) return [];
+    try {
+      final file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 82,
+      );
+      if (file == null) return [];
+      return [Uri.file(file.path).toString()];
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Tidak bisa membuka ${source == ImageSource.camera ? 'kamera' : 'galeri'}: $e')),
+        );
+      }
+      return [];
+    }
   }
 
   /// Menerima perintah cetak dari halaman web dan membalas lewat JavaScript.
@@ -282,7 +369,22 @@ class _WebPageState extends State<WebPage> {
           child: Stack(
             children: [
               WebViewWidget(controller: _controller),
-              if (_loading && !_failed)
+              Positioned.fill(
+                child: IgnorePointer(
+                  ignoring: !_splash,
+                  child: AnimatedOpacity(
+                    opacity: _splash ? 1 : 0,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                    child: Container(
+                      color: kPaper,
+                      alignment: Alignment.center,
+                      child: Image.asset('assets/logo-hitam.png', width: 150),
+                    ),
+                  ),
+                ),
+              ),
+              if (_loading && !_failed && !_splash)
                 const Positioned(
                   top: 0,
                   left: 0,
@@ -298,7 +400,7 @@ class _WebPageState extends State<WebPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text('☕', style: TextStyle(fontSize: 48)),
+                          Image.asset('assets/logo-putih.png', width: 90),
                           const SizedBox(height: 12),
                           const Text('Tidak dapat terhubung ke server',
                               textAlign: TextAlign.center,

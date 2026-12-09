@@ -40,7 +40,7 @@
     'button.ovi-sel:focus-visible,button.ovi-sel.ovi-open{outline:none;border-color:#C68E3F;box-shadow:0 0 0 3px rgba(198,142,63,.28)}',
     'button.ovi-sel.ovi-bad{border-color:#DC2626;box-shadow:0 0 0 3px rgba(220,38,38,.18)}',
     'button.ovi-sel:disabled{opacity:.55;cursor:not-allowed}',
-    '.ovi-ov{position:fixed;inset:0;z-index:2000;background:rgba(42,24,16,.48);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .2s ease}',
+    '.ovi-ov{position:fixed;inset:0;z-index:2000;background:rgba(42,24,16,.48);opacity:0;transition:opacity .2s ease}',
     '.ovi-ov.in{opacity:1}',
     '.ovi-sh{position:fixed;left:0;right:0;bottom:0;z-index:2001;max-width:520px;margin:0 auto;display:flex;flex-direction:column;max-height:84vh;background:#FFFBF5;color:#2A1810;border-radius:1.5rem 1.5rem 0 0;box-shadow:0 -12px 40px -8px rgba(42,24,16,.35);transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom,0px);font-family:inherit}',
     '.ovi-sh.in{transform:none}',
@@ -438,6 +438,7 @@
   }
 
   function tick() {
+    if (document.hidden) return;
     for (var i = registry.length - 1; i >= 0; i--) {
       var st = registry[i];
       if (!st.sel.isConnected) { if (st.btn.isConnected) st.btn.remove(); registry.splice(i, 1); continue; }
@@ -453,7 +454,7 @@
       if (pend) return; pend = true;
       requestAnimationFrame(function () { pend = false; scan(document); });
     }).observe(document.body, { childList: true, subtree: true });
-    setInterval(tick, 400);
+    setInterval(tick, 600);
     document.addEventListener('submit', function () { closeSheet(false); }, true);
   }
 

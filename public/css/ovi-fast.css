@@ -1,0 +1,38 @@
+/* OVI CAFE POS — lapisan KELANCARAN (dimuat setelah ovi.css).
+   Tujuan: scroll dan animasi tidak patah-patah di WebView HP.
+   Prinsip: tanpa blur kaca (backdrop-filter), tanpa latar "fixed" yang digambar ulang tiap scroll,
+   animasi hanya transform/opacity, transisi tidak menyentuh filter. */
+
+html { scroll-behavior: auto !important; }
+
+/* Latar bergradasi: pindah ke lapisan fixed sendiri (di-composite GPU) agar scroll tidak menggambar ulang */
+body { background-image: none !important; background-attachment: scroll !important; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(900px 420px at 100% -8%, rgba(198, 142, 63, .13), transparent 62%),
+    radial-gradient(700px 360px at -10% 105%, rgba(75, 46, 32, .07), transparent 60%);
+}
+
+/* Buang blur kaca: paling berat di WebView. Ganti dengan warna hampir solid. */
+.ovi-topbar     { background: rgba(255, 251, 245, .97) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.ovi-bottomnav  { background: rgba(255, 255, 255, .98) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 -1px 0 var(--line) !important; }
+.pos-sticky     { background: rgba(255, 251, 245, .97) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.fixed.inset-0.z-50 { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Bilah atas dan menu bawah: lapisan sendiri agar tidak ikut digambar ulang saat isi bergulir */
+.ovi-topbar, .ovi-bottomnav { transform: translateZ(0); }
+
+/* Animasi halaman lebih singkat (hanya opacity) */
+main { animation-duration: .12s !important; }
+.fixed.inset-0.z-50 { animation-duration: .14s !important; }
+.fixed.inset-0.z-50 > div.absolute.bottom-0 { animation-duration: .22s !important; }
+
+/* Transisi tombol: hanya transform + warna (filter dan box-shadow memicu gambar ulang) */
+main button:not(.underline):not(.ovi-plain) { transition: transform .08s ease, background-color .12s ease !important; }
+main a.block.bg-white.border.rounded-xl,
+main .bg-white.border.rounded-xl.block { transition: transform .12s ease !important; }
+.prod-card { transition: transform .1s ease !important; }
+
+/* Sentuhan langsung terasa: tanpa jeda 300 ms dan tanpa kilatan sorot */
+a, button, input, select, textarea, label, summary { touch-action: manipulation; }
