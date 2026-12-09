@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 class SettingsController extends Controller
 {
     private const KEYS = [
-        'store_name', 'store_address', 'store_phone', 'opening_hours',
+        'store_name', 'store_address', 'store_phone', 'opening_hours', 'about_text',
         'tax_percent', 'service_percent', 'paper_width', 'order_number_prefix',
         'receipt_footer', 'qris_note', 'transfer_note',
     ];
@@ -40,6 +40,7 @@ class SettingsController extends Controller
             'store_address'       => 'Alamat',
             'store_phone'         => 'Telepon',
             'opening_hours'       => 'Jam buka',
+            'about_text'          => 'Tentang kafe',
             'tax_percent'         => 'Pajak (%)',
             'service_percent'     => 'Service charge (%)',
             'paper_width'         => 'Ukuran kertas',
@@ -54,6 +55,7 @@ class SettingsController extends Controller
             'store_address'       => ['nullable', 'string', 'max:200'],
             'store_phone'         => ['nullable', 'string', 'max:40'],
             'opening_hours'       => ['nullable', 'string', 'max:120'],
+            'about_text'          => ['nullable', 'string', 'max:600'],
             'tax_percent'         => ['required', 'numeric', 'min:0', 'max:100'],
             'service_percent'     => ['required', 'numeric', 'min:0', 'max:100'],
             'paper_width'         => ['required', Rule::in(['58', '80'])],

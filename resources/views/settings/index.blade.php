@@ -45,6 +45,11 @@
                 <input type="text" name="opening_hours" value="{{ old('opening_hours', $v['opening_hours']) }}" maxlength="120" class="{{ $input }}">
             </div>
         </div>
+        <div>
+            <label class="block text-sm mb-1">Tentang kafe (tampil di beranda website)</label>
+            <textarea name="about_text" rows="4" maxlength="600" class="{{ $input }}">{{ old('about_text', $v['about_text']) }}</textarea>
+            <p class="text-xs text-espresso mt-1">Ceritakan kafe Anda dengan kata-kata sendiri. Maksimal 600 huruf.</p>
+        </div>
     </div>
 
     <div class="bg-white border border-cream rounded-xl p-3 space-y-3">

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\OrderException;
+use App\Models\Category;
 use App\Models\DiningTable;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\Setting;
 use App\Services\OrderService;
 use App\Support\MenuData;
@@ -22,7 +24,24 @@ class PublicController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return view('public.home', ['open' => $this->onlineOpen()]);
+        $categories = Category::where('is_active', true)
+            ->orderBy('sort_order')->orderBy('name')
+            ->get(['id', 'name']);
+
+        // Menu pilihan: produk aktif (yang punya foto didahulukan), maksimal 6.
+        $featured = Product::where('is_active', true)
+            ->whereIn('category_id', $categories->pluck('id'))
+            ->orderByRaw('image_path IS NULL')
+            ->orderBy('name')
+            ->limit(6)
+            ->get();
+
+        return view('public.home', [
+            'open'       => $this->onlineOpen(),
+            'categories' => $categories,
+            'featured'   => $featured,
+            'about'      => (string) Setting::get('about_text', ''),
+        ]);
     }
 
     /** Alamat dalam QR meja: simpan meja di sesi lalu buka menu. */

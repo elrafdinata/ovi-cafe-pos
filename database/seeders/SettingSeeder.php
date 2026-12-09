@@ -10,10 +10,11 @@ class SettingSeeder extends Seeder
     public function run(): void
     {
         $defaults = [
-            'store_name'          => 'OVI CAFE [TBD_OWNER]',
-            'store_address'       => '[TBD_OWNER] alamat belum diisi',
-            'store_phone'         => '[TBD_OWNER]',
+            'store_name'          => 'OVI CAFE',
+            'store_address'       => 'Kp. Mampelem, Ds. Matagara, Tigaraksa, Kab. Tangerang, Banten',
+            'store_phone'         => '085691403881',
             'opening_hours'       => '[TBD_OWNER]',
+            'about_text'          => 'Selamat datang di OVI CAFE. Kami menyajikan minuman dan makanan untuk menemani waktu santai Anda. Pesan langsung dari meja lewat QR, atau dari rumah lewat website ini.',
             'tax_percent'         => '0',
             'service_percent'     => '0',
             'paper_width'         => '58',
