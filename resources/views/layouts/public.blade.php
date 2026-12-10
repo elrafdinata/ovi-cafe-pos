@@ -39,27 +39,31 @@
     <script src="{{ asset('js/ovi-fast.js') }}?v={{ @filemtime(public_path('js/ovi-fast.js')) }}"></script>
     <script src="{{ asset('js/ovi-nav.js') }}?v={{ @filemtime(public_path('js/ovi-nav.js')) }}"></script>
 </head>
-<body class="bg-warm text-deep font-sans min-h-screen flex flex-col">
+<body class="pub bg-warm text-deep font-sans min-h-screen flex flex-col">
 
-<header class="ovi-topbar sticky top-0 z-30" style="padding-top: env(safe-area-inset-top)">
-    <div class="max-w-5xl mx-auto px-4 h-[60px] flex items-center justify-between gap-3">
+<header class="pub-header ovi-topbar sticky top-0 z-30" style="padding-top: env(safe-area-inset-top)">
+    <div class="pub-header-in">
         @unless (request()->routeIs('home'))
             <a href="{{ route('home') }}" onclick="return window.oviBack ? window.oviBack() : true;" class="ovi-back" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
         @endunless
-        <a href="{{ route('home') }}" class="flex items-center gap-2.5 min-w-0 flex-1">
-            <img src="{{ asset('img/logo-hitam.png') }}" alt="{{ $store['name'] }}" class="w-10 h-10 shrink-0">
-            <span class="font-extrabold tracking-tight truncate">{{ $store['name'] }}</span>
+        <a href="{{ route('home') }}" class="pub-brand">
+            <img src="{{ asset('img/logo-hitam.png') }}" alt="" class="pub-brand-logo">
+            <span class="pub-brand-name">{{ $store['name'] }}</span>
         </a>
-        <nav class="flex items-center gap-1.5 text-sm font-medium">
+        <nav class="pub-nav" aria-label="Navigasi utama">
+            <a href="{{ route('home') }}" class="pub-link {{ request()->routeIs('home') ? 'is-active' : '' }}" @if (request()->routeIs('home')) aria-current="page" @endif>{!! \App\Support\Icon::svg('home', 'w-4 h-4') !!}<span>Beranda</span></a>
+            <a href="{{ route('menu') }}" class="pub-link {{ request()->routeIs('menu') ? 'is-active' : '' }}" @if (request()->routeIs('menu')) aria-current="page" @endif>{!! \App\Support\Icon::svg('product', 'w-4 h-4') !!}<span>Menu</span></a>
             @unless (session()->has('table_token'))
-            <a href="{{ route('track') }}" class="px-3 py-2 rounded-xl {{ request()->routeIs('track') ? 'bg-cream text-espresso' : 'text-espresso/75 hover:bg-cream' }}">Lacak</a>
-            @endunless
-            @unless (request()->routeIs('menu'))
-            <a href="{{ route('menu') }}" class="pub-cta">{!! \App\Support\Icon::svg('cup', 'w-4 h-4') !!} Pesan</a>
+            <a href="{{ route('track') }}" class="pub-link {{ request()->routeIs('track') ? 'is-active' : '' }}" @if (request()->routeIs('track')) aria-current="page" @endif>{!! \App\Support\Icon::svg('history', 'w-4 h-4') !!}<span>Lacak</span></a>
             @endunless
         </nav>
+        @unless (request()->routeIs('menu'))
+        <a href="{{ route('menu') }}" class="pub-cta">{!! \App\Support\Icon::svg('cup', 'w-4 h-4') !!} Pesan</a>
+        @endunless
     </div>
 </header>
+
+@yield('hero')
 
 <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-5">
     @yield('content')

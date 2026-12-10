@@ -32,6 +32,11 @@ function menuApp(cfg) {
         this.phone = localStorage.getItem('ovi_phone') || '';
       } catch (e) {}
       this.sanitize();
+      // Dari chip kategori di Beranda: /menu?kategori=ID langsung membuka kategori itu.
+      try {
+        const k = parseInt(new URLSearchParams(location.search).get('kategori'), 10);
+        if (k && this.cats.some(c => c.id === k)) this.catId = k;
+      } catch (e) {}
       this.$watch('subtotal', () => {
         if (this.voucherOk) { this.voucherOk = null; this.voucherMsg = 'Pesanan berubah — terapkan voucher lagi.'; }
       });
