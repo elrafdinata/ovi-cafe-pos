@@ -12,7 +12,7 @@ class Audit
     {
         try {
             AuditLog::create([
-                'user_id'      => auth()->id(),
+                'user_id'      => auth()->id() ?? ($meta['user_id'] ?? null),
                 'action'       => $action,
                 'subject_type' => $subject ? class_basename($subject) : null,
                 'subject_id'   => $subject?->getKey(),

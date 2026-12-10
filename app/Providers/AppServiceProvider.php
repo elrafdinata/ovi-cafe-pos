@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
@@ -35,5 +36,10 @@ class AppServiceProvider extends ServiceProvider
             ->get('/app/reports/unduh/laba-rugi/{format}', [FinanceController::class, 'download'])
             ->whereIn('format', ['xlsx', 'pdf'])
             ->name('finance.profit.download');
+
+        // Unduhan backup database (Owner). Dijaga tanda tangan URL (berlaku 10 menit) + pemilik tautan harus Owner aktif.
+        Route::middleware(['web', 'signed'])
+            ->get('/app/reports/unduh/backup', [BackupController::class, 'file'])
+            ->name('backup.file');
     }
 }

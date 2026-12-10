@@ -16,7 +16,7 @@
 <div class="flex items-start justify-between gap-3 mb-4">
     <div>
         <h2 class="text-xl font-bold">Karyawan</h2>
-        <p class="text-xs text-espresso/70 mt-0.5">{{ $activeCount }} aktif@if ($offCount) · {{ $offCount }} nonaktif @endif</p>
+        <p class="text-xs text-espresso/70 mt-0.5">{{ $activeCount }} aktif{{ $offCount ? ' · ' . $offCount . ' nonaktif' : '' }}</p>
     </div>
     <a href="{{ route('staff.create') }}" class="shrink-0 h-11 px-4 inline-flex items-center gap-1.5 bg-caramel text-white font-semibold rounded-xl">
         <span class="text-lg leading-none">+</span> Karyawan

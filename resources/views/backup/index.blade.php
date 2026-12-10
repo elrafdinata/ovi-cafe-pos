@@ -9,13 +9,10 @@
 <div class="bg-white border border-cream rounded-xl p-4 mb-3 space-y-3">
     <p class="text-sm">Backup adalah salinan <b>seluruh data</b> (pesanan, produk, stok, keuangan, karyawan, dll.) dalam satu file <code>.sql</code>.</p>
 
-    <form method="POST" action="{{ route('backup.download') }}">
-        @csrf
-        <button class="w-full bg-caramel text-white font-semibold rounded-lg py-3">💾 Unduh backup sekarang</button>
-    </form>
+    <a href="{{ $fileUrl }}" class="block text-center w-full bg-caramel text-white font-semibold rounded-lg py-3">Unduh backup sekarang</a>
 
     <div class="bg-yellow-100 text-yellow-900 text-xs rounded-lg p-3 space-y-1">
-        <div><b>Lakukan dari browser di komputer</b> (bukan dari aplikasi HP) — unduhan dari dalam aplikasi HP mungkin tidak tersimpan.</div>
+        <div>Di aplikasi HP, unduhan dibuka di peramban HP (Chrome) dan file <code>.sql</code> tersimpan di folder Unduhan HP. Bila tombol tidak merespons, muat ulang halaman ini lalu coba lagi (tautan berlaku 10 menit).</div>
         <div>Simpan file di tempat <b>lain</b> selain komputer ini (flashdisk atau Google Drive). Backup yang hanya ada di satu komputer ikut hilang bila komputer rusak.</div>
         <div>Disarankan backup <b>setiap hari</b> setelah tutup, dan <b>wajib</b> sebelum memperbarui aplikasi.</div>
     </div>

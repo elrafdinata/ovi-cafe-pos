@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\BackupRecord;
+use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 class BackupController extends Controller
 {
@@ -13,16 +15,33 @@ class BackupController extends Controller
     {
         return view('backup.index', [
             'records' => BackupRecord::with('user')->latest('id')->limit(30)->get(),
+            // Tautan unduhan bertanda tangan, berlaku 10 menit, hanya dibuat di halaman ini (Owner).
+            // Path-nya memuat "/reports/unduh/" sehingga APK membukanya di peramban HP yang bisa mengunduh.
+            'fileUrl' => URL::temporarySignedRoute('backup.file', now()->addMinutes(10), ['u' => auth()->id()]),
         ]);
     }
 
-    /** Unduh seluruh database sebagai file .sql (tanpa memerlukan mysqldump). */
+    /** Cara lama (formulir POST, masih dipakai peramban komputer bila ada). */
     public function download(Request $request)
     {
-        $name   = 'ovi-backup-' . now()->format('Ymd-His') . '.sql';
-        $userId = $request->user()->id;
+        return $this->stream((int) $request->user()->id);
+    }
 
-        Audit::log('backup.downloaded', 'Unduh backup database ' . $name);
+    /** Unduhan lewat tautan bertanda tangan (tanpa sesi login; pemilik tautan harus Owner aktif). */
+    public function file(Request $request)
+    {
+        $user = User::find((int) $request->query('u'));
+        abort_unless($user && $user->is_active && $user->isOwner(), 403, 'Tautan unduhan tidak berlaku.');
+
+        return $this->stream((int) $user->id);
+    }
+
+    /** Unduh seluruh database sebagai file .sql (tanpa memerlukan mysqldump). */
+    private function stream(int $userId)
+    {
+        $name = 'ovi-backup-' . now()->format('Ymd-His') . '.sql';
+
+        Audit::log('backup.downloaded', 'Unduh backup database ' . $name, null, ['user_id' => $userId]);
 
         return response()->streamDownload(function () use ($name, $userId) {
             $bytes = 0;
