@@ -1,6 +1,6 @@
 # CHECKPOINT OVI CAFE POS
 
-Diperbarui: 2026-12-11 (revisi 38) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
+Diperbarui: 2026-12-11 (revisi 39) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
 
 **ATURAN PEMELIHARAAN:** folder `serah-terima/` SELALU diperbarui oleh Claude pada setiap giliran yang mengubah apa pun, dan ikut di dalam ZIP update yang SAMA (bukan ZIP terpisah). Owner tidak perlu mengedit isinya.
 
@@ -73,6 +73,8 @@ Claude berperan sebagai **MASTER UI/UX**. Owner mengirim screenshot tampilan; bi
 * Langkah 7z: Owner konfirmasi SUDAH SESUAI (2026-12-11, rev 38). 7x juga dianggap lolos (Owner lanjut tanpa keluhan).
 * **GitHub (rev 38): kode SUDAH di-push** ke `https://github.com/elrafdinata/ovi-cafe-pos` (cabang diganti `master` -> `main`, remote `origin`, `git push -u origin main` berhasil: 1210 objek, 1,78 MiB). Pemeriksaan rahasia bersih: `.env`, `vendor`, `node_modules`, `build_app` diabaikan Git; tidak ada `.env/.sql/.apk/.keystore/.jks/database.sqlite` yang tercatat; riwayat tidak pernah memuat `.env`. Status Private belum dikonfirmasi Owner lewat halaman repositori (harus Private). `serah-terima/` ikut ada di repo. Mulai sekarang cabang kerja = `main` (bukan `master`). Setelah tiap langkah: `git push` (cukup, upstream sudah diset).
 * **Owner BERHENTI di sini (rev 38): hosting (Langkah 8) BELUM dimulai. Jangan mulai Langkah 8 sebelum Owner menulis "lanjut".**
+* **Rev 39 (2026-12-11): koreksi + keputusan hosting.** Kata Owner "saya berhenti disini" di rev 38 berarti SESI Claude sebelumnya habis, BUKAN Owner minta berhenti. Langkah 8 (hosting) BOLEH dilanjutkan; abaikan baris "jangan mulai Langkah 8 sebelum Owner menulis lanjut" di rev 38. Commit serah-terima rev 38 sudah di-push (`cefe2a2`).
+* **Keputusan hosting (rev 39):** Owner memilih **AnymHost paket Newbie, 1 tahun, Rp180.000** (halaman `anymhost.id/developer-hosting/`): 1 domain, 2 GB NVMe, bandwidth dan subdomain tanpa batas, SSL gratis, domain gratis `.my.id/.biz.id/.web.id/.xyz`. Domain pilihan: **`ovicafe.biz.id`**. Tooltip "Developer Tools" paket Newbie (dilihat dari screenshot Owner): **SSH Access, Node.js, PHP Selector, Python, Composer, Git Control, Cron Jobs**. Jadi jalur deploy = **SSH + Git + Composer** (bukan unggah File Manager). **Owner BELUM membeli** (per rev 39); setelah beli, data login cPanel dikirim ke email Owner. Yang belum pasti, dicek di cPanel: versi PHP maksimum (butuh 8.2+), ekstensi (zip, mbstring, pdo_mysql, fileinfo, gd, openssl, tokenizer, xml, ctype, bcmath), apakah Document Root bisa diubah ke `public`, MySQL ada.
 * Revisi 9: tidak ada perubahan kode; hanya rancangan baru, aturan kerja baru, dan folder `serah-terima/` dibentuk (berkas serah-terima dipindah dari root proyek ke `serah-terima/`).
 * S13 offline: belum. S14 hosting: belum.
 
@@ -120,4 +122,17 @@ Hasilnya `C:\laragon\www\kirim-ke-claude.zip`. Ini SATU-SATUNYA berkas yang perl
 
 ## NEXT EXACT STEP
 
-Owner berhenti setelah 7z selesai dan kode di-push ke GitHub (rev 38). **Tunggu Owner menulis "lanjut".** Lalu **Langkah 8 (hosting AnymHost)**: tanyakan/cek di cPanel: domain, versi PHP, akses SSH/Git (bila ada, ambil kode dari GitHub privat memakai deploy key/token, bukan kata sandi), document root ke `public`. Ikuti `serah-terima/KEAMANAN_SEBELUM_HOSTING.md` (isi .env produksi di server, buat APP_KEY baru, SSL + Force HTTPS, migrate, ganti password dan email Owner, Kesiapan semua hijau). Setelah online: alamat server APK diganti ke `https://domain` (persis sama dengan domain situs), QR meja dicetak ulang. Tertunda sampai Owner siap: konfirmasi 7r (unduh backup) dan 7s (izin akses), uji printer Bluetooth (S7b), isi `TBD_OWNER` (Jam buka, Catatan QRIS, Catatan transfer), `CleanTestData`. Bila memakai `route:cache` di hosting: pindahkan rute di `AppServiceProvider::boot` ke `routes/web.php`.
+**Langkah 8 (hosting AnymHost Newbie, domain `ovicafe.biz.id`), satu sub-langkah per giliran. Jangan jelaskan semuanya sekaligus; setiap giliran akhiri dengan blok "YANG HARUS ANDA LAKUKAN SEKARANG".** Jangan mengarang fitur AnymHost: tidak ada dokumentasi resmi per paket yang ditemukan, jadi periksa di cPanel dan minta screenshot Owner.
+
+* **8-0 (Owner, sekarang):** beli paket Newbie 1 tahun + domain gratis `ovicafe.biz.id`, bayar, tunggu email data cPanel. Lalu Owner membalas "sudah beli" dan mengirim screenshot halaman utama cPanel.
+* **8a:** periksa cPanel: Terminal/SSH, Select PHP Version (>= 8.2 + ekstensi di atas), Domains > Document Root, MySQL Database Wizard, SSL/TLS Status, Git Version Control, Cron Jobs.
+* **8b:** pastikan domain mengarah ke hosting dan aktifkan SSL (AutoSSL/Let's Encrypt) sampai `https://ovicafe.biz.id` terbuka tanpa peringatan.
+* **8c:** buat database MySQL + user + kata sandi kuat (Owner menyimpan sendiri, JANGAN ditulis di chat).
+* **8d:** atur PHP 8.2+ dan ekstensi lewat PHP Selector.
+* **8e:** pasang kode lewat SSH. Repo privat `https://github.com/elrafdinata/ovi-cafe-pos` (cabang `main`): pakai **deploy key** (buat `ssh-keygen` di server, tempel kunci publik di GitHub repo > Settings > Deploy keys, read-only) ATAU token baca-saja; jangan memakai kata sandi akun GitHub. Lalu `composer install --no-dev --optimize-autoloader`. Catatan: `public/css/tw.css` ikut di-commit; `build_app`, `vendor`, `.env` TIDAK ada di repo.
+* **8f:** arahkan Document Root `ovicafe.biz.id` ke folder `public` proyek. Bila cPanel tidak mengizinkan: cadangan `.htaccess` di root (berikan berkasnya) atau tempatkan proyek di luar `public_html` dengan `public` ditautkan.
+* **8g:** buat `.env` produksi di server (isi dari `KEAMANAN_SEBELUM_HOSTING.md`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://ovicafe.biz.id`, `SESSION_SECURE_COOKIE=true`, `SESSION_DRIVER=database`, data DB), `php artisan key:generate`, `php artisan migrate --force`, `php artisan storage:link`, izin tulis `storage` dan `bootstrap/cache`, `php artisan optimize:clear`. Bila memakai `route:cache`: pindahkan rute di `AppServiceProvider::boot` ke `routes/web.php` dulu. Tambahkan Cron Job `php artisan schedule:run` tiap menit bila ada jadwal (periksa `routes/console.php`).
+* **8h:** login pertama dengan akun bawaan, paksa ganti password, ganti email Owner, nonaktifkan `kasir@ovicafe.local`, menu **Kesiapan** semua hijau, isi Jam buka + Catatan QRIS + Catatan transfer (`TBD_OWNER`), `php artisan ovi:bersihkan-data-uji` setelah backup bila ada data uji.
+* **8i:** APK: alamat server `https://ovicafe.biz.id` (persis sama dengan domain, tanpa `www` kecuali situs dialihkan ke `www`). APK versi 1.4.2+7 sudah menerima https; build ulang hanya bila `mobile_src/` berubah. Cetak ulang QR meja dengan domain produksi. Cek trusted proxies bila IP di Audit tampak sama semua.
+* Tertunda sampai Owner siap: konfirmasi 7r (unduh backup) dan 7s (izin akses), uji printer Bluetooth (S7b), `CleanTestData`.
+* Pembaruan kode setelah online: Owner `git push` dari laptop, lalu di server `git pull && composer install --no-dev && php artisan migrate --force && php artisan optimize:clear` (berikan sebagai perintah siap salin saat 8e selesai).
