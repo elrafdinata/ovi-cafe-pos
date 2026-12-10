@@ -44,7 +44,9 @@
         </a>
         <nav class="flex items-center gap-1 text-sm font-medium">
             <a href="{{ route('menu') }}" class="px-3 py-2 rounded-xl {{ request()->routeIs('menu') ? 'bg-cream text-espresso' : 'text-espresso/75 hover:bg-cream' }}">Menu</a>
+            @unless (session()->has('table_token'))
             <a href="{{ route('track') }}" class="px-3 py-2 rounded-xl {{ request()->routeIs('track') ? 'bg-cream text-espresso' : 'text-espresso/75 hover:bg-cream' }}">Lacak</a>
+            @endunless
         </nav>
     </div>
 </header>

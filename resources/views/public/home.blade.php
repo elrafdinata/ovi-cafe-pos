@@ -21,7 +21,9 @@
         <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
             <a href="{{ route('menu') }}" class="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl text-white font-bold shadow-xl active:scale-[.98] transition"
                style="background: linear-gradient(135deg,#D6A154,#B9802F)">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!} Lihat menu &amp; pesan</a>
+            @unless (session()->has('table_token'))
             <a href="{{ route('track') }}" class="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-white/10 text-cream font-semibold border border-white/20 hover:bg-white/15 transition">Lacak pesanan</a>
+            @endunless
         </div>
 
         @unless ($open)

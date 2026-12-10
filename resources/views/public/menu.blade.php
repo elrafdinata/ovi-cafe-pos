@@ -192,7 +192,11 @@ function menuApp(cfg) {
 
     clearVoucher() { this.voucherOk = null; this.voucherMsg = ''; this.voucherCode = ''; },
 
-    get phoneOk() { return this.phone.replace(/\D/g, '').length >= 8; },
+    get phoneOk() {
+      const n = this.phone.replace(/\D/g, '').length;
+      // Di meja kafe (QR): nomor HP opsional, tapi bila diisi harus benar. Dari website: wajib.
+      return this.cfg.table ? (n === 0 || n >= 8) : n >= 8;
+    },
     get canOrder() {
       return this.cfg.open && this.cart.length > 0 && !this.busy &&
         this.name.trim() !== '' && this.phoneOk &&
@@ -206,7 +210,7 @@ function menuApp(cfg) {
 
       const payload = {
         customer_name: this.name.trim(),
-        customer_phone: this.phone.trim(),
+        customer_phone: this.phone.trim() || null,
         service_type: this.serviceType,
         delivery_address: this.serviceType === 'DELIVERY' ? this.address.trim() : null,
         notes: this.notes.trim() || null,
@@ -236,7 +240,7 @@ function menuApp(cfg) {
         if (res.ok && data.ok) {
           try {
             localStorage.setItem('ovi_name', this.name.trim());
-            localStorage.setItem('ovi_phone', this.phone.trim());
+            if (this.phone.trim()) localStorage.setItem('ovi_phone', this.phone.trim());
           } catch (e) {}
           this.done = data.order;
           this.cart = [];
@@ -429,7 +433,7 @@ function menuApp(cfg) {
                 <div class="space-y-3 mb-4">
                     <input type="text" x-model="name" maxlength="100" placeholder="Nama Anda *"
                            class="w-full rounded-lg border border-cream bg-white px-3 py-3">
-                    <input type="tel" x-model="phone" maxlength="20" inputmode="tel" placeholder="Nomor HP * (untuk melacak pesanan)"
+                    <input type="tel" x-model="phone" maxlength="20" inputmode="tel" x-bind:placeholder="cfg.table ? 'Nomor HP (opsional)' : 'Nomor HP * (untuk melacak pesanan)'"
                            class="w-full rounded-lg border border-cream bg-white px-3 py-3">
 
                     <div x-show="!cfg.table" class="grid grid-cols-2 gap-2 text-sm">
@@ -507,7 +511,8 @@ function menuApp(cfg) {
                     <span x-show="busy">Mengirim…</span>
                 </button>
                 <p x-show="!canOrder && cart.length && cfg.open" class="text-xs text-espresso mt-2 text-center">
-                    Isi nama, nomor HP<span x-show="serviceType === 'DELIVERY' && !cfg.table">, dan alamat</span> untuk melanjutkan.
+                    <span x-show="!cfg.table">Isi nama, nomor HP<span x-show="serviceType === 'DELIVERY'">, dan alamat</span> untuk melanjutkan.</span>
+                    <span x-show="cfg.table"><span x-show="name.trim() === ''">Isi nama Anda untuk melanjutkan.</span><span x-show="name.trim() !== '' && !phoneOk">Nomor HP tidak valid. Kosongkan bila tidak ingin mengisi.</span></span>
                 </p>
             </div>
         </div>
@@ -518,11 +523,11 @@ function menuApp(cfg) {
         <div class="bg-warm rounded-2xl p-6 w-full max-w-sm text-center">
             <div class="pub-success">{!! \App\Support\Icon::svg('check', 'w-8 h-8') !!}</div>
             <div class="text-xl font-extrabold tracking-tight">Pesanan terkirim!</div>
-            <div class="text-sm text-espresso mt-1">Kode pesanan Anda (simpan untuk melacak):</div>
+            <div class="text-sm text-espresso mt-1" x-text="cfg.table ? 'Kode pesanan Anda:' : 'Kode pesanan Anda (simpan untuk melacak):'"></div>
             <div class="pub-code" x-text="done ? done.number : ''"></div>
             <div class="text-sm" x-text="done ? 'Total ' + rp(done.total) : ''"></div>
-            <p class="text-xs text-espresso mt-3">Kafe akan mengonfirmasi pesanan Anda. Lakukan pembayaran sesuai pilihan Anda.</p>
-            <a x-bind:href="cfg.trackUrl + '?code=' + (done ? encodeURIComponent(done.number) : '')"
+            <p class="text-xs text-espresso mt-3" x-text="cfg.table ? ('Kasir akan mengonfirmasi pesanan Anda, lalu pesanan diantar ke ' + cfg.table.label + '. Lakukan pembayaran sesuai pilihan Anda.') : 'Kafe akan mengonfirmasi pesanan Anda. Lakukan pembayaran sesuai pilihan Anda.'"></p>
+            <a x-show="!cfg.table" x-bind:href="cfg.trackUrl + '?code=' + (done ? encodeURIComponent(done.number) : '')"
                class="block w-full bg-espresso text-cream text-center font-semibold rounded-xl py-3.5 mt-4">Lacak pesanan</a>
             <button type="button" x-on:click="done = null"
                     class="w-full bg-cream text-espresso font-semibold rounded-xl py-3.5 mt-2">Pesan lagi</button>

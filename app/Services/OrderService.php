@@ -141,12 +141,17 @@ class OrderService
      */
     public function createFromWeb(array $data, ?DiningTable $table): Order
     {
-        $recent = Order::where('status', 'PENDING')
-            ->where('customer_phone', $data['customer_phone'])
-            ->where('created_at', '>=', now()->subHour())
-            ->count();
+        // Batas pesanan menunggu konfirmasi: per nomor HP (website) atau per meja (QR meja tanpa nomor HP).
+        $phone = trim((string) ($data['customer_phone'] ?? ''));
+        $recentQuery = Order::where('status', 'PENDING')->where('created_at', '>=', now()->subHour());
+        if ($phone !== '') {
+            $recentQuery->where('customer_phone', $phone);
+        } elseif ($table) {
+            $recentQuery->where('dining_table_id', $table->id);
+        }
+        $recent = ($phone !== '' || $table) ? $recentQuery->count() : 0;
 
-        if ($recent >= 3) {
+        if ($recent >= ($phone === '' ? 6 : 3)) {
             throw new OrderException('Anda sudah punya beberapa pesanan yang menunggu konfirmasi. Mohon tunggu kafe mengonfirmasi atau hubungi kafe.');
         }
 
@@ -192,7 +197,7 @@ class OrderService
                 'service_type'     => $serviceType,
                 'dining_table_id'  => $table?->id,
                 'customer_name'    => $data['customer_name'],
-                'customer_phone'   => $data['customer_phone'],
+                'customer_phone'   => $phone !== '' ? $phone : null,
                 'delivery_address' => $serviceType === 'DELIVERY' ? $data['delivery_address'] : null,
                 'status'           => 'PENDING',
                 'payment_status'   => 'UNPAID',

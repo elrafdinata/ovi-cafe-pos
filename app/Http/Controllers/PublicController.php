@@ -86,6 +86,9 @@ class PublicController extends Controller
             return response()->json(['message' => 'Permintaan ditolak.'], 422);
         }
 
+        // Pesan dari meja kafe (QR): nomor HP boleh dikosongkan. Pesan dari website/rumah: wajib (untuk melacak).
+        $atTable = $this->tableFromSession() !== null;
+
         $messages = array_merge(Msg::messages(), [
             'items.required'          => 'Keranjang masih kosong.',
             'customer_name.required'  => 'Nama wajib diisi.',
@@ -95,7 +98,7 @@ class PublicController extends Controller
 
         $data = $request->validate([
             'customer_name'          => ['required', 'string', 'max:100'],
-            'customer_phone'         => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{8,20}$/'],
+            'customer_phone'         => [$atTable ? 'nullable' : 'required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{8,20}$/'],
             'service_type'           => ['required', Rule::in(['TAKEAWAY', 'DELIVERY', 'DINE_IN'])],
             'delivery_address'       => ['nullable', 'string', 'max:300'],
             'notes'                  => ['nullable', 'string', 'max:250'],
@@ -127,6 +130,11 @@ class PublicController extends Controller
 
     public function track(Request $request)
     {
+        // Pelacakan hanya untuk pesanan dari website / dari rumah. Pelanggan yang sedang di meja kafe tidak melacak.
+        if ($this->tableFromSession()) {
+            return redirect()->route('menu');
+        }
+
         $order = null;
         $error = null;
         $code  = trim((string) $request->input('code', ''));
@@ -141,6 +149,7 @@ class PublicController extends Controller
             ]);
 
             $found = Order::where('order_number', $code)
+                ->where('source', 'WEBSITE')
                 ->with(['items.modifiers', 'table'])
                 ->first();
 
