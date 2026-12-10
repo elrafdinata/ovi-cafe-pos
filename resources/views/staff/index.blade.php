@@ -26,7 +26,7 @@
 <div class="grid gap-3 md:grid-cols-2">
 @forelse ($staff as $u)
     @php
-        $perms = $u->permissions ?? [];
+        $perms = \App\Support\Permissions::normalize($u->permissions ?? []);
         $groups = collect($perms)->map(fn ($p) => explode('.', $p)[0])->unique()
             ->map(fn ($g) => $groupLabels[$g] ?? null)->filter()->values();
     @endphp

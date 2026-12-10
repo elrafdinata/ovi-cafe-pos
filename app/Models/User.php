@@ -37,6 +37,10 @@ class User extends Authenticatable
         if ($this->isOwner()) {
             return true;
         }
+        // Beranda selalu boleh (tujuan setelah masuk); tanpa ini karyawan lama yang belum punya izin itu kena 403.
+        if (in_array($permission, \App\Support\Permissions::alwaysOn(), true)) {
+            return true;
+        }
         return in_array($permission, $this->permissions ?? [], true);
     }
 }

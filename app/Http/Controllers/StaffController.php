@@ -29,6 +29,7 @@ class StaffController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request, null, true);
+        $data['permissions'] = Permissions::normalize($data['permissions'] ?? []);
 
         User::create([
             'name'        => trim($data['name']),
@@ -59,6 +60,7 @@ class StaffController extends Controller
     {
         $this->ensureEmployee($user);
         $data = $this->validated($request, $user->id, false);
+        $data['permissions'] = Permissions::normalize($data['permissions'] ?? []);
 
         $fields = [
             'name'        => trim($data['name']),
@@ -71,7 +73,7 @@ class StaffController extends Controller
             $fields['password'] = $data['password'];
         }
 
-        $oldPerms = $user->permissions ?? [];
+        $oldPerms = Permissions::normalize($user->permissions ?? []);
         $user->update($fields);
 
         $added   = array_values(array_diff($fields['permissions'], $oldPerms));
