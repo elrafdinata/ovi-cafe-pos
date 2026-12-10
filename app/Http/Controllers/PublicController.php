@@ -28,18 +28,29 @@ class PublicController extends Controller
             ->orderBy('sort_order')->orderBy('name')
             ->get(['id', 'name']);
 
-        // Menu pilihan: produk aktif (yang punya foto didahulukan), maksimal 6.
-        $featured = Product::where('is_active', true)
-            ->whereIn('category_id', $categories->pluck('id'))
+        // Menu pilihan (maks. 6): terlaris didahulukan, lalu produk berfoto, lalu urut nama.
+        $best = MenuData::bestSellerIds();
+        $base = Product::where('is_active', true)
+            ->whereIn('category_id', $categories->pluck('id'));
+
+        $bestProducts = $best
+            ? (clone $base)->whereIn('id', $best)->get()->sortBy(fn ($p) => array_search($p->id, $best, true))
+            : collect();
+
+        $others = (clone $base)
             ->orderByRaw('image_path IS NULL')
             ->orderBy('name')
-            ->limit(6)
-            ->get();
+            ->limit(12)
+            ->get()
+            ->reject(fn ($p) => in_array($p->id, $best, true));
+
+        $featured = $bestProducts->concat($others)->take(6)->values();
 
         return view('public.home', [
             'open'       => $this->onlineOpen(),
             'categories' => $categories,
             'featured'   => $featured,
+            'best'       => $best,
             'about'      => (string) Setting::get('about_text', ''),
         ]);
     }

@@ -7,6 +7,14 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#4B2E20">
     <title>@yield('title', $store['name'])</title>
+    <meta name="description" content="@yield('meta_description', $store['name'] . ' — pesan dari meja atau dari rumah. Lihat menu, jam buka, dan lokasi kami.')">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ $store['name'] }}">
+    <meta property="og:title" content="@yield('title', $store['name'])">
+    <meta property="og:description" content="@yield('meta_description', $store['name'] . ' — pesan dari meja atau dari rumah. Lihat menu, jam buka, dan lokasi kami.')">
+    <meta property="og:image" content="{{ asset('img/icon-180.png') }}">
+    <meta name="apple-mobile-web-app-title" content="{{ $store['name'] }}">
+    @stack('head')
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/favicon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('img/icon-180.png') }}">
     <style>[x-cloak]{display:none !important}</style>
@@ -42,10 +50,12 @@
             <img src="{{ asset('img/logo-hitam.png') }}" alt="{{ $store['name'] }}" class="w-10 h-10 shrink-0">
             <span class="font-extrabold tracking-tight truncate">{{ $store['name'] }}</span>
         </a>
-        <nav class="flex items-center gap-1 text-sm font-medium">
-            <a href="{{ route('menu') }}" class="px-3 py-2 rounded-xl {{ request()->routeIs('menu') ? 'bg-cream text-espresso' : 'text-espresso/75 hover:bg-cream' }}">Menu</a>
+        <nav class="flex items-center gap-1.5 text-sm font-medium">
             @unless (session()->has('table_token'))
             <a href="{{ route('track') }}" class="px-3 py-2 rounded-xl {{ request()->routeIs('track') ? 'bg-cream text-espresso' : 'text-espresso/75 hover:bg-cream' }}">Lacak</a>
+            @endunless
+            @unless (request()->routeIs('menu'))
+            <a href="{{ route('menu') }}" class="pub-cta">{!! \App\Support\Icon::svg('cup', 'w-4 h-4') !!} Pesan</a>
             @endunless
         </nav>
     </div>
@@ -63,6 +73,10 @@
                 {{ $store['name'] }}
             </div>
             <p class="text-cream/55 mt-2 text-xs">Pesan dari meja atau dari rumah.</p>
+            <div class="mt-4 flex flex-wrap gap-2">
+                @if ($store['wa']) <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-foot-btn">{!! \App\Support\Icon::svg('phone', 'w-4 h-4') !!} WhatsApp</a> @endif
+                @if ($store['maps']) <a href="{{ $store['maps'] }}" target="_blank" rel="noopener" class="pub-foot-btn">{!! \App\Support\Icon::svg('pin', 'w-4 h-4') !!} Rute</a> @endif
+            </div>
         </div>
         <div class="space-y-1.5 text-cream/75">
             @if ($store['address']) <div class="flex gap-2">{!! \App\Support\Icon::svg('pin', 'w-4 h-4 mt-0.5 shrink-0 text-caramel') !!}<span>{{ $store['address'] }}</span></div> @endif

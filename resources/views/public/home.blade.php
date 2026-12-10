@@ -4,32 +4,72 @@
 @section('content')
 @php
     $store = \App\Support\Store::info();
-    $mapsUrl = $store['address'] && ! str_contains($store['address'], 'TBD')
-        ? 'https://www.google.com/maps/search/?api=1&query=' . urlencode($store['address'])
-        : null;
+    $hoursOk = $store['hours'] && ! str_contains($store['hours'], 'TBD');
+    $phoneOk = $store['phone'] && ! str_contains($store['phone'], 'TBD');
+    $addrOk  = $store['address'] && ! str_contains($store['address'], 'TBD');
+    $best    = $best ?? [];
 @endphp
 
+@push('head')
+<script type="application/ld+json">{!! json_encode(array_filter([
+    '@context'  => 'https://schema.org',
+    '@type'     => 'CafeOrCoffeeShop',
+    'name'      => $store['name'],
+    'url'       => url('/'),
+    'menu'      => route('menu'),
+    'image'     => asset('img/logo-hitam.png'),
+    'telephone' => $phoneOk ? $store['phone'] : null,
+    'address'   => $addrOk ? ['@type' => 'PostalAddress', 'streetAddress' => $store['address'], 'addressCountry' => 'ID'] : null,
+]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+@endpush
+
 {{-- ===== HERO ===== --}}
-<section class="relative overflow-hidden rounded-3xl text-cream px-6 py-14 sm:py-20 text-center mb-8"
+<section class="pub-hero relative overflow-hidden rounded-3xl text-cream px-6 text-center"
          style="background: radial-gradient(700px 340px at 85% -5%, rgba(198,142,63,.50), transparent 60%), radial-gradient(500px 300px at 0% 100%, rgba(198,142,63,.18), transparent 60%), linear-gradient(145deg,#4B2E20,#2A1810);">
     <div class="absolute inset-0 opacity-60" style="background-image: radial-gradient(rgba(245,235,221,.08) 1px, transparent 1px); background-size: 20px 20px;"></div>
     <div class="relative max-w-2xl mx-auto">
         <img src="{{ asset('img/logo-putih.png') }}" alt="{{ $store['name'] }}" class="mx-auto w-32 h-32 sm:w-44 sm:h-44">
-        <h1 class="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight">{{ $store['name'] }}</h1>
+        <h1 class="mt-4 text-4xl sm:text-6xl font-extrabold tracking-tight">{{ $store['name'] }}</h1>
         <p class="text-caramel mt-3 text-lg">Pesan dari meja atau dari rumah — cepat, tanpa antre.</p>
+
+        <div class="mt-5">
+            <span class="pub-status {{ $open ? '' : 'is-off' }}"><i></i>{{ $open ? 'Pemesanan online dibuka' : 'Pemesanan online ditutup' }}</span>
+        </div>
 
         <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
             <a href="{{ route('menu') }}" class="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl text-white font-bold shadow-xl active:scale-[.98] transition"
-               style="background: linear-gradient(135deg,#D6A154,#B9802F)">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!} Lihat menu &amp; pesan</a>
+               style="background: linear-gradient(135deg,#D6A154,#B9802F)">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!} Pesan sekarang</a>
             @unless (session()->has('table_token'))
             <a href="{{ route('track') }}" class="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-white/10 text-cream font-semibold border border-white/20 hover:bg-white/15 transition">Lacak pesanan</a>
             @endunless
         </div>
-
-        @unless ($open)
-            <p class="mt-5 inline-block text-sm bg-black/30 rounded-xl px-4 py-2">Pemesanan online sedang ditutup. Menu tetap bisa dilihat.</p>
-        @endunless
     </div>
+</section>
+
+{{-- ===== INFO CEPAT (lokasi, jam, WhatsApp) ===== --}}
+<section class="pub-quick" aria-label="Info cepat">
+    @if ($store['maps'])
+        <a href="{{ $store['maps'] }}" target="_blank" rel="noopener" class="pub-quick-item">
+    @else
+        <div class="pub-quick-item">
+    @endif
+        <span class="pub-quick-ico">{!! \App\Support\Icon::svg('pin', 'w-5 h-5') !!}</span>
+        <span class="min-w-0"><span class="pub-quick-t block">Lokasi</span><span class="pub-quick-v block">{{ $addrOk ? $store['address'] : 'Segera diumumkan' }}</span></span>
+    @if ($store['maps']) </a> @else </div> @endif
+
+    <div class="pub-quick-item">
+        <span class="pub-quick-ico">{!! \App\Support\Icon::svg('clock', 'w-5 h-5') !!}</span>
+        <span class="min-w-0"><span class="pub-quick-t block">Jam buka</span><span class="pub-quick-v block">{{ $hoursOk ? $store['hours'] : 'Segera diumumkan' }}</span></span>
+    </div>
+
+    @if ($store['wa'])
+        <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-quick-item">
+    @else
+        <div class="pub-quick-item">
+    @endif
+        <span class="pub-quick-ico">{!! \App\Support\Icon::svg('phone', 'w-5 h-5') !!}</span>
+        <span class="min-w-0"><span class="pub-quick-t block">WhatsApp</span><span class="pub-quick-v block">{{ $phoneOk ? $store['phone'] : 'Segera diumumkan' }}</span></span>
+    @if ($store['wa']) </a> @else </div> @endif
 </section>
 
 {{-- ===== TENTANG KAMI ===== --}}
@@ -64,17 +104,21 @@
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         @foreach ($featured as $p)
-            <a href="{{ route('menu') }}" class="block bg-white border border-cream rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition">
+            <a href="{{ route('menu') }}" class="relative block bg-white border border-cream rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition">
+                @if (in_array($p->id, $best, true)) <span class="pub-badge">Terlaris</span> @endif
                 <div class="aspect-[4/3] bg-cream flex items-center justify-center text-4xl overflow-hidden">
                     @if ($p->image_url)
-                        <img src="{{ $p->image_url }}" alt="{{ $p->name }}" loading="lazy" class="w-full h-full object-cover">
+                        <img src="{{ $p->image_url }}" alt="{{ $p->name }}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                     @else
-                        <span aria-hidden="true">☕</span>
+                        <span class="pub-ph" aria-hidden="true">{!! \App\Support\Icon::svg('cup', 'w-10 h-10') !!}</span>
                     @endif
                 </div>
                 <div class="p-3">
-                    <div class="font-bold text-sm sm:text-base leading-snug">{{ $p->name }}</div>
-                    <div class="text-caramel font-bold mt-1">Rp {{ number_format((int) $p->price, 0, ',', '.') }}</div>
+                    <div class="font-bold text-sm sm:text-base leading-snug line-clamp-2">{{ $p->name }}</div>
+                    <div class="flex items-center justify-between mt-1.5">
+                        <div class="text-caramel font-bold">Rp {{ number_format((int) $p->price, 0, ',', '.') }}</div>
+                        <span class="pub-add" aria-hidden="true">{!! \App\Support\Icon::svg('plus', 'w-4 h-4') !!}</span>
+                    </div>
                 </div>
             </a>
         @endforeach
@@ -113,16 +157,16 @@
         <div class="bg-white border border-cream rounded-2xl p-5 shadow-sm">
             <div class="flex items-center gap-2 font-semibold text-espresso">{!! \App\Support\Icon::svg('pin', 'w-5 h-5 text-caramel') !!} Lokasi</div>
             <div class="text-sm text-espresso/75 mt-2">{{ $store['address'] ?: 'Alamat akan segera diumumkan.' }}</div>
-            @if ($mapsUrl) <a href="{{ $mapsUrl }}" target="_blank" rel="noopener" class="inline-block mt-3 text-sm font-semibold text-espresso underline">Buka di Google Maps</a> @endif
+            @if ($store['maps']) <a href="{{ $store['maps'] }}" target="_blank" rel="noopener" class="inline-block mt-3 text-sm font-semibold text-espresso underline">Buka di Google Maps</a> @endif
         </div>
         <div class="bg-white border border-cream rounded-2xl p-5 shadow-sm">
             <div class="flex items-center gap-2 font-semibold text-espresso">{!! \App\Support\Icon::svg('clock', 'w-5 h-5 text-caramel') !!} Jam buka</div>
-            <div class="text-sm text-espresso/75 mt-2">{{ ($store['hours'] && ! str_contains($store['hours'], 'TBD')) ? $store['hours'] : 'Jam buka akan segera diumumkan.' }}</div>
+            <div class="text-sm text-espresso/75 mt-2">{{ $hoursOk ? $store['hours'] : 'Jam buka akan segera diumumkan.' }}</div>
         </div>
         <div class="bg-white border border-cream rounded-2xl p-5 shadow-sm">
             <div class="flex items-center gap-2 font-semibold text-espresso">{!! \App\Support\Icon::svg('phone', 'w-5 h-5 text-caramel') !!} Hubungi kami</div>
             <div class="text-sm text-espresso/75 mt-2">
-                @if ($store['phone'] && ! str_contains($store['phone'], 'TBD')) <a href="tel:{{ preg_replace('/[^0-9+]/', '', $store['phone']) }}" class="underline">{{ $store['phone'] }}</a> @else Segera diumumkan. @endif
+                @if ($phoneOk) <a href="tel:{{ preg_replace('/[^0-9+]/', '', $store['phone']) }}" class="underline">{{ $store['phone'] }}</a> @else Segera diumumkan. @endif
             </div>
             @if ($store['wa']) <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="inline-block mt-3 text-sm font-semibold text-espresso underline">Chat WhatsApp</a> @endif
         </div>

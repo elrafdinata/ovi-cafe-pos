@@ -305,8 +305,9 @@ function menuApp(cfg) {
         <template x-for="p in filtered" x-bind:key="p.id">
             <button type="button" x-on:click="pick(p)"
                     class="prod-card pub-card bg-white border border-cream rounded-2xl p-2 text-left">
+                <span x-show="p.best" class="pub-badge">Terlaris</span>
                 <div class="prod-img aspect-square rounded-xl flex items-center justify-center overflow-hidden text-4xl mb-2">
-                    <img x-show="p.image_url" x-bind:src="p.image_url" alt="" class="w-full h-full object-cover">
+                    <img x-show="p.image_url" x-bind:src="p.image_url" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">
                     <span x-show="!p.image_url" class="text-espresso/35">{!! \App\Support\Icon::svg('cup', 'w-10 h-10') !!}</span>
                 </div>
                 <div class="text-sm font-semibold leading-tight line-clamp-2" x-text="p.name"></div>

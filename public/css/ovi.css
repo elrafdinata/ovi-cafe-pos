@@ -275,3 +275,53 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   main select { min-height: 48px; }
   .ovi-navlink { min-height: 48px; }
 }
+
+/* =====================================================================
+   Website pelanggan — tampilan baru (Langkah 7u). Murni CSS (tanpa build Tailwind).
+   ===================================================================== */
+.pub-cta {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1rem; border-radius: .85rem;
+  color: #fff; font-weight: 700; white-space: nowrap;
+  background: linear-gradient(135deg, #D6A154 0%, #B9802F 100%);
+  box-shadow: 0 8px 18px -10px rgba(185, 128, 47, .9);
+  transition: transform .08s ease, filter .15s ease;
+}
+.pub-cta:active { transform: scale(.96); }
+@media (hover: hover) { .pub-cta:hover { filter: brightness(1.06); } }
+
+.pub-badge {
+  position: absolute; top: .75rem; left: .75rem; z-index: 10; padding: .18rem .6rem; border-radius: 999px;
+  font-size: .68rem; font-weight: 800; letter-spacing: .03em; color: #fff;
+  background: linear-gradient(135deg, #D6A154, #B9802F); box-shadow: 0 4px 10px -4px rgba(120, 78, 20, .6);
+}
+
+.pub-status {
+  display: inline-flex; align-items: center; gap: .55rem; padding: .42rem .9rem; border-radius: 999px;
+  font-size: .8rem; font-weight: 600; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18);
+}
+.pub-status i { flex-shrink: 0; width: .5rem; height: .5rem; border-radius: 999px; background: #4ADE80; box-shadow: 0 0 0 4px rgba(74, 222, 128, .25); }
+.pub-status.is-off i { background: #F87171; box-shadow: 0 0 0 4px rgba(248, 113, 113, .25); }
+
+/* Kartu info cepat yang menumpuk di tepi bawah hero */
+.pub-quick { position: relative; z-index: 2; display: grid; gap: .65rem; grid-template-columns: 1fr; margin: -2.75rem .75rem 2rem; }
+@media (min-width: 640px) { .pub-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-left: 1.5rem; margin-right: 1.5rem; } }
+.pub-quick-item {
+  display: flex; align-items: center; gap: .8rem; min-width: 0; padding: .85rem 1rem;
+  background: #fff; border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow-lift); color: var(--brand);
+}
+a.pub-quick-item { transition: transform .12s ease; }
+a.pub-quick-item:active { transform: scale(.98); }
+.pub-quick-ico { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .85rem; background: var(--cream); color: var(--gold-dark); }
+.pub-quick-t { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(75, 46, 32, .55); }
+.pub-quick-v { font-size: .86rem; font-weight: 600; line-height: 1.3; color: var(--deep); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+.pub-foot-btn {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .95rem; border-radius: 999px;
+  font-size: .8rem; font-weight: 600; color: var(--cream); border: 1px solid rgba(245, 235, 221, .28);
+  transition: background-color .15s ease;
+}
+@media (hover: hover) { .pub-foot-btn:hover { background: rgba(245, 235, 221, .1); } }
+
+.pub-hero { padding-top: 3rem; padding-bottom: 5.5rem; }
+@media (min-width: 640px) { .pub-hero { padding-top: 4rem; padding-bottom: 6.5rem; } }
+.pub-ph { color: rgba(75, 46, 32, .3); }
