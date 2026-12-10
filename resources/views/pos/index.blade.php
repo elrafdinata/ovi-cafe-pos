@@ -297,7 +297,7 @@ function posApp(cfg) {
     </div>
 
     {{-- ===== Daftar produk ===== --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+    <div class="pos-grid gap-3">
         <template x-for="p in filtered" x-bind:key="p.id">
             <button type="button" x-on:click="pick(p)"
                     class="prod-card bg-white border border-cream rounded-2xl p-2 text-left">
@@ -323,7 +323,7 @@ function posApp(cfg) {
     <div class="h-20"></div>
 
     {{-- ===== Bar keranjang (melayang) ===== --}}
-    <div x-show="cart.length && !isWide" class="fixed inset-x-0 z-30 px-4"
+    <div x-show="cart.length && !isWide" class="pos-cartbar fixed inset-x-0 z-30 px-4"
          style="bottom: calc(82px + env(safe-area-inset-bottom))">
         <button type="button" x-on:click="openCart()"
                 class="w-full max-w-5xl mx-auto flex items-center justify-between bg-caramel text-white font-semibold rounded-2xl px-5 py-3.5 shadow-xl">

@@ -238,3 +238,40 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 .pub-step.is-now { color: var(--deep); font-weight: 700; }
 .pub-step.is-now .pub-dot { border-color: var(--gold); background: #fff; box-shadow: 0 0 0 4px rgba(198, 142, 63, .25); }
 .pub-step.is-now .pub-dot::after { content: ""; width: .55rem; height: .55rem; border-radius: 999px; background: var(--gold); }
+
+/* =====================================================================
+   Tablet / iPad (Langkah 7t) — portrait 768-1023, landscape 1024+
+   Murni CSS: tidak perlu build ulang Tailwind.
+   ===================================================================== */
+
+/* Grid produk Kasir: jumlah kolom menyesuaikan lebar yang tersisa
+   (HP 2 kolom; iPad tegak 4-5; iPad mendatar + panel keranjang 3-4). */
+.pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+
+@media (min-width: 768px) {
+  /* Bar keranjang melayang: jangan menimpa sidebar; tidak ada menu bawah di tablet */
+  .pos-cartbar { left: 5rem; bottom: 1rem !important; }
+
+  /* Lembar bawah (varian, keranjang tegak, dll.) di tablet: dipusatkan, tidak selebar layar */
+  .fixed.inset-0.z-50 > div.absolute.bottom-0.inset-x-0 {
+    width: min(620px, 100%); margin-left: auto; margin-right: auto;
+    border-top-left-radius: 1.5rem; border-top-right-radius: 1.5rem;
+  }
+  .fixed.inset-0.z-50 > div.absolute.bottom-0.inset-x-0.pos-cart-panel { max-height: 92vh; }
+
+  /* Pemberitahuan (toast) tidak tertutup bilah atas yang lebih tinggi */
+  .ovi-toast { width: min(92vw, 520px); }
+}
+
+@media (min-width: 1024px) {
+  /* Halaman berisi satu formulir panjang: batasi lebar agar baris isian tidak melar */
+  main:has(> form[class*="space-y"]) { max-width: 56rem; }
+}
+
+/* Layar sentuh tablet: target sentuh minimal ~44px (pedoman Apple/Google) */
+@media (pointer: coarse) and (min-width: 768px) {
+  main button:not(.ovi-plain):not(.underline) { min-height: 44px; }
+  main input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]),
+  main select { min-height: 48px; }
+  .ovi-navlink { min-height: 48px; }
+}
