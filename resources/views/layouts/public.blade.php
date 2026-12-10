@@ -14,6 +14,7 @@
     <meta property="og:description" content="@yield('meta_description', $store['name'] . ' — pesan dari meja atau dari rumah. Lihat menu, jam buka, dan lokasi kami.')">
     <meta property="og:image" content="{{ asset('img/icon-180.png') }}">
     <meta name="apple-mobile-web-app-title" content="{{ $store['name'] }}">
+    <script>document.documentElement.classList.add('rv-on');</script>
     @stack('head')
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/favicon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('img/icon-180.png') }}">
@@ -57,9 +58,6 @@
             <a href="{{ route('track') }}" class="pub-link {{ request()->routeIs('track') ? 'is-active' : '' }}" @if (request()->routeIs('track')) aria-current="page" @endif>{!! \App\Support\Icon::svg('history', 'w-4 h-4') !!}<span>Lacak</span></a>
             @endunless
         </nav>
-        @unless (request()->routeIs('menu'))
-        <a href="{{ route('menu') }}" class="pub-cta">{!! \App\Support\Icon::svg('cup', 'w-4 h-4') !!} Pesan</a>
-        @endunless
     </div>
 </header>
 
@@ -92,6 +90,29 @@
         </div>
     </div>
 </footer>
+
+@unless (request()->routeIs('menu'))
+<div class="pub-fab" aria-label="Pintasan">
+    @if ($store['wa'])
+    <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-fab-wa" aria-label="Chat WhatsApp">{!! \App\Support\Icon::svg('phone', 'w-6 h-6') !!}</a>
+    @endif
+    <a href="{{ route('menu') }}" class="pub-fab-order">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!}<span>Pesan</span></a>
+</div>
+@endunless
+
+<script>
+/* Muncul halus saat digulir (elemen .rv). Bila gagal, semua tampil otomatis agar tidak ada yang tersembunyi. */
+(function () {
+    var els = [].slice.call(document.querySelectorAll('.rv'));
+    function all() { els.forEach(function (e) { e.classList.add('in'); }); }
+    if (!('IntersectionObserver' in window)) { all(); return; }
+    var io = new IntersectionObserver(function (list) {
+        list.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    els.forEach(function (e) { io.observe(e); });
+    setTimeout(all, 4000);
+})();
+</script>
     <script defer src="{{ asset('js/ovi-picker.js') }}?v={{ @filemtime(public_path('js/ovi-picker.js')) }}"></script>
     <script defer src="{{ asset('js/ovi-dialog.js') }}?v={{ @filemtime(public_path('js/ovi-dialog.js')) }}"></script>
 </body>

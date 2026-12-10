@@ -25,16 +25,23 @@
 {{-- ===== HERO (lebar penuh layar; ditempatkan di luar <main> oleh layouts/public) ===== --}}
 @section('hero')
 <section class="pub-hero">
+    <i class="pub-spark" style="left:8%;--d:0s;--s:7s"></i><i class="pub-spark" style="left:22%;--d:2.4s;--s:9s"></i>
+    <i class="pub-spark" style="left:47%;--d:1.2s;--s:8s"></i><i class="pub-spark" style="left:66%;--d:3.6s;--s:10s"></i>
+    <i class="pub-spark" style="left:81%;--d:.6s;--s:7.5s"></i><i class="pub-spark" style="left:93%;--d:2.9s;--s:9.5s"></i>
     <div class="pub-hero-in">
-        <div class="pub-hero-art"><img src="{{ asset('img/logo-putih.png') }}" alt="" width="290" height="290"></div>
+        <div class="pub-hero-art">
+            <div class="pub-orbit"><b></b></div>
+            <img src="{{ asset('img/logo-putih.png') }}" alt="" width="290" height="290">
+        </div>
         <div class="pub-hero-text">
-            <h1>{{ $store['name'] }}</h1>
-            <p class="pub-hero-tag">Pesan dari meja atau dari rumah — cepat, tanpa antre.</p>
-            <div class="mt-5">
+            <div class="pub-hero-hi">Selamat datang di</div>
+            <h1>@foreach (explode(' ', $store['name']) as $i => $w)<span class="pub-w" style="--i:{{ $i }}">{{ $w }}</span> @endforeach</h1>
+            <p class="pub-hero-tag pub-in" style="--i:3">Pesan dari meja atau dari rumah — cepat, tanpa antre.</p>
+            <div class="mt-5 pub-in" style="--i:4">
                 <span class="pub-status {{ $open ? '' : 'is-off' }}"><i></i>{{ $open ? 'Pemesanan online dibuka' : 'Pemesanan online ditutup' }}</span>
             </div>
-            <div class="pub-hero-actions">
-                <a href="{{ route('menu') }}" class="pub-btn pub-btn-gold">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!} Pesan sekarang</a>
+            <div class="pub-hero-actions pub-in" style="--i:5">
+                <a href="{{ route('menu') }}" class="pub-btn pub-btn-gold pub-shine">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!} Pesan sekarang</a>
                 @unless (session()->has('table_token'))
                 <a href="{{ route('track') }}" class="pub-btn pub-btn-ghost">Lacak pesanan</a>
                 @endunless
@@ -42,38 +49,25 @@
         </div>
     </div>
 </section>
+@php
+    $belt = $categories->pluck('name')->all() ?: ['Kopi', 'Non-Kopi', 'Makanan', 'Snack', 'Dessert'];
+@endphp
+<div class="pub-marquee" aria-hidden="true">
+    <div class="pub-marquee-track">
+        @foreach ([1, 2] as $k)
+            <div class="pub-marquee-set">
+                @foreach ($belt as $w) <span>{{ $w }}</span><em></em> @endforeach
+                <span>Dine-in</span><em></em><span>Ambil sendiri</span><em></em><span>Diantar</span><em></em>
+            </div>
+        @endforeach
+    </div>
+</div>
 @endsection
 
 @section('content')
-{{-- ===== INFO CEPAT (lokasi, jam, WhatsApp) ===== --}}
-<section class="pub-quick" aria-label="Info cepat">
-    @if ($store['maps'])
-        <a href="{{ $store['maps'] }}" target="_blank" rel="noopener" class="pub-quick-item">
-    @else
-        <div class="pub-quick-item">
-    @endif
-        <span class="pub-quick-ico">{!! \App\Support\Icon::svg('pin', 'w-5 h-5') !!}</span>
-        <span class="min-w-0"><span class="pub-quick-t block">Lokasi</span><span class="pub-quick-v block">{{ $addrOk ? $store['address'] : 'Segera diumumkan' }}</span></span>
-    @if ($store['maps']) </a> @else </div> @endif
-
-    <div class="pub-quick-item">
-        <span class="pub-quick-ico">{!! \App\Support\Icon::svg('clock', 'w-5 h-5') !!}</span>
-        <span class="min-w-0"><span class="pub-quick-t block">Jam buka</span><span class="pub-quick-v block">{{ $hoursOk ? $store['hours'] : 'Segera diumumkan' }}</span></span>
-    </div>
-
-    @if ($store['wa'])
-        <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-quick-item">
-    @else
-        <div class="pub-quick-item">
-    @endif
-        <span class="pub-quick-ico">{!! \App\Support\Icon::svg('phone', 'w-5 h-5') !!}</span>
-        <span class="min-w-0"><span class="pub-quick-t block">WhatsApp</span><span class="pub-quick-v block">{{ $phoneOk ? $store['phone'] : 'Segera diumumkan' }}</span></span>
-    @if ($store['wa']) </a> @else </div> @endif
-</section>
-
 {{-- ===== TENTANG KAMI ===== --}}
 @if ($about !== '')
-<section class="pub-about">
+<section class="pub-about rv">
     <div class="pub-eyebrow">Tentang kami</div>
     <h2 class="pub-h2">Selamat datang di {{ $store['name'] }}</h2>
     <p class="text-espresso/80 mt-3 leading-relaxed whitespace-pre-line">{{ $about }}</p>
@@ -82,7 +76,7 @@
 
 {{-- ===== KATEGORI (tiap chip membuka menu pada kategori itu) ===== --}}
 @if ($categories->isNotEmpty())
-<section class="pub-sec">
+<section class="pub-sec rv">
     <div class="pub-chips" aria-label="Kategori menu">
         @foreach ($categories as $c)
             <a href="{{ route('menu', ['kategori' => $c->id]) }}" class="pub-chip">{{ $c->name }}</a>
@@ -94,16 +88,16 @@
 {{-- ===== MENU PILIHAN ===== --}}
 @if ($featured->isNotEmpty())
 <section class="pub-sec">
-    <div class="flex items-end justify-between gap-3 mb-4">
+    <div class="flex items-end justify-between gap-3 mb-4 rv">
         <div>
-            <div class="pub-eyebrow">Menu pilihan</div>
+            <div class="pub-eyebrow is-left">Menu pilihan</div>
             <h2 class="pub-h2">Yang bisa Anda nikmati</h2>
         </div>
         <a href="{{ route('menu') }}" class="pub-more">Semua menu {!! \App\Support\Icon::svg('chevron', 'w-4 h-4') !!}</a>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-        @foreach ($featured as $p)
-            <a href="{{ route('menu') }}" class="pub-dish">
+        @foreach ($featured as $i => $p)
+            <a href="{{ route('menu') }}" class="pub-dish rv" style="--d: {{ round($i * 0.07, 2) }}s">
                 @if (in_array($p->id, $best, true)) <span class="pub-badge">Terlaris</span> @endif
                 <div class="pub-dish-img">
                     @if ($p->image_url)
@@ -127,11 +121,11 @@
 
 {{-- ===== CARA PESAN ===== --}}
 <section class="pub-sec">
-    <div class="text-center mb-5">
+    <div class="text-center mb-5 rv">
         <div class="pub-eyebrow">Cara pesan</div>
         <h2 class="pub-h2">Tiga langkah mudah</h2>
     </div>
-    <div class="pub-steps">
+    <div class="pub-steps rv">
         @foreach ([
             ['1', 'Pilih menu', 'Telusuri menu, pilih varian dan topping sesuai selera.'],
             ['2', 'Kirim pesanan', session()->has('table_token') ? 'Isi nama Anda, lalu kirim. Nomor HP boleh dikosongkan.' : 'Isi nama dan nomor HP, lalu kirim. Kafe akan mengonfirmasi.'],
@@ -150,11 +144,11 @@
 
 {{-- ===== KUNJUNGI KAMI ===== --}}
 <section class="pub-sec" style="margin-bottom:.5rem">
-    <div class="text-center mb-5">
+    <div class="text-center mb-5 rv">
         <div class="pub-eyebrow">Kunjungi kami</div>
         <h2 class="pub-h2">Lokasi &amp; kontak</h2>
     </div>
-    <div class="pub-visit">
+    <div class="pub-visit rv">
         <div class="pub-visit-info">
             <div class="pub-visit-row">
                 <span class="pub-visit-ico">{!! \App\Support\Icon::svg('pin', 'w-5 h-5') !!}</span>
