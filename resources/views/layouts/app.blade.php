@@ -54,6 +54,7 @@
     })();
     </script>
     <script src="{{ asset('js/ovi-fast.js') }}?v={{ @filemtime(public_path('js/ovi-fast.js')) }}"></script>
+    <script src="{{ asset('js/ovi-nav.js') }}?v={{ @filemtime(public_path('js/ovi-nav.js')) }}"></script>
 </head>
 <body class="bg-warm text-deep font-sans min-h-screen" x-data="{ moreOpen: false }">
 
@@ -141,7 +142,7 @@
         @if (request()->routeIs('dashboard'))
             <img src="{{ asset('img/logo-hitam.png') }}" alt="{{ $storeName }}" class="md:hidden w-10 h-10 shrink-0">
         @else
-            <a href="{{ route('dashboard') }}" onclick="if (window.history.length > 1 && document.referrer) { window.history.back(); return false; }" class="ovi-back" aria-label="Kembali">{!! $icon('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
+            <a href="{{ route('dashboard') }}" onclick="return window.oviBack ? window.oviBack() : true;" class="ovi-back" aria-label="Kembali">{!! $icon('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
         @endif
         <div class="min-w-0 flex-1">
             <div class="font-bold leading-tight truncate md:hidden">{{ $storeName }}</div>

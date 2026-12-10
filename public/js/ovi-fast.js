@@ -48,9 +48,9 @@
         if (!r.ok || /\/login/.test(r.url)) { location.reload(); return null; }
         return r.text();
       })
-      .then(function (html) {
-        if (html == null) return;
-        var nd = new DOMParser().parseFromString(html, 'text/html');
+      .then(function (teks) {
+        if (teks == null) return;
+        var nd = new DOMParser().parseFromString(teks, 'text/html');
         if (!nd.querySelector('main')) { location.reload(); return; }
         html.classList.add('ovi-noanim');
         swap('main', nd); swap('.ovi-topbar', nd); swap('.ovi-bottomnav', nd);

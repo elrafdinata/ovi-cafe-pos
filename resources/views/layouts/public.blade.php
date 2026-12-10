@@ -29,13 +29,14 @@
     <link rel="stylesheet" href="{{ asset('css/ovi-fast.css') }}?v={{ @filemtime(public_path('css/ovi-fast.css')) }}">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="{{ asset('js/ovi-fast.js') }}?v={{ @filemtime(public_path('js/ovi-fast.js')) }}"></script>
+    <script src="{{ asset('js/ovi-nav.js') }}?v={{ @filemtime(public_path('js/ovi-nav.js')) }}"></script>
 </head>
 <body class="bg-warm text-deep font-sans min-h-screen flex flex-col">
 
 <header class="ovi-topbar sticky top-0 z-30" style="padding-top: env(safe-area-inset-top)">
     <div class="max-w-5xl mx-auto px-4 h-[60px] flex items-center justify-between gap-3">
         @unless (request()->routeIs('home'))
-            <a href="{{ route('home') }}" onclick="if (window.history.length > 1 && document.referrer) { window.history.back(); return false; }" class="ovi-back" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
+            <a href="{{ route('home') }}" onclick="return window.oviBack ? window.oviBack() : true;" class="ovi-back" aria-label="Kembali">{!! \App\Support\Icon::svg('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
         @endunless
         <a href="{{ route('home') }}" class="flex items-center gap-2.5 min-w-0 flex-1">
             <img src="{{ asset('img/logo-hitam.png') }}" alt="{{ $store['name'] }}" class="w-10 h-10 shrink-0">
