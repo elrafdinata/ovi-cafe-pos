@@ -276,4 +276,165 @@ class ReportExport
 
         return $pdf->output();
     }
+
+    // ------------------------------------------------------------------
+    // Laba rugi (Excel dan PDF)
+    // ------------------------------------------------------------------
+
+    /** Periode pembanding: sama panjang, tepat sebelum periode ini. @return array{0: Carbon, 1: Carbon} */
+    public static function previousRange(Carbon $from, Carbon $to): array
+    {
+        $days = (int) round($from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay())) + 1;
+        $prevTo = $from->copy()->subDay()->endOfDay();
+        $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
+
+        return [$prevFrom, $prevTo];
+    }
+
+    /** Persen perubahan; null bila pembanding 0. */
+    public static function pct(int $cur, int $prev): ?int
+    {
+        return $prev === 0 ? null : (int) round(($cur - $prev) / abs($prev) * 100);
+    }
+
+    /** Baris-baris tabel laba rugi: [label, nilai ini, nilai sebelumnya, gaya]. Biaya bertanda minus. */
+    private static function profitLines(array $c, array $p): array
+    {
+        $lines = [
+            ['Subtotal penjualan lunas', $c['subtotal'], $p['subtotal'], 'row'],
+            ['Diskon', -$c['discount'], -$p['discount'], 'row'],
+            ['Penjualan bersih', $c['net_sales'], $p['net_sales'], 'total'],
+            ['HPP (biaya bahan terjual)', -$c['hpp'], -$p['hpp'], 'row'],
+            ['Laba kotor', $c['gross'], $p['gross'], 'total'],
+        ];
+
+        $cm = collect($c['expenses'])->pluck('total', 'name');
+        $pm = collect($p['expenses'])->pluck('total', 'name');
+        foreach ($cm->keys()->merge($pm->keys())->unique() as $name) {
+            $lines[] = ['Biaya: ' . $name, -(int) ($cm[$name] ?? 0), -(int) ($pm[$name] ?? 0), 'row'];
+        }
+        if ($c['waste'] > 0 || $p['waste'] > 0) {
+            $lines[] = ['Biaya: bahan terbuang / rusak', -$c['waste'], -$p['waste'], 'row'];
+        }
+        $lines[] = ['Total biaya operasional', -$c['opex'], -$p['opex'], 'total'];
+        $lines[] = ['LABA BERSIH', $c['net_profit'], $p['net_profit'], 'total'];
+
+        return $lines;
+    }
+
+    private static function notesLines(array $c): array
+    {
+        return [
+            ['Pajak terkumpul', $c['tax']],
+            ['Service charge terkumpul', $c['service']],
+            ['Pembelian bahan diterima', $c['purchased']],
+            ['Modal masuk', $c['capital']],
+            ['Penarikan Owner', $c['withdrawals']],
+            ['Utang ke supplier (saat ini)', $c['supplier_debt']],
+        ];
+    }
+
+    private static function profitData(Carbon $from, Carbon $to): array
+    {
+        [$pf, $pt] = self::previousRange($from, $to);
+
+        $expenses = DB::table('expenses')
+            ->join('expense_categories', 'expense_categories.id', '=', 'expenses.expense_category_id')
+            ->whereBetween('expenses.expense_date', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('expenses.expense_date')->orderBy('expenses.id')
+            ->select('expenses.expense_date', 'expense_categories.name as cat', 'expenses.source', 'expenses.note', 'expenses.amount')
+            ->limit(2000)->get();
+
+        return [
+            'c' => FinanceReport::profit($from, $to),
+            'p' => FinanceReport::profit($pf, $pt),
+            'pf' => $pf, 'pt' => $pt,
+            'expenses' => $expenses,
+            'store' => (string) Setting::get('store_name', 'OVI CAFE'),
+        ];
+    }
+
+    public static function profitXlsx(Carbon $from, Carbon $to): string
+    {
+        $d = self::profitData($from, $to);
+        $head = fn (array $cols) => array_map(fn ($c) => ['v' => $c, 's' => XlsxWriter::S_HEADER], $cols);
+
+        $rows = [
+            [['v' => $d['store'] . ' - Laporan Laba Rugi', 's' => XlsxWriter::S_TITLE]],
+            ['Periode ini', self::periode($from, $to)],
+            ['Pembanding', self::periode($d['pf'], $d['pt'])],
+            ['Dicetak', now()->format('d/m/Y H:i')],
+            [['v' => 'Biaya ditulis minus. HPP hanya mencakup produk yang punya resep.', 's' => XlsxWriter::S_NOTE]],
+            [],
+            $head(['Keterangan', 'Periode ini', 'Periode sebelumnya', 'Selisih']),
+        ];
+        foreach (self::profitLines($d['c'], $d['p']) as [$label, $a, $b, $style]) {
+            $bold = $style === 'total';
+            $rows[] = [
+                $bold ? ['v' => $label, 's' => XlsxWriter::S_BOLD] : $label,
+                ['v' => (int) $a, 's' => $bold ? XlsxWriter::S_BOLDNUM : XlsxWriter::S_NUM],
+                ['v' => (int) $b, 's' => $bold ? XlsxWriter::S_BOLDNUM : XlsxWriter::S_NUM],
+                ['v' => (int) $a - (int) $b, 's' => $bold ? XlsxWriter::S_BOLDNUM : XlsxWriter::S_NUM],
+            ];
+        }
+        $rows[] = [];
+        $rows[] = $head(['Catatan (tidak dihitung sebagai pendapatan/biaya)', 'Periode ini']);
+        foreach (self::notesLines($d['c']) as [$label, $v]) {
+            $rows[] = [$label, (int) $v];
+        }
+
+        $x = new XlsxWriter();
+        $x->addSheet('Laba Rugi', $rows, [44, 18, 20, 16]);
+
+        $rows = [$head(['Tanggal', 'Kategori', 'Sumber', 'Keterangan', 'Jumlah (Rp)'])];
+        foreach ($d['expenses'] as $e) {
+            $rows[] = [
+                Carbon::parse($e->expense_date)->format('d/m/Y'), $e->cat,
+                $e->source === 'DRAWER' ? 'Kas laci' : 'Lainnya', (string) ($e->note ?? ''), (int) $e->amount,
+            ];
+        }
+        if ($d['expenses']->isEmpty()) {
+            $rows[] = ['Tidak ada pengeluaran pada periode ini'];
+        }
+        $x->addSheet('Pengeluaran', $rows, [14, 24, 12, 36, 16]);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'ovi');
+        $x->save($tmp);
+
+        return $tmp;
+    }
+
+    public static function profitPdf(Carbon $from, Carbon $to): string
+    {
+        $d = self::profitData($from, $to);
+        $c = $d['c'];
+        $money = fn ($n) => ((int) $n < 0 ? '- ' : '') . Fmt::rp(abs((int) $n));
+        $periode = self::periode($from, $to);
+
+        $pdf = new PdfWriter($d['store'] . ' - Laba Rugi ' . $periode);
+        $pdf->title($d['store'], 'Laporan Laba Rugi', 'Periode: ' . $periode . '   (pembanding: ' . self::periode($d['pf'], $d['pt']) . ')', 'Dicetak: ' . now()->format('d/m/Y H:i'));
+        $pdf->bigTotal('Laba bersih', $money($c['net_profit']));
+
+        $w = [235, 140, 140];
+        $a = ['L', 'R', 'R'];
+        $pdf->heading('Laba rugi');
+        $pdf->row(['Keterangan', 'Periode ini', 'Sebelumnya'], $w, $a, 'head');
+        $i = 0;
+        foreach (self::profitLines($c, $d['p']) as [$label, $x, $y, $style]) {
+            $mode = $style === 'total' ? 'total' : ($i++ % 2 ? 'shade' : 'row');
+            $pdf->row([$label, $money($x), $money($y)], $w, $a, $mode);
+        }
+
+        $w2 = [375, 140];
+        $pdf->heading('Catatan (tidak dihitung sebagai pendapatan/biaya)');
+        foreach (self::notesLines($c) as $k => [$label, $v]) {
+            $pdf->row([$label, Fmt::rp($v)], $w2, ['L', 'R'], $k % 2 ? 'shade' : 'row');
+        }
+
+        $pdf->gap(8);
+        $pdf->note('HPP hanya mencakup produk yang punya resep; produk tanpa resep dianggap tanpa biaya bahan.');
+        $pdf->note('Pembelian bahan tidak dianggap biaya langsung karena sudah terhitung lewat HPP saat bahan dipakai.');
+
+        return $pdf->output();
+    }
 }

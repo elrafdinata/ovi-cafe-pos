@@ -30,6 +30,10 @@ class ExpenseController extends Controller
             'month'      => $month,
             'expenses'   => $expenses,
             'total'      => (int) $expenses->sum('amount'),
+            'prevTotal'  => (int) Expense::whereBetween('expense_date', [
+                $month->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(),
+                $month->copy()->subMonthNoOverflow()->endOfMonth()->toDateString(),
+            ])->sum('amount'),
             'categories' => ExpenseCategory::orderByDesc('is_active')->orderBy('name')->get(),
             'openShift'  => CashShift::where('status', 'OPEN')->exists(),
         ]);

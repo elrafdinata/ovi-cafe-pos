@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -28,5 +29,11 @@ class AppServiceProvider extends ServiceProvider
             ->get('/app/reports/unduh/{format}', [ReportController::class, 'download'])
             ->whereIn('format', ['xlsx', 'pdf'])
             ->name('reports.download');
+
+        // Unduhan laba rugi (Owner). Path memuat "/reports/unduh/" agar APK membukanya di peramban HP.
+        Route::middleware(['web', 'signed'])
+            ->get('/app/reports/unduh/laba-rugi/{format}', [FinanceController::class, 'download'])
+            ->whereIn('format', ['xlsx', 'pdf'])
+            ->name('finance.profit.download');
     }
 }

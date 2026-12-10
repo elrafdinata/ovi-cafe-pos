@@ -5,6 +5,18 @@
 @php
     $rp = fn ($n) => \App\Support\Fmt::rp($n);
     $same = $from->isSameDay($to);
+    $trend = function (int $cur, int $prev, bool $upGood = true) {
+        if ($cur === $prev) { return ['sama', 'text-espresso/70']; }
+        $pct = \App\Services\ReportExport::pct($cur, $prev);
+        $up = $cur > $prev;
+        return [($up ? 'naik' : 'turun') . ($pct === null ? '' : ' ' . abs($pct) . '%'), $up === $upGood ? 'text-green-700' : 'text-red-700'];
+    };
+    $cmpRows = [
+        ['Penjualan bersih', $r['net_sales'], $prev['net_sales'], true],
+        ['Laba kotor', $r['gross'], $prev['gross'], true],
+        ['Biaya operasional', $r['opex'], $prev['opex'], false],
+        ['Laba bersih', $r['net_profit'], $prev['net_profit'], true],
+    ];
 @endphp
 
 <div class="flex items-center justify-between mb-3">
@@ -26,6 +38,20 @@
 </form>
 
 <p class="text-xs text-espresso mb-3">Periode: <b>{{ $from->format('d/m/Y') }}{{ $same ? '' : ' – ' . $to->format('d/m/Y') }}</b></p>
+
+<div class="bg-white border border-cream rounded-2xl p-3 mb-3">
+    <div class="text-xs text-espresso mb-2">Unduh laba rugi periode ini</div>
+    <div class="grid grid-cols-2 gap-2">
+        <a href="{{ $xlsxUrl }}" class="h-11 flex items-center justify-center gap-2 rounded-xl bg-green-700 text-white text-sm font-semibold">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            Excel (.xlsx)
+        </a>
+        <a href="{{ $pdfUrl }}" class="h-11 flex items-center justify-center gap-2 rounded-xl bg-red-700 text-white text-sm font-semibold">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            PDF
+        </a>
+    </div>
+</div>
 
 <div class="bg-white border border-cream rounded-xl p-4 mb-3 text-sm space-y-1">
     <div class="font-medium mb-1">Pendapatan</div>
@@ -54,6 +80,18 @@
 <div class="rounded-xl p-4 mb-4 flex justify-between items-center {{ $r['net_profit'] < 0 ? 'bg-red-100' : 'bg-green-100' }}">
     <span class="font-bold">Laba bersih</span>
     <span class="text-xl font-bold {{ $r['net_profit'] < 0 ? 'text-red-700' : 'text-green-800' }}">{{ $rp($r['net_profit']) }}</span>
+</div>
+
+<div class="bg-white border border-cream rounded-xl p-4 mb-3 text-sm">
+    <div class="font-medium">Dibanding periode sebelumnya</div>
+    <div class="text-xs text-espresso mb-1">{{ $prevFrom->format('d/m/Y') }}{{ $prevFrom->isSameDay($prevTo) ? '' : ' – ' . $prevTo->format('d/m/Y') }} (lama hari sama)</div>
+    @foreach ($cmpRows as [$label, $now, $before, $upGood])
+        @php [$txt, $cls] = $trend((int) $now, (int) $before, $upGood); @endphp
+        <div class="py-2 border-t border-cream">
+            <div class="flex justify-between"><span>{{ $label }}</span><b>{{ $rp($now) }}</b></div>
+            <div class="flex justify-between text-xs"><span class="text-espresso/70">Sebelumnya {{ $rp($before) }}</span><span class="font-semibold {{ $cls }}">{{ $txt }}</span></div>
+        </div>
+    @endforeach
 </div>
 
 <div class="bg-cream rounded-xl p-4 mb-3 text-sm space-y-1">
