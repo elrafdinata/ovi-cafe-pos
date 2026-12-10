@@ -67,26 +67,64 @@
     @yield('content')
 </main>
 
-<footer class="bg-deep text-cream text-sm mt-10" style="padding-bottom: env(safe-area-inset-bottom)">
-    <div class="max-w-5xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3">
-        <div>
-            <div class="flex items-center gap-2 font-bold text-base">
-                <img src="{{ asset('img/logo-putih.png') }}" alt="{{ $store['name'] }}" class="w-12 h-12">
-                {{ $store['name'] }}
+@php
+    $fHours = $store['hours'] && ! str_contains($store['hours'], 'TBD');
+    $fPhone = $store['phone'] && ! str_contains($store['phone'], 'TBD');
+    $fAddr  = $store['address'] && ! str_contains($store['address'], 'TBD');
+@endphp
+<footer class="pub-foot mt-10">
+    <div class="pub-foot-in">
+        <div class="pub-foot-grid">
+            <div class="pub-foot-brand">
+                <div class="pub-foot-logo">
+                    <img src="{{ asset('img/logo-putih.png') }}" alt="" width="56" height="56">
+                    <div><strong>{{ $store['name'] }}</strong><span>Pesan dari meja atau dari rumah.</span></div>
+                </div>
+                <p class="pub-foot-about">Minuman dan makanan untuk menemani waktu santai Anda. Pesan cepat, tanpa antre.</p>
+                <div class="pub-foot-cta">
+                    @if ($store['wa']) <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-foot-btn is-wa">{!! \App\Support\Icon::svg('phone', 'w-4 h-4') !!} Chat WhatsApp</a> @endif
+                    @if ($store['maps']) <a href="{{ $store['maps'] }}" target="_blank" rel="noopener" class="pub-foot-btn">{!! \App\Support\Icon::svg('pin', 'w-4 h-4') !!} Petunjuk arah</a> @endif
+                </div>
             </div>
-            <p class="text-cream/55 mt-2 text-xs">Pesan dari meja atau dari rumah.</p>
-            <div class="mt-4 flex flex-wrap gap-2">
-                @if ($store['wa']) <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-foot-btn">{!! \App\Support\Icon::svg('phone', 'w-4 h-4') !!} WhatsApp</a> @endif
-                @if ($store['maps']) <a href="{{ $store['maps'] }}" target="_blank" rel="noopener" class="pub-foot-btn">{!! \App\Support\Icon::svg('pin', 'w-4 h-4') !!} Rute</a> @endif
+
+            <nav class="pub-foot-col" aria-label="Tautan footer">
+                <h4>Jelajahi</h4>
+                <a href="{{ route('home') }}" class="pub-foot-link">Beranda</a>
+                <a href="{{ route('menu') }}" class="pub-foot-link">Menu &amp; pesan</a>
+                @unless (session()->has('table_token'))
+                <a href="{{ route('track') }}" class="pub-foot-link">Lacak pesanan</a>
+                @endunless
+                <a href="{{ route('privacy') }}" class="pub-foot-link">Kebijakan privasi</a>
+            </nav>
+
+            <div class="pub-foot-col">
+                <h4>Kunjungi kami</h4>
+                <div class="pub-foot-row">
+                    <span class="pub-foot-ico">{!! \App\Support\Icon::svg('pin', 'w-4 h-4') !!}</span>
+                    @if ($fAddr && $store['maps'])
+                        <a href="{{ $store['maps'] }}" target="_blank" rel="noopener">{{ $store['address'] }}</a>
+                    @else
+                        <span>{{ $fAddr ? $store['address'] : 'Alamat segera diumumkan' }}</span>
+                    @endif
+                </div>
+                <div class="pub-foot-row">
+                    <span class="pub-foot-ico">{!! \App\Support\Icon::svg('clock', 'w-4 h-4') !!}</span>
+                    <span>{{ $fHours ? $store['hours'] : 'Jam buka segera diumumkan' }}</span>
+                </div>
+                <div class="pub-foot-row">
+                    <span class="pub-foot-ico">{!! \App\Support\Icon::svg('phone', 'w-4 h-4') !!}</span>
+                    @if ($fPhone)
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $store['phone']) }}">{{ $store['phone'] }}</a>
+                    @else
+                        <span>Nomor segera diumumkan</span>
+                    @endif
+                </div>
             </div>
         </div>
-        <div class="space-y-1.5 text-cream/75">
-            @if ($store['address']) <div class="flex gap-2">{!! \App\Support\Icon::svg('pin', 'w-4 h-4 mt-0.5 shrink-0 text-caramel') !!}<span>{{ $store['address'] }}</span></div> @endif
-            @if ($store['hours']) <div class="flex gap-2">{!! \App\Support\Icon::svg('clock', 'w-4 h-4 mt-0.5 shrink-0 text-caramel') !!}<span>{{ $store['hours'] }}</span></div> @endif
-            @if ($store['phone']) <div class="flex gap-2">{!! \App\Support\Icon::svg('phone', 'w-4 h-4 mt-0.5 shrink-0 text-caramel') !!}<span>{{ $store['phone'] }}</span></div> @endif
-        </div>
-        <div class="text-caramel text-xs space-y-1.5">
-            <div><a href="{{ route('privacy') }}" class="underline">Kebijakan privasi</a></div>
+
+        <div class="pub-foot-bar">
+            <span>&copy; {{ date('Y') }} {{ $store['name'] }}. Hak cipta dilindungi.</span>
+            <a href="#" class="pub-foot-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">Kembali ke atas {!! \App\Support\Icon::svg('chevron', 'w-4 h-4') !!}</a>
         </div>
     </div>
 </footer>
