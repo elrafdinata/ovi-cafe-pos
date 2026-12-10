@@ -155,7 +155,7 @@ class OrderService
             throw new OrderException('Anda sudah punya beberapa pesanan yang menunggu konfirmasi. Mohon tunggu kafe mengonfirmasi atau hubungi kafe.');
         }
 
-        return DB::transaction(function () use ($data, $table) {
+        return DB::transaction(function () use ($data, $table, $phone) {
             $lines    = $this->buildLines($data['items']);
             $subtotal = (int) array_sum(array_column($lines, 'line_total'));
 
