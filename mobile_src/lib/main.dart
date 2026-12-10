@@ -11,6 +11,22 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'printer_bridge.dart';
 
+/// Alamat jaringan lokal (WiFi kafe): localhost, 10.x, 127.x, 192.168.x, 172.16-31.x, 169.254.x, *.local, atau nama tanpa titik.
+/// Hanya alamat seperti ini yang boleh memakai http://. Alamat di internet WAJIB https://.
+bool isPrivateHost(String host) {
+  final h = host.toLowerCase();
+  if (h == 'localhost' || h.endsWith('.local') || !h.contains('.')) return true;
+  final m = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$').firstMatch(h);
+  if (m == null) return false;
+  final a = int.parse(m.group(1)!);
+  final b = int.parse(m.group(2)!);
+  if (a == 10 || a == 127) return true;
+  if (a == 192 && b == 168) return true;
+  if (a == 172 && b >= 16 && b <= 31) return true;
+  if (a == 169 && b == 254) return true;
+  return false;
+}
+
 const Color kEspresso = Color(0xFF4B2E20);
 const Color kCream = Color(0xFFF5EBDD);
 const Color kCaramel = Color(0xFFC68E3F);
@@ -260,7 +276,7 @@ class _SetupPageState extends State<SetupPage> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.initialUrl ?? 'http://');
+    _controller = TextEditingController(text: widget.initialUrl ?? 'https://');
   }
 
   @override
@@ -273,7 +289,8 @@ class _SetupPageState extends State<SetupPage> {
     var v = raw.trim();
     if (v.isEmpty) return null;
     if (!v.startsWith('http://') && !v.startsWith('https://')) {
-      v = 'http://$v';
+      final host = v.split('/').first.split(':').first;
+      v = (isPrivateHost(host) ? 'http://' : 'https://') + v;
     }
     while (v.endsWith('/')) {
       v = v.substring(0, v.length - 1);
@@ -286,7 +303,12 @@ class _SetupPageState extends State<SetupPage> {
   Future<void> _save() async {
     final url = _normalize(_controller.text);
     if (url == null) {
-      setState(() => _error = 'Alamat tidak valid. Contoh: http://192.168.1.5:8000');
+      setState(() => _error = 'Alamat tidak valid. Contoh: https://kasir.domainanda.com');
+      return;
+    }
+    final parsed = Uri.parse(url);
+    if (parsed.scheme == 'http' && !isPrivateHost(parsed.host)) {
+      setState(() => _error = 'Alamat di internet wajib memakai https:// (contoh: https://kasir.domainanda.com). http:// hanya untuk WiFi kafe, misalnya http://192.168.1.5:8000');
       return;
     }
     final prefs = await SharedPreferences.getInstance();
@@ -410,6 +432,23 @@ class _WebPageState extends State<WebPage> {
           if (request.url.contains('/reports/unduh/')) {
             launchUrl(Uri.parse(request.url), mode: LaunchMode.externalApplication);
             return NavigationDecision.prevent;
+          }
+          // Keamanan: hanya situs OVI sendiri yang boleh tampil di dalam aplikasi (hanya situs ini yang boleh
+          // memanggil printer lewat OviPrinter). Tautan lain (WhatsApp, Maps, dll.) dibuka di aplikasi luar.
+          final uri = Uri.tryParse(request.url);
+          if (uri != null && request.isMainFrame) {
+            final base = Uri.parse(widget.url);
+            final web = uri.scheme == 'http' || uri.scheme == 'https';
+            if (web && (uri.host != base.host || uri.port != base.port)) {
+              launchUrl(uri, mode: LaunchMode.externalApplication);
+              return NavigationDecision.prevent;
+            }
+            if (!web && uri.scheme != 'about') {
+              if (uri.scheme == 'tel' || uri.scheme == 'mailto') {
+                launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+              return NavigationDecision.prevent;
+            }
           }
           return NavigationDecision.navigate;
         },

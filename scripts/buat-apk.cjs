@@ -52,6 +52,10 @@ try {
       '<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:usesCleartextTraffic="true"'
     );
   }
+  // Data aplikasi tidak ikut dicadangkan ke akun Google / adb backup
+  if (!x.includes('allowBackup')) {
+    x = x.replace('<application', '<application android:allowBackup="false"');
+  }
   if (!x.includes('BLUETOOTH_CONNECT')) {
     const perms = [
       '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>',

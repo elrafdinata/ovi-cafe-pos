@@ -22,8 +22,12 @@ DB_PASSWORD=        # kata sandi database yang kuat, bukan kosong, bukan "root"
 5. Isi Jam buka, Catatan QRIS, Catatan transfer di Pengaturan.
 6. Jalankan `php artisan ovi:bersihkan-data-uji` (setelah backup) bila ada pesanan percobaan.
 
-## 3. APK
-- Pada APK, isi alamat server dengan **https://domain-anda** (jangan http://). APK masih menerima http:// karena dipakai di jaringan lokal.
+## 3. APK (Langkah 7z, versi 1.4.2+7; wajib dibangun ulang)
+- Alamat di internet WAJIB `https://domain-anda` (APK menolak `http://` untuk alamat publik). `http://` hanya diterima untuk WiFi kafe (192.168.x, 10.x, 172.16-31.x, localhost, *.local).
+- Hanya situs OVI sendiri yang tampil di dalam APK dan boleh memanggil printer (`OviPrinter`). Tautan lain (WhatsApp, Maps, dll.) dibuka di aplikasi luar.
+- Cadangan otomatis data aplikasi dimatikan (`allowBackup=false`).
+- Pakai alamat yang PERSIS sama dengan domain situs (mis. bila situs dialihkan ke `www.`, isi `https://www.domain-anda`), kalau tidak tautan internal dianggap situs lain dan dibuka di luar aplikasi.
+- Batas yang tetap ada: manifest masih `usesCleartextTraffic=true` (Android tidak bisa membatasi http per rentang IP); penolakan http untuk alamat publik dilakukan di dalam aplikasi.
 
 ## 4. Yang sengaja tidak dilakukan
 - Content-Security-Policy ketat untuk skrip: aplikasi memakai skrip inline dan Alpine, sehingga aturan ketat akan merusak halaman. Yang dipasang: anti-clickjacking, nosniff, referrer, HSTS, batasan form/base/object.
