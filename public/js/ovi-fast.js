@@ -7,6 +7,30 @@
   'use strict';
   var realSet = window.setTimeout;
 
+  // ---- Animasi masuk (sekali per peluncuran aplikasi) -------------------------------------------
+  // Halaman pertama setelah aplikasi dibuka: bilah atas turun, menu bawah naik, kartu naik satu per satu.
+  // Mulai SETELAH layar pembuka Flutter memudar (Flutter memanggil window.__oviGo). Di peramban biasa langsung jalan.
+  // Pengaman: isi halaman tidak pernah tersembunyi lebih dari 4 detik.
+  var html = document.documentElement, went = false;
+  window.__oviGo = function () {
+    if (went) return;
+    went = true;
+    html.classList.add('ovi-go');
+    realSet(function () { html.classList.add('ovi-noanim'); }, 1700);
+  };
+  try {
+    if (!sessionStorage.getItem('ovi_first')) {
+      sessionStorage.setItem('ovi_first', '1');
+      html.classList.add('ovi-first');
+      document.addEventListener('DOMContentLoaded', function () {
+        if (!window.OviPrinter) window.__oviGo();      // bukan di aplikasi HP: jalan sekarang
+        realSet(window.__oviGo, 4000);                 // pengaman
+      });
+    } else {
+      html.classList.add('ovi-noanim');
+    }
+  } catch (e) { html.classList.add('ovi-noanim'); }
+
   function again(ms) { realSet(function () { soft(ms); }, ms); }
 
   function swap(sel, nd) {
@@ -28,6 +52,7 @@
         if (html == null) return;
         var nd = new DOMParser().parseFromString(html, 'text/html');
         if (!nd.querySelector('main')) { location.reload(); return; }
+        html.classList.add('ovi-noanim');
         swap('main', nd); swap('.ovi-topbar', nd); swap('.ovi-bottomnav', nd);
         again(ms);
       })

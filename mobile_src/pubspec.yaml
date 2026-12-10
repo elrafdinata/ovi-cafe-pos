@@ -1,7 +1,7 @@
 name: ovi_cafe_pos
 description: Cangkang Android OVI CAFE POS (menampilkan aplikasi Laravel + cetak Bluetooth).
 publish_to: 'none'
-version: 1.3.0+4
+version: 1.4.0+5
 
 environment:
   sdk: ">=3.3.0"
@@ -22,3 +22,5 @@ flutter:
   assets:
     - assets/logo-hitam.png
     - assets/logo-putih.png
+    - assets/logo-ring.png
+    - assets/logo-text.png

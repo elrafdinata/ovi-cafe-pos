@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,9 @@ const Color kCream = Color(0xFFF5EBDD);
 const Color kCaramel = Color(0xFFC68E3F);
 const Color kPaper = Color(0xFFFFFBF5);
 const String kPrefKey = 'server_url';
+
+/// Menjadi true saat animasi pembuka mulai memudar; halaman web lalu memulai animasi masuknya.
+final ValueNotifier<bool> kIntroReveal = ValueNotifier<bool>(false);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +42,181 @@ class OviApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: kEspresso),
         scaffoldBackgroundColor: kCream,
       ),
-      home: const Gate(),
+      home: const AppRoot(),
+    );
+  }
+}
+
+/// Akar aplikasi: Gate (muat server) berjalan di bawah, animasi pembuka menutupinya lalu memudar.
+/// Karena WebView sudah mulai memuat selama animasi, tidak ada waktu tunggu tambahan.
+class AppRoot extends StatefulWidget {
+  const AppRoot({super.key});
+
+  @override
+  State<AppRoot> createState() => _AppRootState();
+}
+
+class _AppRootState extends State<AppRoot> {
+  bool _intro = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Gate(),
+        if (_intro)
+          Positioned.fill(
+            child: IntroOverlay(onDone: () {
+              if (mounted) setState(() => _intro = false);
+            }),
+          ),
+      ],
+    );
+  }
+}
+
+/// Animasi pembuka (2,3 detik), hanya memakai transform/opacity/mask agar mulus:
+///   0,00-0,92 dtk  cincin logo menggambar dirinya (mulai jam 12, searah jarum jam)
+///   0,64-1,29 dtk  tulisan "ovi cafe" muncul dari bawah sambil memudar masuk
+///   0,92-1,79 dtk  satu riak hangat (warna karamel) menyebar dari cincin; getar halus saat cincin menutup
+///   1,93-2,30 dtk  seluruh layar memudar dan sedikit membesar, menyatu dengan layar muat berlogo yang sama
+/// Bila HP diatur "kurangi animasi", animasi dilewati.
+class IntroOverlay extends StatefulWidget {
+  final VoidCallback onDone;
+  const IntroOverlay({super.key, required this.onDone});
+
+  @override
+  State<IntroOverlay> createState() => _IntroOverlayState();
+}
+
+class _IntroOverlayState extends State<IntroOverlay> with SingleTickerProviderStateMixin {
+  static const double _size = 150; // sama dengan logo pada layar muat WebPage agar sambungannya tak terlihat
+
+  late final AnimationController _c;
+  late final Animation<double> _ring;
+  late final Animation<double> _text;
+  late final Animation<double> _ripple;
+  late final Animation<double> _out;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2300));
+    _ring = CurvedAnimation(parent: _c, curve: const Interval(0.00, 0.40, curve: Curves.easeInOutCubic));
+    _text = CurvedAnimation(parent: _c, curve: const Interval(0.28, 0.56, curve: Curves.easeOutCubic));
+    _ripple = CurvedAnimation(parent: _c, curve: const Interval(0.40, 0.78, curve: Curves.easeOut));
+    _out = CurvedAnimation(parent: _c, curve: const Interval(0.84, 1.00, curve: Curves.easeInCubic));
+    _c.addListener(() {
+      if (!kIntroReveal.value && _c.value >= 0.84) kIntroReveal.value = true;
+    });
+    _c.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        kIntroReveal.value = true;
+        widget.onDone();
+      }
+    });
+
+    final skip = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (skip) {
+        kIntroReveal.value = true;
+        widget.onDone();
+      } else {
+        _c.forward();
+        Future.delayed(const Duration(milliseconds: 920), () {
+          if (mounted) HapticFeedback.lightImpact();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final fade = 1 - _out.value;
+        final scale = 1 + 0.06 * _out.value;
+        final p = _ring.value;
+        final t = _text.value;
+        final r = _ripple.value;
+        return AbsorbPointer(
+          child: Opacity(
+            opacity: fade,
+            child: ColoredBox(
+              color: kPaper,
+              // SafeArea: titik tengah sama persis dengan layar muat WebPage
+              child: SafeArea(
+                child: Center(
+                  child: Transform.scale(
+                    scale: scale,
+                    child: SizedBox(
+                      width: _size,
+                      height: _size,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          // riak hangat
+                          if (r > 0)
+                            Transform.scale(
+                              scale: 1 + 0.55 * r,
+                              child: Opacity(
+                                opacity: 0.38 * (1 - r),
+                                child: Container(
+                                  width: _size * 0.93,
+                                  height: _size * 0.93,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: kCaramel, width: 2),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          // cincin menggambar dirinya
+                          ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (Rect rect) {
+                              return SweepGradient(
+                                startAngle: 0,
+                                endAngle: 2 * math.pi,
+                                transform: const GradientRotation(-math.pi / 2),
+                                colors: const [
+                                  Colors.white,
+                                  Colors.white,
+                                  Color(0x00FFFFFF),
+                                  Color(0x00FFFFFF),
+                                ],
+                                stops: [0.0, p, math.min(p + 0.0001, 1.0), 1.0],
+                              ).createShader(rect);
+                            },
+                            child: Image.asset('assets/logo-ring.png', width: _size, height: _size),
+                          ),
+                          // tulisan "ovi cafe"
+                          Opacity(
+                            opacity: t,
+                            child: Transform.translate(
+                              offset: Offset(0, 10 * (1 - t)),
+                              child: Image.asset('assets/logo-text.png', width: _size, height: _size),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -55,7 +233,7 @@ class Gate extends StatelessWidget {
         if (!snap.hasData) {
           return Scaffold(
             backgroundColor: kPaper,
-            body: Center(child: Image.asset('assets/logo-hitam.png', width: 150)),
+            body: SafeArea(child: Center(child: Image.asset('assets/logo-hitam.png', width: 150))),
           );
         }
         final url = snap.data!.getString(kPrefKey);
@@ -225,6 +403,7 @@ class _WebPageState extends State<WebPage> {
               _splash = false;
             });
           }
+          _signalReveal();
         },
         // Unduhan Laporan (Excel/PDF) tidak bisa di WebView: buka di peramban/Unduhan HP.
         onNavigationRequest: (NavigationRequest request) {
@@ -251,6 +430,23 @@ class _WebPageState extends State<WebPage> {
     if (platform is AndroidWebViewController) {
       platform.setOnShowFileSelector((params) => _pickImage());
     }
+
+    kIntroReveal.addListener(_signalReveal);
+  }
+
+  @override
+  void dispose() {
+    kIntroReveal.removeListener(_signalReveal);
+    super.dispose();
+  }
+
+  /// Memberi tahu halaman web (ovi-fast.js: window.__oviGo) bahwa layar pembuka sudah memudar,
+  /// sehingga bilah atas, menu bawah, dan kartu naik satu per satu. Aman dipanggil berulang.
+  void _signalReveal() {
+    if (!kIntroReveal.value || !mounted) return;
+    _controller
+        .runJavaScript('window.__oviGo && window.__oviGo();')
+        .catchError((Object _) {});
   }
 
   /// Memilih gambar lewat kamera atau galeri. Hasilnya diperkecil (maks 1280 px) agar di bawah batas 2 MB.
