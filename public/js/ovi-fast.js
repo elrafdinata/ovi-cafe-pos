@@ -42,7 +42,7 @@
     var a = document.activeElement;
     if (document.hidden
         || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))
-        || document.querySelector('.fixed.inset-0.z-50, .ovi-sh')) { return again(ms); }
+        || document.querySelector('.fixed.inset-0.z-50, .ovi-sh, .ovd-sh')) { return again(ms); }
     fetch(location.href, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (r) {
         if (!r.ok || /\/login/.test(r.url)) { location.reload(); return null; }

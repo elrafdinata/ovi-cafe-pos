@@ -75,6 +75,7 @@
 
   // Dipanggil tombol Kembali (atribut onclick). Mengembalikan false bila sudah dialihkan sendiri.
   window.oviBack = function () {
+    if (window.oviCloseOverlay && window.oviCloseOverlay()) return false;   // dialog/lembar terbuka: tutup dulu
     var s = read(), u = here();
     if (s.length && s[s.length - 1].u === u) s[s.length - 1].y = window.pageYOffset || 0;
     while (s.length && s[s.length - 1].u === u) {
