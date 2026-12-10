@@ -28,6 +28,7 @@ use App\Http\Controllers\VoucherController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\EnsureOwner;
+use App\Http\Middleware\ForcePasswordChange;
 use App\Http\Middleware\EnsurePermission;
 use App\Models\BackupRecord;
 use App\Models\CashShift;
@@ -43,7 +44,7 @@ Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('/menu', [PublicController::class, 'menu'])->name('menu');
 Route::get('/t/{token}', [PublicController::class, 'tableLanding'])->where('token', '[A-Za-z0-9]+')->name('table.landing');
 Route::post('/order', [PublicController::class, 'order'])->middleware('throttle:10,1')->name('web.order');
-Route::match(['get', 'post'], '/track', [PublicController::class, 'track'])->middleware('throttle:30,1')->name('track');
+Route::match(['get', 'post'], '/track', [PublicController::class, 'track'])->middleware('throttle:15,1')->name('track');
 Route::get('/privasi', [PublicController::class, 'privacy'])->name('privacy');
 Route::post('/voucher', [VoucherCheckController::class, 'check'])->middleware('throttle:20,1')->name('web.voucher');
 
@@ -62,7 +63,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // ---------- Area aplikasi (harus login) ----------
-Route::middleware('auth')->prefix('app')->group(function () {
+Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(function () {
 
     Route::get('/', function () {
         $sum = SalesReport::summary(now()->startOfDay(), now()->endOfDay());
@@ -94,6 +95,7 @@ Route::middleware('auth')->prefix('app')->group(function () {
     // ----- Akun saya (semua pengguna): ganti password -----
     Route::get('/account', [AccountController::class, 'edit'])->name('account');
     Route::put('/account', [AccountController::class, 'update'])->name('account.update');
+    Route::put('/account/email', [AccountController::class, 'updateEmail'])->middleware('throttle:6,1')->name('account.email');
 
     // ----- Pesanan: LIHAT + CETAK -----
     Route::middleware(EnsurePermission::class . ':orders.view')->group(function () {

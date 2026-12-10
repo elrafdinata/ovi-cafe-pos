@@ -36,7 +36,7 @@
 @endif
     <link rel="stylesheet" href="{{ asset('css/ovi.css') }}?v={{ @filemtime(public_path('css/ovi.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/ovi-fast.css') }}?v={{ @filemtime(public_path('css/ovi-fast.css')) }}">
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('js/alpine.min.js') }}?v=3.14.9"></script>
     <script src="{{ asset('js/ovi-fast.js') }}?v={{ @filemtime(public_path('js/ovi-fast.js')) }}"></script>
     <script src="{{ asset('js/ovi-nav.js') }}?v={{ @filemtime(public_path('js/ovi-nav.js')) }}"></script>
 </head>

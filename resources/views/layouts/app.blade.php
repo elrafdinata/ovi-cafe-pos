@@ -26,7 +26,7 @@
 @endif
     <link rel="stylesheet" href="{{ asset('css/ovi.css') }}?v={{ @filemtime(public_path('css/ovi.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/ovi-fast.css') }}?v={{ @filemtime(public_path('css/ovi-fast.css')) }}">
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('js/alpine.min.js') }}?v=3.14.9"></script>
     <script>
     // Jembatan ke aplikasi HP (Flutter). Di browser komputer jembatan ini tidak ada.
     (function () {

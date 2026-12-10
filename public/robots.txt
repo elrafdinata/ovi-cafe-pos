@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Disallow: /app/
+Disallow: /login
+Disallow: /t/
+Disallow: /track
+Disallow: /order
+Disallow: /voucher

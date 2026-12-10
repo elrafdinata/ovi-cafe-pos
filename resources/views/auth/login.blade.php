@@ -23,7 +23,7 @@
         }
     </script>
 @endif
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('js/alpine.min.js') }}?v=3.14.9"></script>
     <style>
         @keyframes rise { from { opacity:0; transform: translateY(14px) } to { opacity:1; transform:none } }
         .rise { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }

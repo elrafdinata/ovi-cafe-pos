@@ -119,7 +119,7 @@ class StaffController extends Controller
             'name'          => ['required', 'string', 'max:80'],
             'email'         => ['required', 'email', 'max:120', Rule::unique('users', 'email')->ignore($ignoreId)],
             'phone'         => ['nullable', 'string', 'max:30'],
-            'password'      => [$passwordRequired ? 'required' : 'nullable', 'string', 'min:8', 'max:100'],
+            'password'      => [$passwordRequired ? 'required' : 'nullable', 'string', 'max:100', \App\Support\PasswordRules::rule()],
             'permissions'   => ['nullable', 'array'],
             'permissions.*' => [Rule::in(array_keys(Permissions::active()))],
         ], $messages, $attributes);

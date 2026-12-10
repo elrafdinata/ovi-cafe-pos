@@ -37,6 +37,19 @@ class ReadinessService
                 route('account'), 'Ganti password');
         }
 
+        // 1b. Keamanan server (dibaca dari konfigurasi .env)
+        $debug = (bool) config('app.debug');
+        $add('Mode debug (APP_DEBUG)', $debug ? ($production ? 'fail' : 'warn') : 'ok',
+            $debug ? 'APP_DEBUG masih true. Di server publik WAJIB false (kalau tidak, pesan error menampilkan isi konfigurasi/kata sandi).' : 'APP_DEBUG false (aman).');
+        $https = str_starts_with((string) config('app.url'), 'https://');
+        $add('Alamat situs memakai HTTPS', $https ? 'ok' : ($production ? 'fail' : 'warn'),
+            $https ? 'APP_URL memakai https://.' : 'APP_URL belum https://. Pasang SSL di hosting lalu isi APP_URL=https://domain-anda. (Di komputer sendiri/LAN, http:// tidak masalah.)');
+        $secureCookie = (bool) config('session.secure');
+        $add('Cookie sesi hanya lewat HTTPS', $secureCookie ? 'ok' : ($production ? 'fail' : 'warn'),
+            $secureCookie ? 'SESSION_SECURE_COOKIE=true.' : 'Tambahkan SESSION_SECURE_COOKIE=true di .env setelah HTTPS aktif (di komputer lokal tanpa HTTPS biarkan kosong).');
+        $add('Lingkungan aplikasi (APP_ENV)', $production ? 'ok' : 'warn',
+            $production ? 'APP_ENV=production.' : 'APP_ENV bukan production (' . app()->environment() . '). Di server publik harus production.');
+
         // 2. Akun contoh
         $sample = User::where('is_active', true)->where('email', 'like', '%@ovicafe.local')->get();
         if ($sample->isEmpty()) {

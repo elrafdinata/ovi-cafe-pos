@@ -15,9 +15,9 @@ class BackupController extends Controller
     {
         return view('backup.index', [
             'records' => BackupRecord::with('user')->latest('id')->limit(30)->get(),
-            // Tautan unduhan bertanda tangan, berlaku 10 menit, hanya dibuat di halaman ini (Owner).
+            // Tautan unduhan bertanda tangan, berlaku 3 menit, hanya dibuat di halaman ini (Owner).
             // Path-nya memuat "/reports/unduh/" sehingga APK membukanya di peramban HP yang bisa mengunduh.
-            'fileUrl' => URL::temporarySignedRoute('backup.file', now()->addMinutes(10), ['u' => auth()->id()]),
+            'fileUrl' => URL::temporarySignedRoute('backup.file', now()->addMinutes(3), ['u' => auth()->id()]),
         ]);
     }
 
