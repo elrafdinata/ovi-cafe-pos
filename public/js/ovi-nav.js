@@ -67,6 +67,9 @@
     }
     write(s);
 
+    // Dibuka lewat tombol Kembali bawaan/cache: isinya bisa LAMA. Perbarui senyap (data terbaru, gulir tetap).
+    if ((type === 'back_forward' || act === 'back') && window.oviRefreshNow) { try { window.oviRefreshNow(); } catch (e) {} }
+
     if (restoreY) {
       var go = function () { window.scrollTo(0, restoreY); };
       go(); setTimeout(go, 120); window.addEventListener('load', go, { once: true });

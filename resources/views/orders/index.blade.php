@@ -60,8 +60,9 @@
 
 @if ($tab === 'active' && $q === '')
     <script>
-        // Tab "Aktif": muat ulang otomatis tiap 30 detik agar pesanan online baru langsung terlihat.
-        setTimeout(function () { window.location.reload(); }, 30000);
+        // Tab "Aktif": diperbarui otomatis tiap 10 detik (senyap lewat ovi-fast.js, tanpa berkedip)
+        // agar pesanan online baru muncul dan pesanan yang sudah selesai/dibatalkan langsung hilang dari daftar.
+        setTimeout(function () { window.location.reload(); }, 10000);
     </script>
 @endif
 @endsection

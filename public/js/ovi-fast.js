@@ -31,38 +31,74 @@
     }
   } catch (e) { html.classList.add('ovi-noanim'); }
 
-  function again(ms) { realSet(function () { soft(ms); }, ms); }
+  // ---- Pembaruan senyap -------------------------------------------------------------------------
+  // refresh(): ambil halaman ini lagi lewat fetch, lalu ganti isi <main>, bilah atas, dan menu bawah bila berubah
+  // (posisi gulir tetap). Dipakai (1) oleh pewaktu halaman yang tadinya memuat ulang penuh, (2) saat aplikasi
+  // dibuka kembali/tab terlihat lagi, dan (3) oleh ovi-nav.js ketika halaman dibuka lewat tombol Kembali
+  // (peramban/WebView sering menampilkan salinan LAMA dari memori, mis. pesanan sudah Selesai tapi daftar Aktif belum).
+  var softMs = 0, timer = null, busy = false;
 
   function swap(sel, nd) {
     var a = document.querySelector(sel), b = nd.querySelector(sel);
     if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML;
   }
 
-  function soft(ms) {
+  function dirty() {   // ada isian yang sedang diketik/diubah pengguna?
+    var els = document.querySelectorAll('main input, main textarea, main select'), i, e;
+    for (i = 0; i < els.length; i++) {
+      e = els[i];
+      if (e.type === 'hidden' || e.type === 'submit' || e.type === 'button') continue;
+      if (e.type === 'checkbox' || e.type === 'radio') { if (e.checked !== e.defaultChecked) return true; }
+      else if (e.tagName === 'SELECT') { if (e.selectedIndex >= 0 && e.options[e.selectedIndex] && !e.options[e.selectedIndex].defaultSelected) return true; }
+      else if (e.value !== e.defaultValue) return true;
+    }
+    return false;
+  }
+
+  function arm(ms) {
+    softMs = ms;
+    if (timer) clearTimeout(timer);
+    timer = realSet(function () { refresh(true); }, ms);
+  }
+
+  function refresh(rearm) {
     var a = document.activeElement;
+    if (busy) return;
     if (document.hidden
         || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))
-        || document.querySelector('.fixed.inset-0.z-50, .ovi-sh, .ovd-sh')) { return again(ms); }
+        || document.querySelector('.fixed.inset-0.z-50, .ovi-sh, .ovd-sh')
+        || document.querySelector('.pos-root')
+        || dirty()) { if (rearm && softMs) arm(softMs); return; }
+    busy = true;
     fetch(location.href, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (r) {
-        if (!r.ok || /\/login/.test(r.url)) { location.reload(); return null; }
+        if (!r.ok || /\/login/.test(r.url)) { if (rearm) location.reload(); return null; }
         return r.text();
       })
       .then(function (teks) {
+        busy = false;
         if (teks == null) return;
         var nd = new DOMParser().parseFromString(teks, 'text/html');
-        if (!nd.querySelector('main')) { location.reload(); return; }
+        if (!nd.querySelector('main')) { if (rearm) location.reload(); return; }
         html.classList.add('ovi-noanim');
         swap('main', nd); swap('.ovi-topbar', nd); swap('.ovi-bottomnav', nd);
-        again(ms);
+        if (rearm && softMs) arm(softMs);
       })
-      .catch(function () { again(ms); });
+      .catch(function () { busy = false; if (rearm && softMs) arm(softMs); });
   }
+  window.oviRefreshNow = function () { refresh(false); };
 
+  // Aplikasi dibuka kembali / tab terlihat lagi: perbarui sekarang (hanya halaman yang punya pewaktu pembaruan).
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && softMs) refresh(true);
+  });
+
+  var origSet = window.setTimeout;
   window.setTimeout = function (fn, ms) {
     if (typeof fn === 'function' && ms >= 10000 && /location\.reload|\.reload\s*\(/.test(Function.prototype.toString.call(fn))) {
-      return realSet(function () { soft(ms); }, ms);
+      arm(ms);
+      return timer;
     }
-    return realSet.apply(this, arguments);
+    return origSet.apply(this, arguments);
   };
 })();

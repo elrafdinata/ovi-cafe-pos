@@ -39,9 +39,16 @@
             @csrf
             <input type="text" name="name" value="{{ old('name') }}" placeholder="Nama bahan (mis. Biji kopi)" required maxlength="80" class="{{ $input }}">
             <div class="grid grid-cols-2 gap-2">
-                <div>
-                    <input type="text" name="unit" value="{{ old('unit') }}" list="units" placeholder="Satuan (g, ml, pcs)" required maxlength="10" class="{{ $input }}">
-                    <datalist id="units"><option value="g"><option value="ml"><option value="pcs"><option value="kg"><option value="liter"><option value="pack"></datalist>
+                <div class="col-span-2" x-data="{ unit: @js(old('unit', '')) }">
+                    <input type="text" name="unit" x-model="unit" placeholder="Satuan (g, ml, pcs)" required maxlength="10" autocomplete="off" class="{{ $input }}">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        @foreach (['g', 'ml', 'pcs', 'kg', 'liter', 'pack'] as $u)
+                            <button type="button" x-on:click="unit = '{{ $u }}'"
+                                    x-bind:class="unit === '{{ $u }}' ? 'bg-espresso text-cream' : 'bg-white text-espresso border border-cream'"
+                                    class="ovi-plain px-3.5 h-9 rounded-full text-sm font-medium">{{ $u }}</button>
+                        @endforeach
+                    </div>
+                    <p class="text-[11px] text-espresso/70 mt-1">Pilih satuan di atas, atau ketik sendiri.</p>
                 </div>
                 <input type="number" name="initial_stock" value="{{ old('initial_stock') }}" placeholder="Stok awal" min="0" step="any" class="{{ $input }}">
                 <input type="number" name="min_stock" value="{{ old('min_stock') }}" placeholder="Stok minimum" min="0" step="any" class="{{ $input }}">
