@@ -19,7 +19,7 @@ function menuApp(cfg) {
     cartOpen: false,
     name: '', phone: '',
     serviceType: cfg.table ? 'DINE_IN' : 'TAKEAWAY',
-    address: '', notes: '', pay: cfg.table ? 'CASHIER' : 'QRIS', website: '',
+    address: '', notes: '', pay: 'CASHIER', website: '',
     voucherCode: '', voucherOk: null, voucherMsg: '', voucherBusy: false,
     busy: false, error: '', done: null,
 
@@ -192,6 +192,8 @@ function menuApp(cfg) {
 
     clearVoucher() { this.voucherOk = null; this.voucherMsg = ''; this.voucherCode = ''; },
 
+    // Bayar di kasir: untuk makan di meja dan ambil sendiri. Pesanan diantar wajib QRIS/transfer (belum ada yang bertemu kasir).
+    get cashierOk() { return !!this.cfg.table || this.serviceType !== 'DELIVERY'; },
     get phoneOk() {
       const n = this.phone.replace(/\D/g, '').length;
       // Di meja kafe (QR): nomor HP opsional, tapi bila diisi harus benar. Dari website: wajib.
@@ -440,7 +442,7 @@ function menuApp(cfg) {
                         <button type="button" x-on:click="serviceType = 'TAKEAWAY'"
                                 x-bind:class="serviceType === 'TAKEAWAY' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                                 class="rounded-lg py-2">Ambil sendiri</button>
-                        <button type="button" x-on:click="serviceType = 'DELIVERY'"
+                        <button type="button" x-on:click="serviceType = 'DELIVERY'; if (pay === 'CASHIER') pay = 'QRIS'"
                                 x-bind:class="serviceType === 'DELIVERY' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                                 class="rounded-lg py-2">Diantar</button>
                     </div>
@@ -459,8 +461,8 @@ function menuApp(cfg) {
 
                     <div>
                         <div class="pub-label">Rencana pembayaran</div>
-                        <div class="grid gap-2 text-sm" x-bind:class="cfg.table ? 'grid-cols-3' : 'grid-cols-2'">
-                            <button type="button" x-show="cfg.table" x-on:click="pay = 'CASHIER'"
+                        <div class="grid gap-2 text-sm" x-bind:class="cashierOk ? 'grid-cols-3' : 'grid-cols-2'">
+                            <button type="button" x-show="cashierOk" x-on:click="pay = 'CASHIER'"
                                     x-bind:class="pay === 'CASHIER' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                                     class="rounded-lg py-2">Di kasir</button>
                             <button type="button" x-on:click="pay = 'QRIS'"
@@ -472,8 +474,8 @@ function menuApp(cfg) {
                         </div>
                         <div x-show="pay === 'QRIS'" class="pub-note pub-note-sm mt-2" x-text="cfg.qrisNote"></div>
                         <div x-show="pay === 'TRANSFER'" class="pub-note pub-note-sm mt-2" x-text="cfg.transferNote"></div>
-                        <p x-show="cfg.table" class="text-xs text-espresso mt-1">Pembayaran dikonfirmasi oleh kasir kafe. Pesanan baru diproses setelah dikonfirmasi.</p>
-                        <p x-show="!cfg.table" class="text-xs text-espresso mt-1">Pesanan dari website dibayar lewat QRIS atau transfer. Pesanan baru diproses setelah kasir memastikan pembayaran Anda masuk.</p>
+                        <p x-show="cashierOk" class="text-xs text-espresso mt-1">Pembayaran dikonfirmasi oleh kasir kafe. Pesanan baru diproses setelah dikonfirmasi.</p>
+                        <p x-show="!cashierOk" class="text-xs text-espresso mt-1">Pesanan yang diantar dibayar lewat QRIS atau transfer. Pesanan baru diproses setelah kasir memastikan pembayaran Anda masuk.</p>
                     </div>
 
                     {{-- kolom jebakan bot --}}

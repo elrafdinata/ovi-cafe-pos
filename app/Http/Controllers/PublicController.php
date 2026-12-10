@@ -94,7 +94,7 @@ class PublicController extends Controller
             'customer_name.required'  => 'Nama wajib diisi.',
             'customer_phone.required' => 'Nomor HP wajib diisi.',
             'pay_pref.required'       => 'Pilih pembayaran lewat QRIS atau transfer.',
-            'pay_pref.in'             => 'Pesanan dari website dibayar lewat QRIS atau transfer.',
+            'pay_pref.in'             => 'Pesanan yang diantar dibayar lewat QRIS atau transfer.',
             'customer_phone.regex'    => 'Nomor HP tidak valid.',
         ]);
 
@@ -104,10 +104,10 @@ class PublicController extends Controller
             'service_type'           => ['required', Rule::in(['TAKEAWAY', 'DELIVERY', 'DINE_IN'])],
             'delivery_address'       => ['nullable', 'string', 'max:300'],
             'notes'                  => ['nullable', 'string', 'max:250'],
-            // Di meja kafe boleh bayar di kasir; pesanan dari website/rumah wajib QRIS atau transfer.
-            'pay_pref'               => $atTable
-                ? ['nullable', Rule::in(['CASHIER', 'QRIS', 'TRANSFER'])]
-                : ['required', Rule::in(['QRIS', 'TRANSFER'])],
+            // Bayar di kasir: boleh untuk makan di meja dan ambil sendiri. Pesanan DIANTAR wajib QRIS atau transfer.
+            'pay_pref'               => (! $atTable && $request->input('service_type') === 'DELIVERY')
+                ? ['required', Rule::in(['QRIS', 'TRANSFER'])]
+                : ['nullable', Rule::in(['CASHIER', 'QRIS', 'TRANSFER'])],
             'voucher_code'           => ['nullable', 'string', 'max:40'],
             'items'                  => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id'     => ['required', 'integer'],
