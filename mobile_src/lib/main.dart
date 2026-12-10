@@ -554,6 +554,24 @@ class _WebPageState extends State<WebPage> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        // Langkah 7i: pakai catatan riwayat halaman yang sama dengan tombol Kembali di layar (ovi-nav.js).
+        // Hasil: 'went' = sudah pindah ke halaman sebelumnya; 'root' = di Dashboard (keluar aplikasi);
+        // 'other' = halaman tanpa catatan (mis. login) -> pakai riwayat WebView biasa.
+        var hasil = 'other';
+        try {
+          final r = await _controller.runJavaScriptReturningResult(
+            "(function(){var b=document.querySelector('.ovi-back');"
+            "if(!b){return window.oviBack?'root':'other';}"
+            "if(window.oviBack&&window.oviBack()===false){return 'went';}"
+            "location.href=b.href;return 'went';})()",
+          );
+          hasil = r.toString();
+        } catch (_) {}
+        if (hasil.contains('went')) return;
+        if (hasil.contains('root')) {
+          SystemNavigator.pop();
+          return;
+        }
         if (await _controller.canGoBack()) {
           await _controller.goBack();
         } else {
