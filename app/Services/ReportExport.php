@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Support\BusinessDay;
 use App\Support\Fmt;
 use App\Support\Label;
 use App\Support\PdfWriter;
@@ -20,9 +21,12 @@ class ReportExport
     {
         $r = SalesReport::summary($from, $to);
 
+        // Daftar pesanan memakai hari operasional yang sama dengan ringkasan (lihat BusinessDay).
+        [$wf, $wt] = BusinessDay::window($from, $to);
+
         $orders = DB::table('orders')
             ->leftJoin('users', 'users.id', '=', 'orders.created_by')
-            ->whereBetween('orders.created_at', [$from, $to])
+            ->whereBetween('orders.created_at', [$wf, $wt])
             ->orderBy('orders.created_at')
             ->limit(self::MAX_ORDERS)
             ->select([
@@ -38,7 +42,7 @@ class ReportExport
 
         $products = DB::table('order_items')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->whereBetween('orders.created_at', [$from, $to])
+            ->whereBetween('orders.created_at', [$wf, $wt])
             ->where('orders.status', '!=', 'CANCELLED')
             ->where('orders.payment_status', 'PAID')
             ->groupBy('order_items.name_snapshot')

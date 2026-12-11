@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\PurchaseOrder;
+use App\Support\BusinessDay;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -20,8 +21,11 @@ class FinanceReport
 {
     public static function profit(Carbon $from, Carbon $to): array
     {
+        // Penjualan dan HPP mengikuti hari operasional; pengeluaran/modal/penarikan memakai kolom tanggalnya sendiri.
+        [$wf, $wt] = BusinessDay::window($from, $to);
+
         $sales = DB::table('orders')
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [$wf, $wt])
             ->where('status', '!=', 'CANCELLED')
             ->where('payment_status', 'PAID')
             ->selectRaw('COUNT(*) as n, COALESCE(SUM(subtotal),0) as subtotal, COALESCE(SUM(discount),0) as discount,
@@ -31,13 +35,13 @@ class FinanceReport
         $netSales = (int) $sales->subtotal - (int) $sales->discount;
 
         $hpp = (int) round((float) DB::table('stock_movements')
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [$wf, $wt])
             ->whereIn('type', ['OUT_SALE', 'RETURN_SALE'])
             ->selectRaw('COALESCE(SUM(-qty_change * COALESCE(unit_cost, 0)), 0) as v')
             ->value('v'));
 
         $waste = (int) round((float) DB::table('stock_movements')
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [$wf, $wt])
             ->where('type', 'WASTE')
             ->selectRaw('COALESCE(SUM(-qty_change * COALESCE(unit_cost, 0)), 0) as v')
             ->value('v'));

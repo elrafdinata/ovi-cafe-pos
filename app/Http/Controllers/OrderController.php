@@ -9,7 +9,9 @@ use App\Models\Setting;
 use App\Services\EscPos;
 use App\Services\OrderWorkflow;
 use App\Support\Audit;
+use App\Support\BusinessDay;
 use App\Support\Msg;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +21,15 @@ class OrderController extends Controller
     {
         $tab  = $request->query('tab', 'active');
         $q    = trim((string) $request->query('q', ''));
-        $date = $request->query('date') ?: now()->toDateString();
+        $date = $request->query('date') ?: BusinessDay::today()->toDateString();
+        // Tab Hari ini/Selesai/Batal memakai hari operasional (jam batas di Pengaturan), bukan pukul 00.00.
+        try {
+            $day = Carbon::parse($date);
+        } catch (\Throwable $e) {
+            $day = BusinessDay::today();
+            $date = $day->toDateString();
+        }
+        $window = BusinessDay::window($day, $day);
 
         if (! in_array($tab, ['active', 'today', 'done', 'cancelled'], true)) {
             $tab = 'active';
@@ -37,11 +47,11 @@ class OrderController extends Controller
         } elseif ($tab === 'active') {
             $query->whereIn('status', OrderWorkflow::ACTIVE);
         } elseif ($tab === 'today') {
-            $query->whereDate('created_at', $date);
+            $query->whereBetween('created_at', $window);
         } elseif ($tab === 'done') {
-            $query->where('status', 'COMPLETED')->whereDate('created_at', $date);
+            $query->where('status', 'COMPLETED')->whereBetween('created_at', $window);
         } else {
-            $query->where('status', 'CANCELLED')->whereDate('created_at', $date);
+            $query->where('status', 'CANCELLED')->whereBetween('created_at', $window);
         }
 
         return view('orders.index', [

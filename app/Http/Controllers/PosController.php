@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\OrderException;
+use App\Models\CashShift;
 use App\Models\Category;
 use App\Models\DiningTable;
 use App\Models\Product;
@@ -16,6 +17,11 @@ class PosController extends Controller
 {
     public function index(Request $request)
     {
+        // Langkah 8r: kasir baru bisa dipakai bila ada shift yang terbuka.
+        if (! CashShift::where('status', 'OPEN')->exists()) {
+            return view('pos.need-shift', ['canOpen' => $request->user()->can_do('cash_shift.open')]);
+        }
+
         $categories = Category::where('is_active', true)
             ->orderBy('sort_order')->orderBy('name')
             ->get(['id', 'name']);

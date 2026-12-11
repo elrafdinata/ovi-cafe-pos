@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\OrderException;
+use App\Models\CashShift;
 use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
@@ -107,6 +108,11 @@ class OrderWorkflow
 
     public function pay(Order $order, string $method, int $received, User $user): void
     {
+        // Langkah 8r: menerima pembayaran wajib di dalam shift yang terbuka.
+        if (! CashShift::where('status', 'OPEN')->exists()) {
+            throw new OrderException('Shift kasir belum dibuka. Buka shift dulu (menu Kas & shift) sebelum mencatat transaksi.');
+        }
+
         DB::transaction(function () use ($order, $method, $received, $user) {
             $o = Order::lockForUpdate()->findOrFail($order->id);
 

@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Support\BusinessDay;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Laporan penjualan berdasarkan TANGGAL PESANAN.
+ * Laporan penjualan berdasarkan TANGGAL PESANAN menurut HARI OPERASIONAL (lihat BusinessDay:
+ * hari berganti pada jam batas, bukan pukul 00.00). $from dan $to adalah TANGGAL (jam diabaikan).
  *  - Penjualan = pesanan LUNAS yang tidak dibatalkan.
  *  - "Belum dibayar" = pesanan tidak dibatalkan yang masih UNPAID.
  */
@@ -14,6 +16,8 @@ class SalesReport
 {
     public static function summary(Carbon $from, Carbon $to): array
     {
+        [$from, $to] = BusinessDay::window($from, $to);
+
         $orders = fn () => DB::table('orders')->whereBetween('created_at', [$from, $to]);
 
         $paid = $orders()
@@ -58,13 +62,15 @@ class SalesReport
             ->selectRaw('service_type, COUNT(*) as n, SUM(total) as total')
             ->get();
 
+        // Dikelompokkan di PHP (bukan SQL) agar pergantian hari mengikuti jam batas operasional.
         $byDay = $orders()
             ->where('status', '!=', 'CANCELLED')
             ->where('payment_status', 'PAID')
-            ->groupByRaw('DATE(created_at)')
-            ->orderByRaw('DATE(created_at)')
-            ->selectRaw('DATE(created_at) as d, COUNT(*) as n, SUM(total) as total')
-            ->get();
+            ->get(['created_at', 'total'])
+            ->groupBy(fn ($o) => BusinessDay::dateOf($o->created_at))
+            ->map(fn ($g, $d) => (object) ['d' => (string) $d, 'n' => $g->count(), 'total' => (int) $g->sum('total')])
+            ->sortKeys()
+            ->values();
 
         return [
             'paid_count'      => (int) $paid->n,

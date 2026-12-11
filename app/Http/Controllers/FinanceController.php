@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\FinanceReport;
 use App\Services\ReportExport;
+use App\Support\BusinessDay;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -13,13 +14,14 @@ class FinanceController extends Controller
     public function index()
     {
         return view('finance.index', [
-            'r' => FinanceReport::profit(now()->startOfMonth(), now()->endOfDay()),
+            'r' => FinanceReport::profit(BusinessDay::today()->startOfMonth(), BusinessDay::today()->endOfDay()),
         ]);
     }
 
     public function profit(Request $request)
     {
         [$from, $to] = $this->range($request);
+        $t = BusinessDay::today(); // tanggal hari operasional sekarang
         [$pf, $pt] = ReportExport::previousRange($from, $to);
 
         $dl = fn (string $format) => URL::temporarySignedRoute(
@@ -37,10 +39,10 @@ class FinanceController extends Controller
             'xlsxUrl' => $dl('xlsx'),
             'pdfUrl'  => $dl('pdf'),
             'quick'   => [
-                'Hari ini'   => [now()->toDateString(), now()->toDateString()],
-                '7 hari'     => [now()->subDays(6)->toDateString(), now()->toDateString()],
-                'Bulan ini'  => [now()->startOfMonth()->toDateString(), now()->toDateString()],
-                'Bulan lalu' => [now()->subMonthNoOverflow()->startOfMonth()->toDateString(), now()->subMonthNoOverflow()->endOfMonth()->toDateString()],
+                'Hari ini'   => [$t->toDateString(), $t->toDateString()],
+                '7 hari'     => [$t->copy()->subDays(6)->toDateString(), $t->toDateString()],
+                'Bulan ini'  => [$t->copy()->startOfMonth()->toDateString(), $t->toDateString()],
+                'Bulan lalu' => [$t->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(), $t->copy()->subMonthNoOverflow()->endOfMonth()->toDateString()],
             ],
         ]);
     }
@@ -77,8 +79,8 @@ class FinanceController extends Controller
             'to'   => ['nullable', 'date'],
         ]);
 
-        $from = $request->filled('from') ? Carbon::parse($request->query('from'))->startOfDay() : now()->startOfMonth();
-        $to   = $request->filled('to')   ? Carbon::parse($request->query('to'))->endOfDay()     : now()->endOfDay();
+        $from = $request->filled('from') ? Carbon::parse($request->query('from'))->startOfDay() : BusinessDay::today()->startOfMonth();
+        $to   = $request->filled('to')   ? Carbon::parse($request->query('to'))->endOfDay()     : BusinessDay::today()->endOfDay();
 
         if ($from->gt($to)) {
             [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];

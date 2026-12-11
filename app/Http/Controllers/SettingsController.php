@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Setting;
 use App\Support\Audit;
 use App\Support\Msg;
+use App\Support\BusinessDay;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,7 @@ class SettingsController extends Controller
         }
         $values['allow_negative_stock'] = Setting::get('allow_negative_stock', '0');
         $values['online_ordering'] = Setting::get('online_ordering', '1');
+        $values['business_day_start'] = BusinessDay::startLabel();
 
         return view('settings.index', ['v' => $values]);
     }
@@ -45,6 +47,7 @@ class SettingsController extends Controller
             'service_percent'     => 'Service charge (%)',
             'paper_width'         => 'Ukuran kertas',
             'order_number_prefix' => 'Awalan nomor pesanan',
+            'business_day_start'  => 'Jam pergantian hari laporan',
             'receipt_footer'      => 'Kalimat penutup struk',
             'qris_note'           => 'Catatan QRIS',
             'transfer_note'       => 'Catatan transfer',
@@ -60,6 +63,7 @@ class SettingsController extends Controller
             'service_percent'     => ['required', 'numeric', 'min:0', 'max:100'],
             'paper_width'         => ['required', Rule::in(['58', '80'])],
             'order_number_prefix' => ['required', 'alpha_num', 'max:10'],
+            'business_day_start'  => ['required', 'date_format:H:i'],
             'receipt_footer'      => ['nullable', 'string', 'max:120'],
             'qris_note'           => ['nullable', 'string', 'max:200'],
             'transfer_note'       => ['nullable', 'string', 'max:200'],
@@ -68,6 +72,7 @@ class SettingsController extends Controller
         foreach (self::KEYS as $k) {
             Setting::put($k, (string) ($data[$k] ?? ''));
         }
+        Setting::put('business_day_start', $data['business_day_start']);
         Setting::put('allow_negative_stock', $request->boolean('allow_negative_stock') ? '1' : '0');
         Setting::put('online_ordering', $request->boolean('online_ordering') ? '1' : '0');
 

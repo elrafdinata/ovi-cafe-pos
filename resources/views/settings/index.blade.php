@@ -90,6 +90,23 @@
     </div>
 
     <div class="bg-white border border-cream rounded-xl p-3 space-y-3">
+        <div class="font-medium">Hari laporan (lewat tengah malam)</div>
+        @php
+            $bds = old('business_day_start', $v['business_day_start']);
+            $bdOpts = collect(range(3, 12))->map(fn ($h) => sprintf('%02d:00', $h))->push($bds)->unique()->sort()->values();
+        @endphp
+        <div>
+            <label class="block text-sm mb-1">Hari baru dimulai pukul</label>
+            <select name="business_day_start" class="{{ $input }}">
+                @foreach ($bdOpts as $o)
+                    <option value="{{ $o }}" @selected($bds === $o)>{{ $o }}</option>
+                @endforeach
+            </select>
+        </div>
+        <p class="text-xs text-espresso">Penjualan sebelum jam ini dihitung ke hari sebelumnya. Contoh dengan jam 09:00: buka Senin 10:00, tutup Selasa 02:00 tercatat hari Senin; transaksi Selasa 09:00 ke atas tercatat hari Selasa. Pergantian hari berjalan otomatis, walau shift belum ditutup.</p>
+    </div>
+
+    <div class="bg-white border border-cream rounded-xl p-3 space-y-3">
         <div class="font-medium">Pembayaran non-tunai (teks yang tampil di kasir)</div>
         <div>
             <label class="block text-sm mb-1">Catatan QRIS</label>

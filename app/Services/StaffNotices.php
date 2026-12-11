@@ -7,6 +7,7 @@ use App\Models\CashShift;
 use App\Models\Ingredient;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\BusinessDay;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -38,11 +39,18 @@ class StaffNotices
 
         if ($user->can_do('cash_shift.open')) {
             $shift = CashShift::where('status', 'OPEN')->latest('id')->first();
-            $items[] = $shift
-                ? ['icon' => 'cash', 'level' => 'info', 'title' => 'Shift sedang terbuka',
-                    'text' => 'Dibuka sejak ' . $shift->opened_at->format('d/m H:i') . '.', 'url' => route('shifts'), 'cta' => 'Kas & shift']
-                : ['icon' => 'cash', 'level' => 'info', 'title' => 'Belum ada shift terbuka',
-                    'text' => 'Buka shift bila ingin mencatat kas laci.', 'url' => route('shifts'), 'cta' => 'Buka shift'];
+            if ($shift && $shift->opened_at->lt(BusinessDay::currentStart())) {
+                // Langkah 8r: shift dibuka sebelum hari operasional yang sedang berjalan dimulai.
+                $items[] = ['icon' => 'alert', 'level' => 'urgent', 'title' => 'Shift kemarin belum ditutup',
+                    'text' => 'Dibuka ' . $shift->opened_at->format('d/m H:i') . ', sudah lewat batas hari (' . BusinessDay::startLabel() . '). Tutup shift agar kas laci cocok.',
+                    'url' => route('shifts'), 'cta' => 'Tutup shift'];
+            } else {
+                $items[] = $shift
+                    ? ['icon' => 'cash', 'level' => 'info', 'title' => 'Shift sedang terbuka',
+                        'text' => 'Dibuka sejak ' . $shift->opened_at->format('d/m H:i') . '.', 'url' => route('shifts'), 'cta' => 'Kas & shift']
+                    : ['icon' => 'cash', 'level' => 'info', 'title' => 'Belum ada shift terbuka',
+                        'text' => 'Buka shift dulu sebelum mencatat transaksi di kasir.', 'url' => route('shifts'), 'cta' => 'Buka shift'];
+            }
         }
 
         if ($user->isOwner()) {

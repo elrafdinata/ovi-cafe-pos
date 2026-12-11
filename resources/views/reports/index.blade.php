@@ -9,7 +9,8 @@
     $same = $from->isSameDay($to);
 @endphp
 
-<h2 class="text-xl font-bold mb-3">Laporan penjualan</h2>
+<h2 class="text-xl font-bold mb-1">Laporan penjualan</h2>
+<p class="text-xs text-espresso/70 mb-3">Satu hari = pukul {{ $dayStart }} sampai {{ $dayStart }} esok harinya. Penjualan lewat tengah malam masuk ke hari buka.</p>
 
 <div class="flex gap-2 overflow-x-auto mb-3 text-sm">
     @foreach ($quick as $label => [$f, $t])

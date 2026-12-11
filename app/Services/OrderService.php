@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\OrderException;
+use App\Models\CashShift;
 use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -22,6 +23,11 @@ class OrderService
      */
     public function createFromPos(array $data, User $user): Order
     {
+        // Langkah 8r: transaksi kasir wajib di dalam shift yang terbuka (pesanan dari website tidak lewat sini).
+        if (! CashShift::where('status', 'OPEN')->exists()) {
+            throw new OrderException('Shift kasir belum dibuka. Buka shift dulu (menu Kas & shift) sebelum mencatat transaksi.');
+        }
+
         return DB::transaction(function () use ($data, $user) {
             $lines    = $this->buildLines($data['items']);
             $subtotal = (int) array_sum(array_column($lines, 'line_total'));

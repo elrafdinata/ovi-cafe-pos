@@ -35,6 +35,7 @@ use App\Models\CashShift;
 use App\Models\Ingredient;
 use App\Models\Order;
 use App\Services\SalesReport;
+use App\Support\BusinessDay;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -66,8 +67,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(function () {
 
     Route::get('/', function () {
-        $sum = SalesReport::summary(now()->startOfDay(), now()->endOfDay());
-        $weekRows = SalesReport::summary(now()->subDays(6)->startOfDay(), now()->endOfDay())['by_day']->keyBy('d');
+        $bd = BusinessDay::today(); // hari operasional (batas jam di Pengaturan), bukan pukul 00.00
+        $sum = SalesReport::summary($bd->copy(), $bd->copy()->endOfDay());
+        $weekRows = SalesReport::summary($bd->copy()->subDays(6), $bd->copy()->endOfDay())['by_day']->keyBy('d');
         $user = auth()->user();
 
         return view('dashboard', [
@@ -78,8 +80,8 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
             'pendingCount' => Order::where('status', 'PENDING')->count(),
             'shift'        => CashShift::where('status', 'OPEN')->latest('id')->first(),
             'lastBackup'   => $user->isOwner() ? BackupRecord::latest('id')->first() : null,
-            'week'         => collect(range(6, 0))->map(function ($i) use ($weekRows) {
-                $d   = now()->subDays($i);
+            'week'         => collect(range(6, 0))->map(function ($i) use ($weekRows, $bd) {
+                $d   = $bd->copy()->subDays($i);
                 $row = $weekRows->get($d->toDateString());
 
                 return ['label' => $d->translatedFormat('D'), 'date' => $d->format('d/m'), 'total' => (int) ($row->total ?? 0), 'today' => $i === 0];

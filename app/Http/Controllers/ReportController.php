@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ReportExport;
+use App\Support\BusinessDay;
 use App\Services\SalesReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ class ReportController extends Controller
     public function index(Request $request)
     {
         [$from, $to] = $this->range($request);
+        $t = BusinessDay::today(); // tanggal hari operasional sekarang
 
         // Tautan unduhan bertanda tangan (berlaku 15 menit) agar bisa dibuka di peramban HP tanpa login ulang.
         $dl = fn (string $format) => URL::temporarySignedRoute(
@@ -26,11 +28,12 @@ class ReportController extends Controller
             'r'     => SalesReport::summary($from, $to),
             'xlsxUrl' => $dl('xlsx'),
             'pdfUrl'  => $dl('pdf'),
+            'dayStart' => BusinessDay::startLabel(),
             'quick' => [
-                'Hari ini'  => [now()->toDateString(), now()->toDateString()],
-                'Kemarin'   => [now()->subDay()->toDateString(), now()->subDay()->toDateString()],
-                '7 hari'    => [now()->subDays(6)->toDateString(), now()->toDateString()],
-                'Bulan ini' => [now()->startOfMonth()->toDateString(), now()->toDateString()],
+                'Hari ini'  => [$t->toDateString(), $t->toDateString()],
+                'Kemarin'   => [$t->copy()->subDay()->toDateString(), $t->copy()->subDay()->toDateString()],
+                '7 hari'    => [$t->copy()->subDays(6)->toDateString(), $t->toDateString()],
+                'Bulan ini' => [$t->copy()->startOfMonth()->toDateString(), $t->toDateString()],
             ],
         ]);
     }
@@ -68,8 +71,8 @@ class ReportController extends Controller
             'to'   => ['nullable', 'date'],
         ]);
 
-        $from = $request->filled('from') ? Carbon::parse($request->query('from'))->startOfDay() : now()->startOfDay();
-        $to   = $request->filled('to')   ? Carbon::parse($request->query('to'))->endOfDay()     : now()->endOfDay();
+        $from = $request->filled('from') ? Carbon::parse($request->query('from'))->startOfDay() : BusinessDay::today();
+        $to   = $request->filled('to')   ? Carbon::parse($request->query('to'))->endOfDay()     : BusinessDay::today()->endOfDay();
 
         if ($from->gt($to)) {
             [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
