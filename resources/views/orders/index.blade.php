@@ -4,8 +4,10 @@
 @section('content')
 @php
     $tabs = ['active' => 'Aktif', 'today' => 'Per tanggal', 'done' => 'Selesai', 'cancelled' => 'Dibatalkan'];
+    $pays = ['all' => 'Semua', 'unpaid' => 'Belum dibayar', 'paid' => 'Sudah dibayar'];
+    $keep = ['date' => $date, 'pay' => $pay === 'all' ? null : $pay];
 
-    // Langkah 8z (halaman Pesanan): data untuk mode "Pilih" (satukan pesanan belum dibayar).
+    // Langkah 8z (halaman Pesanan): data untuk menyatukan pesanan belum dibayar.
     // Aturan SAMA dengan server (OrderService::mergeUnpaid): belum dibayar, status Dikonfirmasi/Diproses/Siap, tanpa voucher.
     $canMerge = auth()->user()->can_do('pos.use');
     $mergeItems = [];
@@ -27,18 +29,21 @@
             'number' => $o->order_number,
             'where'  => trim(($o->table ? 'Meja ' . $o->table->label : \App\Support\Label::service($o->service_type))
                         . ($o->customer_name ? ' · ' . $o->customer_name : '')),
+            'tid'    => $o->table ? $o->dining_table_id : null,
+            'tlabel' => $o->table ? 'Meja ' . $o->table->label : null,
             'total'  => (int) $o->total,
             'ok'     => $reason === null,
         ];
     }
     $eligibleCount = collect($mergeItems)->where('ok', true)->count();
-    $showMerge = $canMerge && $eligibleCount >= 2;
+    $showMerge  = $canMerge && $eligibleCount >= 2;
+    $autoSelect = $showMerge && $pay === 'unpaid';   // di filter "Belum dibayar" kotak centang langsung tampil
 @endphp
 
 <script>
-function ordersMerge(items) {
+function ordersMerge(items, auto) {
   return {
-    items: items, mode: false, sel: [], confirm: false, busy: false, err: '', ok: '',
+    items: items, auto: auto, mode: auto, sel: [], confirm: false, busy: false, err: '', ok: '',
 
     init() {
       try {
@@ -57,8 +62,25 @@ function ordersMerge(items) {
     get dest() { return this.chosen[0] || null; },
     get sum() { return this.chosen.reduce((s, o) => s + Number(o.total || 0), 0); },
 
+    // Pintasan: satu meja yang punya 2 pesanan atau lebih yang bisa disatukan
+    get tableGroups() {
+      const g = {};
+      this.items.filter(o => o.ok && o.tid).forEach(o => {
+        (g[o.tid] = g[o.tid] || { tid: o.tid, label: o.tlabel, ids: [], total: 0 });
+        g[o.tid].ids.push(o.id); g[o.tid].total += Number(o.total || 0);
+      });
+      return Object.values(g).filter(x => x.ids.length >= 2).map(x => ({ ...x, ids: x.ids.sort((a, b) => a - b).slice(0, 10) }));
+    },
+
     start() { this.mode = true; this.sel = []; this.err = ''; this.ok = ''; this.confirm = false; },
-    stop() { this.mode = false; this.sel = []; this.err = ''; this.confirm = false; },
+    stop() { this.sel = []; this.err = ''; this.confirm = false; if (!this.auto) this.mode = false; },
+
+    quick(g) {
+      if (this.busy) return;
+      this.mode = true; this.err = ''; this.ok = '';
+      this.sel = g.ids.slice();
+      this.confirm = true;
+    },
 
     toggle(id) {
       if (!this.can(id) || this.busy) return;
@@ -68,15 +90,16 @@ function ordersMerge(items) {
       this.sel = [...this.sel, id];
     },
 
+    // Mode "Pilih" manual: mengetuk kartu = memilih. Mode otomatis (filter Belum dibayar): hanya kotak yang memilih, kartu tetap membuka detail.
     tap(ev, id) {
-      if (!this.mode) return;
+      if (!this.mode || this.auto) return;
       ev.preventDefault();
       this.toggle(id);
     },
 
     cardClass(id) {
       if (this.mode && this.sel.includes(id)) return 'border-caramel';
-      if (this.mode && !this.can(id)) return 'border-cream opacity-50';
+      if (this.mode && !this.can(id)) return 'border-cream opacity-60';
       return 'border-cream';
     },
 
@@ -102,7 +125,7 @@ function ordersMerge(items) {
           const msg = data.order.merged.join(' + ') + ' disatukan ke ' + data.order.number
             + ' (' + data.order.qty + ' porsi dipindah). Total baru ' + this.rp(data.order.total) + '.';
           try { sessionStorage.setItem('ovi_merge_ok', msg); } catch (e) {}
-          this.mode = false; this.confirm = false; this.sel = [];
+          this.confirm = false; this.sel = [];
           location.reload();
           return;
         }
@@ -120,37 +143,48 @@ function ordersMerge(items) {
 }
 </script>
 
-<div x-data="ordersMerge({{ \Illuminate\Support\Js::from($mergeItems) }})">
+<div x-data="ordersMerge({{ \Illuminate\Support\Js::from($mergeItems) }}, {{ $autoSelect ? 'true' : 'false' }})">
 
 <div class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Pesanan</h2>
-    @if ($showMerge)
+    @if ($showMerge && ! $autoSelect)
         <button type="button" x-show="!mode" x-on:click="start()"
-                class="rounded-full bg-cream text-espresso px-4 py-2 text-sm font-semibold">Pilih</button>
+                class="rounded-full bg-cream text-espresso px-5 py-2.5 text-sm font-semibold">Pilih</button>
         <button type="button" x-show="mode" style="display:none" x-on:click="stop()"
-                class="rounded-full bg-espresso text-cream px-4 py-2 text-sm font-semibold">Batal</button>
+                class="rounded-full bg-espresso text-cream px-5 py-2.5 text-sm font-semibold">Batal</button>
     @endif
 </div>
 
 {{-- Pesan hasil / galat satukan pesanan --}}
 <div x-show="ok" style="display:none" class="mb-3 bg-green-100 text-green-800 text-sm rounded-lg p-3" x-text="ok"></div>
 <div x-show="err" style="display:none" class="mb-3 bg-red-100 text-red-800 text-sm rounded-lg p-3" x-text="err"></div>
-<div x-show="mode" style="display:none" class="mb-3 bg-cream text-espresso text-xs rounded-lg p-3">
-    Ketuk pesanan yang mau disatukan (belum dibayar, bukan voucher). Pesanan paling lama menjadi tujuan; meja dan jenis layanan mengikuti pesanan tujuan.
-</div>
 
-{{-- Penanda: selama mode Pilih, pembaruan otomatis daftar dijeda (ovi-fast.js melewati halaman yang punya jendela terbuka) --}}
-<template x-if="mode"><div class="fixed inset-0 z-50" style="display:none;pointer-events:none"></div></template>
+{{-- Penanda: selama ada pilihan, pembaruan otomatis daftar dijeda (ovi-fast.js melewati halaman yang punya jendela terbuka) --}}
+<template x-if="mode && (!auto || sel.length > 0 || confirm)"><div class="fixed inset-0 z-50" style="display:none;pointer-events:none"></div></template>
 
 <div class="flex gap-2 overflow-x-auto mb-3 text-sm">
     @foreach ($tabs as $key => $label)
-        <a href="{{ route('orders', ['tab' => $key, 'date' => $date]) }}"
+        <a href="{{ route('orders', ['tab' => $key] + $keep) }}"
            class="px-4 py-2 rounded-full whitespace-nowrap {{ ($tab === $key && $q === '') ? 'bg-espresso text-cream' : 'bg-cream text-espresso' }}">{{ $label }}</a>
+    @endforeach
+</div>
+
+{{-- Saring pembayaran --}}
+<div class="flex gap-2 overflow-x-auto mb-3 text-sm">
+    @foreach ($pays as $key => $label)
+        <a href="{{ route('orders', ['tab' => $tab, 'date' => $date, 'q' => $q !== '' ? $q : null, 'pay' => $key === 'all' ? null : $key]) }}"
+           class="px-4 py-2 rounded-full whitespace-nowrap inline-flex items-center gap-1.5 border-2 {{ $pay === $key ? 'border-caramel bg-white text-espresso font-semibold' : 'border-transparent bg-cream text-espresso' }}">
+            {{ $label }}
+            @if ($key === 'unpaid' && $unpaidCount > 0)
+                <span class="min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-xs font-bold inline-flex items-center justify-center">{{ $unpaidCount }}</span>
+            @endif
+        </a>
     @endforeach
 </div>
 
 <form method="GET" action="{{ route('orders') }}" class="flex gap-2 mb-4">
     <input type="hidden" name="tab" value="{{ $tab }}">
+    @if ($pay !== 'all') <input type="hidden" name="pay" value="{{ $pay }}"> @endif
     <input type="text" name="q" value="{{ $q }}" placeholder="Cari nomor / nama / HP…"
            class="flex-1 min-w-0 rounded-lg border border-cream bg-white px-3 py-2">
     @if ($tab !== 'active')
@@ -163,61 +197,91 @@ function ordersMerge(items) {
     <p class="text-xs text-espresso mb-2">Hasil pencarian "{{ $q }}" (semua tanggal dan status).</p>
 @endif
 
-@forelse ($orders as $o)
-    <div class="bg-white border-2 rounded-xl mb-2 overflow-hidden" x-bind:class="cardClass({{ $o->id }})">
-        <a href="{{ route('orders.show', $o) }}" class="block p-3" x-on:click="tap($event, {{ $o->id }})">
-            <div class="flex items-start gap-3">
-                @if ($showMerge)
-                    <span x-show="mode && can({{ $o->id }})" style="display:none;width:1.5rem;height:1.5rem"
-                          class="shrink-0 mt-0.5 rounded-md border-2 flex items-center justify-center text-sm font-bold leading-none"
-                          x-bind:class="sel.includes({{ $o->id }}) ? 'bg-caramel border-caramel text-white' : 'bg-white border-espresso text-transparent'">✓</span>
-                @endif
-                <div class="flex-1 min-w-0">
-                    <div class="flex justify-between items-start">
-                        <div class="font-bold">{{ $o->order_number }}</div>
-                        <div class="text-xs text-espresso">{{ $o->created_at->format('d/m H:i') }}</div>
-                    </div>
-                    <div class="text-xs text-espresso mt-1">
-                        {{ \App\Support\Label::service($o->service_type) }}
-                        @if ($o->table) · {{ $o->table->label }} @endif
-                        @if ($o->customer_name) · {{ $o->customer_name }} @endif
-                        · {{ $o->items_count }} item
-                    </div>
-                    <div class="flex justify-between items-center mt-2">
-                        <div class="flex gap-1">
-                            <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Label::statusClass($o->status) }}">{{ \App\Support\Label::status($o->status) }}</span>
-                            <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Label::paymentClass($o->payment_status) }}">{{ \App\Support\Label::payment($o->payment_status) }}</span>
-                        </div>
-                        <div class="font-bold text-espresso">Rp {{ number_format($o->total, 0, ',', '.') }}</div>
-                    </div>
-                    @if ($showMerge && $reasons[$o->id])
-                        <div x-show="mode" style="display:none" class="text-xs text-espresso mt-1">Tidak bisa disatukan: {{ $reasons[$o->id] }}.</div>
-                    @endif
-                </div>
+@if ($showMerge)
+    {{-- Pintasan satu ketukan: meja yang punya 2 pesanan atau lebih yang belum dibayar --}}
+    <template x-for="g in tableGroups" x-bind:key="g.tid">
+        <div x-show="sel.length === 0 && !confirm" class="mb-3 rounded-xl border-2 border-caramel bg-white p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0 text-sm">
+                <div class="font-bold text-espresso" x-text="g.label + ' punya ' + g.ids.length + ' pesanan belum dibayar'"></div>
+                <div class="text-xs text-espresso" x-text="'Total ' + rp(g.total) + ' · bisa disatukan menjadi satu tagihan'"></div>
             </div>
-        </a>
+            <button type="button" x-on:click="quick(g)" class="shrink-0 rounded-xl bg-espresso text-cream px-4 py-2.5 text-sm font-bold">Satukan</button>
+        </div>
+    </template>
+
+    <div x-show="mode && sel.length === 0 && !auto" style="display:none" class="mb-3 bg-cream text-espresso text-xs rounded-lg p-3">
+        Ketuk pesanan yang mau disatukan (belum dibayar, bukan voucher). Pesanan paling lama menjadi tujuan; meja dan jenis layanan mengikuti pesanan tujuan.
     </div>
-@empty
+    <div x-show="auto && sel.length === 0" style="display:none" class="mb-3 bg-cream text-espresso text-xs rounded-lg p-3">
+        Centang kotak di kartu untuk menyatukan 2 pesanan atau lebih. Pesanan paling lama menjadi tujuan; meja dan jenis layanan mengikuti pesanan tujuan.
+    </div>
+@endif
+
+@if ($orders->count())
+    {{-- 1 kolom di HP, 2 kolom di tablet, 3 kolom di layar lebar (otomatis menurut lebar yang tersedia) --}}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:.5rem;align-items:start">
+    @foreach ($orders as $o)
+        @php $due = $o->payment_status === 'UNPAID' && $o->status !== 'CANCELLED'; @endphp
+        <div class="bg-white border-2 rounded-xl overflow-hidden" x-bind:class="cardClass({{ $o->id }})"
+             @if ($due) style="border-left-width:6px;border-left-color:#dc2626" @endif>
+            <a href="{{ route('orders.show', $o) }}" class="block p-3" x-on:click="tap($event, {{ $o->id }})">
+                <div class="flex items-start gap-3">
+                    @if ($showMerge)
+                        {{-- Area ketuk dibuat besar (nyaman di tablet); di mode otomatis hanya kotak ini yang memilih --}}
+                        <span x-show="mode && can({{ $o->id }})" style="display:none;padding:.6rem;margin:-.6rem -.2rem -.6rem -.6rem"
+                              class="shrink-0" x-on:click.prevent.stop="toggle({{ $o->id }})">
+                            <span style="width:1.6rem;height:1.6rem" class="rounded-md border-2 flex items-center justify-center text-base font-bold leading-none"
+                                  x-bind:class="sel.includes({{ $o->id }}) ? 'bg-caramel border-caramel text-white' : 'bg-white border-espresso text-transparent'">✓</span>
+                        </span>
+                    @endif
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-start gap-2">
+                            <div class="font-bold">{{ $o->order_number }}</div>
+                            <div class="text-xs text-espresso whitespace-nowrap">{{ $o->created_at->format('d/m H:i') }}</div>
+                        </div>
+                        <div class="text-xs text-espresso mt-1">
+                            {{ \App\Support\Label::service($o->service_type) }}
+                            @if ($o->table) · {{ $o->table->label }} @endif
+                            @if ($o->customer_name) · {{ $o->customer_name }} @endif
+                            · {{ $o->items_count }} item
+                        </div>
+                        <div class="flex justify-between items-center mt-2 gap-2">
+                            <div class="flex flex-wrap gap-1">
+                                <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Label::statusClass($o->status) }}">{{ \App\Support\Label::status($o->status) }}</span>
+                                <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Label::paymentClass($o->payment_status) }}">{{ \App\Support\Label::payment($o->payment_status) }}</span>
+                            </div>
+                            <div class="font-bold whitespace-nowrap {{ $due ? 'text-red-700 text-lg' : 'text-espresso' }}">Rp {{ number_format($o->total, 0, ',', '.') }}</div>
+                        </div>
+                        @if ($showMerge && $reasons[$o->id] && $due)
+                            <div x-show="mode" style="display:none" class="text-xs text-espresso mt-1">Tidak bisa disatukan: {{ $reasons[$o->id] }}.</div>
+                        @endif
+                    </div>
+                </div>
+            </a>
+        </div>
+    @endforeach
+    </div>
+@else
     <div class="bg-cream rounded-xl p-6 text-center text-espresso">
         <div class="text-4xl mb-2">📋</div>
         Tidak ada pesanan.
     </div>
-@endforelse
+@endif
 
 {{-- Jarak agar kartu terakhir tidak tertutup bilah bawah --}}
-<div x-show="mode" style="display:none;height:9rem"></div>
+<div x-show="mode && (!auto || sel.length > 0)" style="display:none;height:9rem"></div>
 
-{{-- Bilah bawah mode Pilih --}}
-<div x-show="mode" style="display:none;z-index:45;padding-bottom:calc(0.75rem + env(safe-area-inset-bottom))"
-     class="fixed bottom-0 inset-x-0 bg-warm border-t border-cream px-4 pt-3">
-    <div class="max-w-lg mx-auto">
+{{-- Bilah bawah (HP: menutupi menu bawah selama memilih; tablet/laptop: bergeser dari menu samping) --}}
+<div x-show="mode && (!auto || sel.length > 0)" style="display:none;z-index:45"
+     class="fixed bottom-0 inset-x-0 bg-warm border-t border-cream md:pl-20 xl:pl-64">
+    <div class="max-w-lg mx-auto px-4 pt-3" style="padding-bottom:calc(0.75rem + env(safe-area-inset-bottom))">
         <div class="text-xs text-espresso mb-2" x-show="sel.length === 0">Ketuk 2 pesanan atau lebih.</div>
         <div class="text-xs text-espresso mb-2" x-show="sel.length === 1">Pilih 1 pesanan lagi.</div>
         <div class="text-xs text-espresso mb-2" x-show="sel.length >= 2">
             Disatukan ke <b x-text="dest ? dest.number : ''"></b> (pesanan paling lama)
         </div>
         <div class="flex gap-2">
-            <button type="button" x-on:click="stop()" class="rounded-xl px-4 py-3 text-sm font-semibold text-espresso"
+            <button type="button" x-on:click="stop()" class="rounded-xl px-5 py-3 text-sm font-semibold text-espresso"
                     style="border:2px solid currentColor;background:transparent">Batal</button>
             <button type="button" x-on:click="ask()" x-bind:disabled="sel.length < 2 || busy"
                     x-bind:class="sel.length >= 2 ? 'bg-espresso text-cream' : 'bg-gray-300 text-white'"
@@ -229,7 +293,7 @@ function ordersMerge(items) {
     </div>
 </div>
 
-{{-- Konfirmasi (tanpa kelas z-50 agar tidak menghentikan pembaruan otomatis di luar mode Pilih) --}}
+{{-- Konfirmasi (tanpa kelas z-50 agar tidak menghentikan pembaruan otomatis) --}}
 <div x-show="confirm" style="display:none;z-index:60" class="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center"
      x-on:click.self="if (!busy) confirm = false">
     <div class="bg-warm rounded-t-2xl sm:rounded-2xl p-4 w-full max-w-lg max-h-[90vh] overflow-y-auto"
@@ -267,7 +331,7 @@ function ordersMerge(items) {
     <script>
         // Tab "Aktif": diperbarui otomatis tiap 10 detik (senyap lewat ovi-fast.js, tanpa berkedip)
         // agar pesanan online baru muncul dan pesanan yang sudah selesai/dibatalkan langsung hilang dari daftar.
-        // Selama mode "Pilih" (satukan pesanan) pembaruan dijeda otomatis.
+        // Selama ada pilihan untuk disatukan, pembaruan dijeda otomatis.
         setTimeout(function () { window.location.reload(); }, 10000);
     </script>
 @endif

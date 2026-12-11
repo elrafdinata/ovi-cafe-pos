@@ -54,11 +54,25 @@ class OrderController extends Controller
             $query->where('status', 'CANCELLED')->whereBetween('created_at', $window);
         }
 
+        // Langkah 8z (Pesanan): saring pembayaran (Semua / Belum dibayar / Sudah dibayar) + jumlah yang belum dibayar.
+        $pay = $request->query('pay', 'all');
+        if (! in_array($pay, ['all', 'unpaid', 'paid'], true)) {
+            $pay = 'all';
+        }
+        $unpaidCount = (clone $query)->reorder()->where('payment_status', 'UNPAID')->count();
+        if ($pay === 'unpaid') {
+            $query->where('payment_status', 'UNPAID');
+        } elseif ($pay === 'paid') {
+            $query->where('payment_status', '!=', 'UNPAID');
+        }
+
         return view('orders.index', [
-            'orders' => $query->limit(100)->get(),
-            'tab'    => $tab,
-            'q'      => $q,
-            'date'   => $date,
+            'orders'      => $query->limit(100)->get(),
+            'tab'         => $tab,
+            'q'           => $q,
+            'date'        => $date,
+            'pay'         => $pay,
+            'unpaidCount' => $unpaidCount,
         ]);
     }
 
