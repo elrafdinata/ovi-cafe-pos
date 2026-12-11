@@ -125,38 +125,55 @@ class PrinterBridge {
 
         final bytes = base64Decode((msg['data'] ?? '').toString());
 
-        // Sambungan lama sering sudah mati diam-diam (printer tidur / putus) walau status masih
-        // "terhubung", sehingga kirim data gagal terus. Maka SETIAP cetak: putuskan, sambung ulang
-        // segar, lalu kirim; bila gagal, ulangi sekali lagi dari awal.
-        String lastStep = '';
+        // Setiap cetak: sambung ulang segar. Dua percobaan dengan jeda berbeda (cepat lalu lambat).
+        // Setiap percobaan dicatat (status sambungan, kirim 2 byte, kirim penuh) supaya penyebab
+        // sebenarnya terlihat di pesan galat.
+        final log = <String>[];
+        bool connectedOnce = false;
         for (int attempt = 1; attempt <= 2; attempt++) {
+          String step = 'mulai';
           try {
-            lastStep = 'putus sambungan lama';
+            step = 'putus sambungan lama';
             try {
               await PrintBluetoothThermal.disconnect;
             } catch (_) {}
             _connectedMac = null;
             await Future.delayed(const Duration(milliseconds: 500));
 
-            lastStep = 'menyambung ke printer';
+            step = 'menyambung';
             final ok = await PrintBluetoothThermal.connect(macPrinterAddress: mac);
             if (!ok) {
-              _detail = 'percobaan $attempt: sambung gagal';
+              log.add('p$attempt: sambung gagal');
               await Future.delayed(const Duration(milliseconds: 700));
               continue;
             }
+            connectedOnce = true;
             _connectedMac = mac;
-            // Beri waktu printer siap menerima data sebelum menulis.
-            await Future.delayed(const Duration(milliseconds: 900));
+            await Future.delayed(Duration(milliseconds: attempt == 1 ? 200 : 1200));
 
-            lastStep = 'mengirim data';
+            step = 'cek status';
+            bool st = false;
+            try {
+              st = await PrintBluetoothThermal.connectionStatus;
+            } catch (_) {}
+
+            step = 'kirim 2 byte';
+            final tiny = await PrintBluetoothThermal.writeBytes(const [0x1B, 0x40]);
+            if (!tiny) {
+              log.add('p$attempt: status=$st, kirim 2 byte DITOLAK');
+              _connectedMac = null;
+              await Future.delayed(const Duration(milliseconds: 700));
+              continue;
+            }
+
+            step = 'kirim data';
             final sent = await PrintBluetoothThermal.writeBytes(bytes);
             if (sent) {
               return {'ok': true};
             }
-            _detail = 'percobaan $attempt: kirim ${bytes.length} byte ditolak';
+            log.add('p$attempt: status=$st, kirim 2 byte OK, kirim ${bytes.length} byte DITOLAK');
           } catch (e) {
-            _detail = 'percobaan $attempt ($lastStep): $e';
+            log.add('p$attempt ($step): $e');
           }
           _connectedMac = null;
           await Future.delayed(const Duration(milliseconds: 700));
@@ -166,7 +183,8 @@ class PrinterBridge {
           await PrintBluetoothThermal.disconnect;
         } catch (_) {}
         _connectedMac = null;
-        if (lastStep == 'menyambung ke printer') {
+        _detail = log.join(' | ');
+        if (!connectedOnce) {
           return _err(
             'Tidak bisa terhubung ke printer ${_label(kind)}. Pastikan printer menyala, dekat dengan HP, '
             'sudah dipasangkan, dan TIDAK sedang tersambung ke HP/aplikasi lain. ($_detail)',
@@ -174,8 +192,7 @@ class PrinterBridge {
           );
         }
         return _err(
-          'Gagal mengirim data ke printer ${_label(kind)}. Matikan lalu nyalakan printer, pastikan tidak '
-          'tersambung ke perangkat lain, lalu coba lagi. (rincian teknis: $_detail)',
+          'Gagal mengirim data ke printer ${_label(kind)}. (rincian teknis: $_detail)',
           'write_failed',
         );
 
