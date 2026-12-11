@@ -776,19 +776,17 @@ function posApp(cfg) {
             <div x-show="soldErr" class="mb-2 bg-red-100 text-red-800 text-sm rounded-lg p-3" x-text="soldErr"></div>
             <div class="overflow-y-auto space-y-2 flex-1 min-h-0">
                 <template x-for="p in soldList" x-bind:key="p.id">
-                    <div class="bg-white border border-cream rounded-xl px-3 py-2.5 flex items-center justify-between gap-3">
+                    <div role="button" tabindex="0" x-on:click="setSold(p, !p.sold_out)" x-on:keydown.enter.prevent="setSold(p, !p.sold_out)"
+                         class="bg-white border border-cream rounded-xl px-3 py-3 flex items-center justify-between gap-3 cursor-pointer select-none">
                         <div class="min-w-0">
                             <div class="font-semibold text-sm leading-tight" x-text="p.name"></div>
-                            <div class="text-xs" x-bind:class="p.sold_out ? 'text-red-700 font-semibold' : 'text-espresso'"
-                                 x-text="p.sold_out ? 'Habis' : 'Tersedia'"></div>
+                            <div class="text-xs" x-bind:style="p.sold_out ? 'color:#B42318;font-weight:600' : ''"
+                                 x-text="soldBusy[p.id] ? 'Menyimpan…' : (p.sold_out ? 'Habis' : 'Tersedia')"></div>
                         </div>
-                        <button type="button" role="switch" x-bind:aria-checked="p.sold_out ? 'true' : 'false'"
-                                x-bind:disabled="soldBusy[p.id]" x-on:click="setSold(p, !p.sold_out)"
-                                x-bind:class="p.sold_out ? 'bg-red-600' : 'bg-gray-300'"
-                                class="relative shrink-0 w-14 h-8 rounded-full transition-colors">
-                            <span class="absolute top-1 left-1 w-6 h-6 rounded-full bg-white shadow transition-transform"
-                                  x-bind:class="p.sold_out ? 'translate-x-6' : ''"></span>
-                        </button>
+                        <span aria-hidden="true" class="shrink-0"
+                              x-bind:style="'position:relative;display:inline-block;width:56px;height:32px;border-radius:999px;transition:background .15s;background:' + (p.sold_out ? '#B42318' : '#D1D5DB')">
+                            <span x-bind:style="'position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s;transform:translateX(' + (p.sold_out ? 24 : 0) + 'px)'"></span>
+                        </span>
                     </div>
                 </template>
                 <div x-show="!soldList.length" class="bg-cream rounded-xl p-5 text-center text-espresso text-sm">Tidak ada produk yang cocok.</div>
