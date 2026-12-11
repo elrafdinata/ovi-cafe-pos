@@ -29,8 +29,7 @@ class EscPos
 
     // ===================== Dokumen =====================
 
-    /** $bill = true: TAGIHAN sementara (belum lunas) untuk ditunjukkan ke tamu, bukan struk. */
-    public static function receipt(Order $order, array $store, int $paper = 58, bool $reprint = false, bool $bill = false): string
+    public static function receipt(Order $order, array $store, int $paper = 58, bool $reprint = false): string
     {
         $e  = new self($paper);
         $rp = fn ($n) => number_format((int) $n, 0, ',', '.');
@@ -38,7 +37,7 @@ class EscPos
         $e->init();
         $e->align('center');
         $e->logo();
-        if ($reprint && ! $bill) {
+        if ($reprint) {
             $e->raw("Cetak Ulang\n");
         }
         $e->bold(true);
@@ -51,16 +50,6 @@ class EscPos
             $e->wrap((string) $store['phone']);
         }
         $e->raw("\n");
-
-        if ($bill) {
-            $e->bold(true);
-            $e->size(1, 2);
-            $e->raw("TAGIHAN\n");
-            $e->size(1, 1);
-            $e->raw("(belum lunas)\n");
-            $e->bold(false);
-            $e->raw("\n");
-        }
 
         $e->align('left');
         $e->row('Waktu Penjualan', 'Kasir');
@@ -111,30 +100,11 @@ class EscPos
         $e->bold(false);
         $e->line();
 
-        $payments = $order->payments;
-        $paid     = (int) $payments->sum('amount');
-        $sisa     = max(0, (int) $order->total - $paid);
-
-        if ($payments->count() === 1 && $sisa === 0 && ! $bill) {
-            // Satu kali bayar lunas: tampilan struk seperti biasa
-            $payment = $payments->first();
+        $payment = $order->payments->last();
+        if ($payment) {
             $e->row('Bayar (' . Label::method($payment->method) . ')', $rp($payment->received));
             if ($payment->change_amount > 0) {
                 $e->row('Kembali', $rp($payment->change_amount));
-            }
-        } elseif ($payments->count() > 0) {
-            // Bayar sebagian / campur: tiap pembayaran ditulis, lalu sisanya
-            foreach ($payments as $p) {
-                $e->row('Bayar (' . Label::method($p->method) . ')', $rp($p->amount));
-            }
-            $change = (int) $payments->sum('change_amount');
-            if ($change > 0) {
-                $e->row('Kembali', $rp($change));
-            }
-            if ($sisa > 0) {
-                $e->bold(true);
-                $e->row('SISA', $rp($sisa));
-                $e->bold(false);
             }
         } else {
             $e->align('center');
@@ -146,20 +116,15 @@ class EscPos
 
         $e->line();
         $e->align('center');
-        $e->wrap($bill ? 'Mohon dicek. Pembayaran di kasir.' : (string) ($store['footer'] ?? 'Terima kasih!'));
+        $e->wrap((string) ($store['footer'] ?? 'Terima kasih!'));
         $e->feed(4);
 
         return $e->base64();
     }
 
-    /** KOT dapur. $round (opsional) = hanya item ronde itu (tambahan pesanan di bill terbuka). */
-    public static function kot(Order $order, array $store, int $paper = 58, ?int $round = null): string
+    public static function kot(Order $order, array $store, int $paper = 58): string
     {
         $e = new self($paper);
-
-        $items    = $round ? $order->items->where('round', $round) : $order->items;
-        $maxRound = (int) $order->items->max('round');
-        $time     = ($round && $items->first()?->sent_at) ? $items->first()->sent_at : $order->created_at;
 
         $e->init();
         $e->align('center');
@@ -172,13 +137,8 @@ class EscPos
 
         $e->align('left');
         $e->line();
-        $e->row('Jam', $time->format('H:i'));
+        $e->row('Jam', $order->created_at->format('H:i'));
         $e->row('Layanan', Label::service($order->service_type));
-        if ($round && ($round > 1 || $maxRound > 1)) {
-            $e->bold(true);
-            $e->row('Ronde', $round . ($round > 1 ? ' (TAMBAHAN)' : ''));
-            $e->bold(false);
-        }
         if ($order->table) {
             $e->bold(true);
             $e->size(1, 2);
@@ -191,7 +151,7 @@ class EscPos
         }
         $e->line();
 
-        foreach ($items as $it) {
+        foreach ($order->items as $it) {
             $e->bold(true);
             $e->size(1, 2);
             $e->wrap($it->qty . ' x ' . $it->name_snapshot);
@@ -211,7 +171,7 @@ class EscPos
             $e->raw("\n");
         }
 
-        if ($order->notes && (! $round || $round === 1)) {
+        if ($order->notes) {
             $e->line();
             $e->bold(true);
             $e->wrap('CATATAN PESANAN: ' . $order->notes);

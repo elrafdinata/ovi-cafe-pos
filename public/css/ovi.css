@@ -583,9 +583,3 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 .pub-foot-grid::before, .pub-foot-grid::after, .pub-foot-logo::before, .pub-foot-logo::after, .pub-foot-cta::before, .pub-foot-cta::after,
 .pub-foot-col::before, .pub-foot-col::after, .pub-foot-row::before, .pub-foot-row::after, .pub-foot-bar::before, .pub-foot-bar::after,
 .pub-foot-btn::before, .pub-foot-btn::after, .pub-foot-ico::before, .pub-foot-ico::after, .pub-foot-top::before, .pub-foot-top::after { display: none !important; }
-
-/* ===== Langkah 9a: denah meja di Kasir (mode meja) ===== */
-.pos-tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-@media (min-width: 1024px) {
-  .pos-root.pos-tables { margin-right: 0; }
-}

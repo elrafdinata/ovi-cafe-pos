@@ -33,7 +33,6 @@ class Label
     {
         return [
             'UNPAID'   => 'Belum bayar',
-            'PARTIAL'  => 'Dibayar sebagian',
             'PAID'     => 'Lunas',
             'REFUNDED' => 'Dikembalikan',
         ][$s] ?? $s;
@@ -43,7 +42,6 @@ class Label
     {
         return [
             'UNPAID'   => 'bg-red-100 text-red-700',
-            'PARTIAL'  => 'bg-amber-100 text-amber-800',
             'PAID'     => 'bg-green-100 text-green-800',
             'REFUNDED' => 'bg-gray-200 text-gray-700',
         ][$s] ?? 'bg-gray-100 text-gray-700';

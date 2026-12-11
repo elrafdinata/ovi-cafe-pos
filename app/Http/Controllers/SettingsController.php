@@ -24,7 +24,6 @@ class SettingsController extends Controller
         }
         $values['allow_negative_stock'] = Setting::get('allow_negative_stock', '0');
         $values['online_ordering'] = Setting::get('online_ordering', '1');
-        $values['pos_mode'] = Setting::get('pos_mode', 'quick') === 'table' ? 'table' : 'quick';
 
         return view('settings.index', ['v' => $values]);
     }
@@ -71,7 +70,6 @@ class SettingsController extends Controller
         }
         Setting::put('allow_negative_stock', $request->boolean('allow_negative_stock') ? '1' : '0');
         Setting::put('online_ordering', $request->boolean('online_ordering') ? '1' : '0');
-        Setting::put('pos_mode', $request->input('pos_mode') === 'table' ? 'table' : 'quick');
 
         Audit::log('settings.updated', 'Ubah pengaturan toko (pajak ' . ($data['tax_percent'] ?? 0) . '%, service ' . ($data['service_percent'] ?? 0) . '%, pesanan online ' . ($request->boolean('online_ordering') ? 'buka' : 'tutup') . ')');
 

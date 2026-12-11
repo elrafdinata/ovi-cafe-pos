@@ -115,7 +115,6 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
         Route::post('/orders/{order}/status', [OrderController::class, 'status'])->name('orders.status');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
         Route::post('/orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
-        Route::post('/orders/{order}/split', [OrderController::class, 'split'])->name('orders.split');
     });
 
     // Ukuran kertas (Owner)
@@ -125,7 +124,6 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
     Route::middleware(EnsurePermission::class . ':pos.use')->group(function () {
         Route::get('/pos', [PosController::class, 'index'])->name('pos');
         Route::post('/pos/orders', [PosController::class, 'store'])->name('pos.orders.store');
-        Route::post('/pos/bills/{order}/items', [PosController::class, 'addItems'])->whereNumber('order')->name('pos.bills.items');
         Route::post('/pos/voucher', [VoucherCheckController::class, 'check'])->name('pos.voucher');
     });
 

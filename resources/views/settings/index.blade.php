@@ -111,15 +111,6 @@
         Izinkan stok bahan minus (penjualan tetap jalan walau stok bahan di sistem kurang)
     </label>
 
-    <div class="bg-cream rounded-xl p-3 text-sm">
-        <div class="font-medium mb-1">Mode Kasir</div>
-        <select name="pos_mode" class="w-full rounded-lg border border-cream bg-white px-3 py-2">
-            <option value="quick" @selected($v['pos_mode'] === 'quick')>Cepat: pilih menu lalu bayar (seperti biasa)</option>
-            <option value="table" @selected($v['pos_mode'] === 'table')>Meja: denah meja, bill terbuka, tambah pesanan per ronde</option>
-        </select>
-        <div class="text-xs text-espresso mt-1">Bisa diganti kapan saja; data pesanan tidak berubah.</div>
-    </div>
-
     <button class="w-full bg-caramel text-white font-semibold rounded-lg py-3">Simpan pengaturan</button>
 </form>
 @endsection

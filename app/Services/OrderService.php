@@ -100,7 +100,7 @@ class OrderService
                 'confirmed_at'     => now(),
             ]);
 
-            $this->saveItems($order, $lines, 1, true);
+            $this->saveItems($order, $lines);
 
             // Pesanan kasir langsung CONFIRMED → stok bahan berkurang sesuai resep
             app(StockService::class)->consumeForOrder($order);
@@ -226,15 +226,11 @@ class OrderService
         });
     }
 
-    /** Simpan baris pesanan. Item kasir dianggap langsung terkirim ke dapur pada ronde yang diberikan. */
-    private function saveItems(Order $order, array $lines, int $round = 1, bool $sent = false): array
+    private function saveItems(Order $order, array $lines): void
     {
-        $saved = [];
-
         foreach ($lines as $line) {
             $item = OrderItem::create([
                 'order_id'         => $order->id,
-                'round'            => $round,
                 'product_id'       => $line['product']->id,
                 'name_snapshot'    => $line['product']->name,
                 'variant_snapshot' => $line['variant']?->name,
@@ -242,7 +238,6 @@ class OrderService
                 'qty'              => $line['qty'],
                 'line_total'       => $line['line_total'],
                 'notes'            => $line['notes'],
-                'sent_at'          => $sent ? now() : null,
             ]);
 
             foreach ($line['mods'] as $mod) {
@@ -251,224 +246,7 @@ class OrderService
                     'price'         => $mod->price,
                 ]);
             }
-
-            $saved[] = $item;
         }
-
-        return $saved;
-    }
-
-    /**
-     * Langkah 9a: tambah item ke bill yang masih terbuka (belum dibayar) sebagai ronde baru.
-     * Harga dihitung ulang di server; stok hanya dipotong untuk item baru.
-     * Diskon yang sudah ada dipertahankan (nominal tetap, dibatasi subtotal baru).
-     * @throws OrderException
-     */
-    public function addItems(Order $order, array $items, User $user): Order
-    {
-        return DB::transaction(function () use ($order, $items, $user) {
-            $o = Order::lockForUpdate()->findOrFail($order->id);
-
-            if (! in_array($o->status, ['CONFIRMED', 'PREPARING', 'READY'], true)) {
-                throw new OrderException('Pesanan ini sudah tidak bisa ditambah (status: ' . \App\Support\Label::status($o->status) . ').');
-            }
-            if (! in_array($o->payment_status, ['UNPAID', 'PARTIAL'], true)) {
-                throw new OrderException('Pesanan ini sudah dibayar. Buat pesanan baru untuk tambahan.');
-            }
-
-            $lines = $this->buildLines($items);
-            $round = ((int) OrderItem::where('order_id', $o->id)->max('round')) + 1;
-            $saved = $this->saveItems($o, $lines, $round, true);
-
-            $subtotal = (int) OrderItem::where('order_id', $o->id)->sum('line_total');
-            $discount = min((int) $o->discount, $subtotal);
-            $totals   = PriceCalculator::totals(
-                $subtotal,
-                $discount,
-                (float) Setting::get('service_percent', 0),
-                (float) Setting::get('tax_percent', 0)
-            );
-
-            $o->update([
-                'subtotal'        => $totals['subtotal'],
-                'discount'        => $totals['discount'],
-                'tax'             => $totals['tax'],
-                'service_charge'  => $totals['service_charge'],
-                'total'           => $totals['total'],
-                'bill_printed_at' => null,   // tagihan yang pernah dicetak sudah tidak berlaku
-            ]);
-
-            app(StockService::class)->consumeItems($o, collect($saved));
-
-            if ($o->status === 'READY') {
-                $o->update(['status' => 'PREPARING']);
-                OrderStatusHistory::create([
-                    'order_id'    => $o->id,
-                    'from_status' => 'READY',
-                    'to_status'   => 'PREPARING',
-                    'reason'      => 'Tambahan pesanan (ronde ' . $round . ')',
-                    'user_id'     => $user->id,
-                ]);
-            }
-
-            $o->setAttribute('round', $round);
-
-            return $o;
-        });
-    }
-
-
-    /**
-     * Langkah 9b: pisah bill. $moves = [order_item_id => jumlah yang dipindah ke bill baru].
-     * Hanya untuk bill yang masih terbuka dan BELUM ada pembayaran. Item boleh dipecah per jumlah
-     * (mis. 3 kopi: 1 dipindah). Diskon dibagi sebanding subtotal; voucher tetap di bill induk.
-     * Bill baru memakai meja, jenis layanan, dan status dapur yang sama.
-     * @throws OrderException
-     */
-    public function splitBill(Order $order, array $moves, User $user): Order
-    {
-        return DB::transaction(function () use ($order, $moves, $user) {
-            $o = Order::lockForUpdate()->findOrFail($order->id);
-
-            if (! in_array($o->status, ['CONFIRMED', 'PREPARING', 'READY'], true)) {
-                throw new OrderException('Bill ini tidak bisa dipisah (status: ' . \App\Support\Label::status($o->status) . ').');
-            }
-            if ($o->payment_status !== 'UNPAID' || Payment::where('order_id', $o->id)->exists()) {
-                throw new OrderException('Bill yang sudah ada pembayarannya tidak bisa dipisah.');
-            }
-
-            $items = OrderItem::with('modifiers')->where('order_id', $o->id)->lockForUpdate()->get()->keyBy('id');
-
-            $plan = [];   // item_id => qty dipindah
-            foreach ($moves as $itemId => $qty) {
-                $qty = (int) $qty;
-                if ($qty < 1) {
-                    continue;
-                }
-                $it = $items->get((int) $itemId);
-                if (! $it) {
-                    throw new OrderException('Ada item yang bukan bagian dari bill ini. Muat ulang halaman.');
-                }
-                if ($qty > (int) $it->qty) {
-                    throw new OrderException('Jumlah yang dipindah untuk ' . $it->name_snapshot . ' melebihi jumlah pesanan.');
-                }
-                $plan[$it->id] = $qty;
-            }
-
-            if (! $plan) {
-                throw new OrderException('Pilih minimal satu item untuk dipindah ke bill baru.');
-            }
-
-            $totalQty = (int) $items->sum('qty');
-            if (array_sum($plan) >= $totalQty) {
-                throw new OrderException('Tidak boleh memindahkan semua item. Sisakan minimal satu item di bill ini.');
-            }
-
-            // Nomor bill baru: nomor bill awal + urutan (mis. OVI-261211-0005-2)
-            $rootId   = (int) ($o->parent_order_id ?: $o->id);
-            $root     = $rootId === (int) $o->id ? $o : Order::findOrFail($rootId);
-            $sequence = Order::where('parent_order_id', $rootId)->count() + 2;
-            $number   = $root->order_number . '-' . $sequence;
-            while (Order::where('order_number', $number)->exists()) {
-                $sequence++;
-                $number = $root->order_number . '-' . $sequence;
-            }
-
-            $child = Order::create([
-                'uuid'             => (string) Str::uuid(),
-                'order_number'     => $number,
-                'source'           => $o->source,
-                'service_type'     => $o->service_type,
-                'dining_table_id'  => $o->dining_table_id,
-                'customer_name'    => $o->customer_name,
-                'customer_phone'   => $o->customer_phone,
-                'delivery_address' => $o->delivery_address,
-                'status'           => $o->status,
-                'payment_status'   => 'UNPAID',
-                'subtotal'         => 0,
-                'discount'         => 0,
-                'tax'              => 0,
-                'service_charge'   => 0,
-                'total'            => 0,
-                'notes'            => 'Pisahan dari ' . $o->order_number,
-                'created_by'       => $o->created_by,
-                'confirmed_at'     => $o->confirmed_at,
-                'parent_order_id'  => $rootId,
-            ]);
-
-            // Pindahkan item (item dipecah bila hanya sebagian jumlahnya)
-            $movedItems = [];   // untuk pemindahan catatan stok: [OrderItem baru atau yang dipindah, qty]
-            foreach ($plan as $itemId => $qty) {
-                $it = $items->get($itemId);
-
-                if ($qty === (int) $it->qty) {
-                    $it->update(['order_id' => $child->id]);
-                    $movedItems[] = [$it, $qty];
-                    continue;
-                }
-
-                $it->update([
-                    'qty'        => (int) $it->qty - $qty,
-                    'line_total' => (int) $it->unit_price * ((int) $it->qty - $qty),
-                ]);
-
-                $copy = OrderItem::create([
-                    'order_id'         => $child->id,
-                    'round'            => $it->round,
-                    'product_id'       => $it->product_id,
-                    'name_snapshot'    => $it->name_snapshot,
-                    'variant_snapshot' => $it->variant_snapshot,
-                    'unit_price'       => $it->unit_price,
-                    'qty'              => $qty,
-                    'line_total'       => (int) $it->unit_price * $qty,
-                    'notes'            => $it->notes,
-                    'sent_at'          => $it->sent_at,
-                ]);
-                foreach ($it->modifiers as $m) {
-                    $copy->modifiers()->create(['name_snapshot' => $m->name_snapshot, 'price' => $m->price]);
-                }
-                $movedItems[] = [$copy, $qty];
-            }
-
-            // Total ulang kedua bill. Diskon dibagi sebanding subtotal (sisa pembulatan tetap di bill awal).
-            $oldSubtotal = (int) $o->subtotal;
-            $oldDiscount = (int) $o->discount;
-            $childSub    = (int) OrderItem::where('order_id', $child->id)->sum('line_total');
-            $parentSub   = (int) OrderItem::where('order_id', $o->id)->sum('line_total');
-
-            $childDisc = $oldSubtotal > 0 ? (int) round($oldDiscount * $childSub / $oldSubtotal) : 0;
-            $childDisc = min($childDisc, $childSub, $oldDiscount);
-            $parentDisc = min($oldDiscount - $childDisc, $parentSub);
-
-            $servicePct = (float) Setting::get('service_percent', 0);
-            $taxPct     = (float) Setting::get('tax_percent', 0);
-
-            $pt = PriceCalculator::totals($parentSub, $parentDisc, $servicePct, $taxPct);
-            $ct = PriceCalculator::totals($childSub, $childDisc, $servicePct, $taxPct);
-
-            $o->update([
-                'subtotal' => $pt['subtotal'], 'discount' => $pt['discount'], 'tax' => $pt['tax'],
-                'service_charge' => $pt['service_charge'], 'total' => $pt['total'],
-                'bill_printed_at' => null,
-            ]);
-            $child->update([
-                'subtotal' => $ct['subtotal'], 'discount' => $ct['discount'], 'tax' => $ct['tax'],
-                'service_charge' => $ct['service_charge'], 'total' => $ct['total'],
-            ]);
-
-            // Catatan stok ikut pindah, supaya pembatalan salah satu bill mengembalikan stok yang benar
-            app(StockService::class)->transferForSplit($o, $child, $movedItems);
-
-            OrderStatusHistory::create([
-                'order_id'    => $child->id,
-                'from_status' => null,
-                'to_status'   => $child->status,
-                'reason'      => 'Pisah bill dari ' . $o->order_number,
-                'user_id'     => $user->id,
-            ]);
-
-            return $child;
-        });
     }
 
     // ------------------------------------------------------------------

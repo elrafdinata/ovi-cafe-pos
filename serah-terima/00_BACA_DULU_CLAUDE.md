@@ -50,5 +50,4 @@ Sesi Claude Owner kadang habis mendadak. Karena itu `serah-terima/CHECKPOINT_OVI
 * `00_BACA_DULU_CLAUDE.md` — berkas ini
 * `CHECKPOINT_OVI_CAFE_POS.md` — status terkini, rancangan dan tujuan, daftar langkah, data Owner, NEXT EXACT STEP
 * `MASTER_PROMPT_OVI_CAFE_POS.md`, `MASTER_SPECIFICATION_OVI_CAFE_POS.md` — aturan dan spesifikasi dasar ("Mode B" di MASTER_PROMPT sudah usang; pakai Bagian 3 di atas)
-* `RANCANGAN_OLSERA_OVI_CAFE_POS.md` — rancangan dan alur sistem ala POS Olsera (Langkah 9a dst.)
 * `contoh_struk.jpeg` — foto struk acuan Owner

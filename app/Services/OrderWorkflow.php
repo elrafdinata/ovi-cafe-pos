@@ -84,8 +84,8 @@ class OrderWorkflow
 
             $from      = $o->status;
             $o->status = 'CANCELLED';
-            if (in_array($o->payment_status, ['PAID', 'PARTIAL'], true)) {
-                $o->payment_status = 'REFUNDED';   // uang (lunas atau sebagian) dikembalikan manual oleh kasir
+            if ($o->payment_status === 'PAID') {
+                $o->payment_status = 'REFUNDED';   // uang dikembalikan manual oleh kasir
             }
             $o->cancel_reason = $reason;
             $o->save();
@@ -105,15 +105,9 @@ class OrderWorkflow
         });
     }
 
-    /**
-     * Terima pembayaran. $amount = jumlah yang dihitung ke tagihan (null = seluruh sisa).
-     * Boleh dipanggil berkali-kali (bayar sebagian / campur tunai + QRIS); lunas bila total pembayaran >= total.
-     * @return array{paid: bool, amount: int, change: int, remaining: int}
-     * @throws OrderException
-     */
-    public function pay(Order $order, string $method, int $received, User $user, ?int $amount = null): array
+    public function pay(Order $order, string $method, int $received, User $user): void
     {
-        return DB::transaction(function () use ($order, $method, $received, $user, $amount) {
+        DB::transaction(function () use ($order, $method, $received, $user) {
             $o = Order::lockForUpdate()->findOrFail($order->id);
 
             if ($o->status === 'CANCELLED') {
@@ -122,55 +116,30 @@ class OrderWorkflow
             if ($o->payment_status === 'PAID') {
                 throw new OrderException('Pesanan ini sudah lunas.');
             }
-            if ($o->payment_status === 'REFUNDED') {
-                throw new OrderException('Pesanan ini sudah dikembalikan dananya.');
-            }
 
-            $paidSoFar = (int) Payment::where('order_id', $o->id)->sum('amount');
-            $due       = max(0, (int) $o->total - $paidSoFar);
-
-            if ($amount === null) {
-                $amount = $due;
-            } else {
-                if ($amount < 1) {
-                    throw new OrderException('Jumlah bayar harus lebih dari nol.');
-                }
-                if ($amount > $due) {
-                    throw new OrderException('Jumlah bayar melebihi sisa tagihan (Rp ' . number_format($due, 0, ',', '.') . ').');
-                }
-            }
-
+            $total  = (int) $o->total;
             $change = 0;
 
             if ($method === 'CASH') {
-                if ($received < $amount) {
-                    throw new OrderException('Uang yang diterima kurang dari jumlah yang dibayar.');
+                if ($received < $total) {
+                    throw new OrderException('Uang yang diterima kurang dari total.');
                 }
-                $change = $received - $amount;
+                $change = $received - $total;
             } else {
-                $received = $amount;
+                $received = $total;
             }
 
             Payment::create([
                 'order_id'      => $o->id,
                 'method'        => $method,
-                'amount'        => $amount,
+                'amount'        => $total,
                 'received'      => $received,
                 'change_amount' => $change,
                 'confirmed_by'  => $user->id,
             ]);
 
-            $remaining = max(0, (int) $o->total - ($paidSoFar + $amount));
-
-            $o->payment_status = $remaining === 0 ? 'PAID' : 'PARTIAL';
+            $o->payment_status = 'PAID';
             $o->save();
-
-            return [
-                'paid'      => $remaining === 0,
-                'amount'    => $amount,
-                'change'    => $change,
-                'remaining' => $remaining,
-            ];
         });
     }
 
