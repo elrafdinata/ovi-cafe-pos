@@ -33,6 +33,23 @@ const Color kCaramel = Color(0xFFC68E3F);
 const Color kPaper = Color(0xFFFFFBF5);
 const String kPrefKey = 'server_url';
 
+/// Alamat server bawaan: dipakai otomatis saat APK pertama kali dipasang (tanpa layar isian).
+/// Harus persis sama dengan alamat situs (bila situs dialihkan ke www, pakai https://www.ovicafe.biz.id).
+const String kDefaultServer = 'https://ovicafe.biz.id';
+
+/// Penanda bahwa alamat bawaan di atas sudah diterapkan pada HP ini. Bila kDefaultServer diganti di rilis
+/// berikutnya, alamat tersimpan otomatis diperbarui sekali; setelah itu ubahan manual pengguna dihormati.
+const String kPrefDefaultApplied = 'server_default_applied';
+
+Future<SharedPreferences> _loadPrefs() async {
+  final p = await SharedPreferences.getInstance();
+  if (p.getString(kPrefDefaultApplied) != kDefaultServer) {
+    await p.setString(kPrefKey, kDefaultServer);
+    await p.setString(kPrefDefaultApplied, kDefaultServer);
+  }
+  return p;
+}
+
 /// Menjadi true saat animasi pembuka mulai memudar; halaman web lalu memulai animasi masuknya.
 final ValueNotifier<bool> kIntroReveal = ValueNotifier<bool>(false);
 
@@ -237,14 +254,14 @@ class _IntroOverlayState extends State<IntroOverlay> with SingleTickerProviderSt
   }
 }
 
-/// Memeriksa apakah alamat server sudah tersimpan.
+/// Memuat alamat server (tersimpan, atau bawaan kDefaultServer) lalu membuka WebPage.
 class Gate extends StatelessWidget {
   const Gate({super.key});
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<SharedPreferences>(
-      future: SharedPreferences.getInstance(),
+      future: _loadPrefs(),
       builder: (context, snap) {
         if (!snap.hasData) {
           return Scaffold(
@@ -252,8 +269,8 @@ class Gate extends StatelessWidget {
             body: SafeArea(child: Center(child: Image.asset('assets/logo-hitam.png', width: 150))),
           );
         }
-        final url = snap.data!.getString(kPrefKey);
-        if (url == null || url.isEmpty) return const SetupPage();
+        final saved = snap.data!.getString(kPrefKey);
+        final url = (saved == null || saved.isEmpty) ? kDefaultServer : saved;
         return WebPage(url: url);
       },
     );
@@ -348,7 +365,7 @@ class _SetupPageState extends State<SetupPage> {
                           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                       const SizedBox(height: 4),
                       const Text(
-                        'Isi alamat komputer yang menjalankan OVI CAFE POS.\nContoh: http://192.168.1.5:8000',
+                        'Isi alamat server OVI CAFE POS.\nAlamat bawaan: https://ovicafe.biz.id\nWiFi kafe (jaringan lokal) boleh memakai http://, contoh: http://192.168.1.5:8000',
                         style: TextStyle(fontSize: 13, color: Colors.black54),
                       ),
                       const SizedBox(height: 12),
@@ -372,6 +389,17 @@ class _SetupPageState extends State<SetupPage> {
                           ),
                           onPressed: _save,
                           child: const Text('Simpan dan buka'),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SizedBox(
+                        width: double.infinity,
+                        child: TextButton(
+                          onPressed: () => setState(() {
+                            _controller.text = kDefaultServer;
+                            _error = null;
+                          }),
+                          child: const Text('Pakai alamat bawaan (ovicafe.biz.id)'),
                         ),
                       ),
                     ],
@@ -660,7 +688,7 @@ class _WebPageState extends State<WebPage> {
                               style: TextStyle(color: kCream, fontSize: 18, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 8),
                           Text(
-                            'Alamat: ${widget.url}\n\nPastikan laptop menyala, server Laravel berjalan, dan HP satu Wi-Fi dengan laptop.',
+                            'Alamat: ${widget.url}\n\nPastikan HP terhubung ke internet (atau ke Wi-Fi kafe bila memakai alamat lokal), lalu coba lagi.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: kCaramel),
                           ),
