@@ -27,6 +27,9 @@ function posApp(cfg) {
     method: 'CASH', received: '',
     busy: false, error: '', done: null,
 
+    // Langkah 8t: pesanan belum dibayar + tambah item ke pesanan yang sama
+    addTo: null, unpaid: cfg.unpaid || [], unpaidOpen: false, unpaidBusy: false, unpaidErr: '',
+
     rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
 
     inCart(p) { return this.cart.filter(l => l.product_id === p.id).reduce((s, l) => s + l.qty, 0); },
@@ -209,6 +212,78 @@ function posApp(cfg) {
       this.voucherCode = ''; this.voucherOk = null; this.voucherMsg = '';
     },
 
+    // ---------- Langkah 8t: belum dibayar / tambah pesanan ----------
+    get addTotal() {
+      if (!this.addTo) return 0;
+      const sub = this.addTo.subtotal + this.subtotal;
+      const base = Math.max(0, sub - Math.min(this.addTo.discount, sub));
+      const svc = Math.round(base * this.cfg.service / 100);
+      return base + svc + Math.round((base + svc) * this.cfg.tax / 100);
+    },
+    get canAppend() { return !!this.addTo && this.cart.length > 0 && !this.busy; },
+
+    async openUnpaid() {
+      this.unpaidOpen = true; this.unpaidErr = ''; this.unpaidBusy = true;
+      try {
+        const res = await fetch(this.cfg.unpaidUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+        const data = await res.json();
+        if (res.ok && data.ok) { this.unpaid = data.orders; }
+        else { this.unpaidErr = 'Daftar terbaru tidak bisa dimuat. Yang tampil bisa saja sudah lama.'; }
+      } catch (e) {
+        this.unpaidErr = 'Tidak dapat terhubung ke server. Yang tampil bisa saja sudah lama.';
+      }
+      this.unpaidBusy = false;
+    },
+
+    startAdd(o) {
+      if (!o.can_add) return;
+      if (this.cart.length) {
+        this.unpaidErr = 'Keranjang masih berisi item. Selesaikan atau kosongkan dulu, baru tambah ke pesanan lama.';
+        return;
+      }
+      this.addTo = o; this.unpaidOpen = false; this.error = ''; this.cartOpen = this.isWide;
+    },
+
+    cancelAdd() { this.addTo = null; this.cart = []; this.error = ''; this.cartOpen = this.isWide; },
+
+    async submitAppend() {
+      if (!this.canAppend) return;
+      this.error = ''; this.busy = true;
+      const target = this.addTo;
+      try {
+        const res = await fetch(this.cfg.appendUrl.replace('__ID__', target.id), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json', 'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+          },
+          body: JSON.stringify({
+            items: this.cart.map(l => ({
+              product_id: l.product_id, variant_id: l.variant_id, qty: l.qty,
+              notes: l.notes || null, modifier_ids: l.mods.map(m => m.id)
+            }))
+          })
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+        if (res.ok && data.ok) {
+          this.done = data.order;
+          this.resetOrder();
+          this.addTo = null;
+        } else if (res.status === 419) {
+          this.error = 'Sesi habis. Muat ulang halaman lalu coba lagi.';
+        } else if (data.errors) {
+          this.error = Object.values(data.errors).flat().join(' ');
+        } else {
+          this.error = data.message || ('Gagal menambah pesanan (kode ' + res.status + ').');
+        }
+      } catch (e) {
+        this.error = 'Tidak dapat terhubung ke server. Periksa Wi-Fi lalu coba lagi.';
+      }
+      this.busy = false;
+    },
+
     // ---------- kirim ke server ----------
     async submit(mode) {
       if (this.busy) return;
@@ -278,10 +353,24 @@ function posApp(cfg) {
 
     {{-- ===== Pencarian + kategori ===== --}}
     <div class="pos-sticky">
-    <div class="relative mb-2">
-        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso/45 pointer-events-none">{!! \App\Support\Icon::svg('search', 'w-5 h-5') !!}</span>
-        <input type="text" x-model="q" placeholder="Cari produk…"
-               class="w-full rounded-xl border border-cream bg-white pl-11 pr-3 py-3">
+    <div class="flex gap-2 mb-2">
+        <div class="relative flex-1 min-w-0">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso/45 pointer-events-none">{!! \App\Support\Icon::svg('search', 'w-5 h-5') !!}</span>
+            <input type="text" x-model="q" placeholder="Cari produk…"
+                   class="w-full rounded-xl border border-cream bg-white pl-11 pr-3 py-3">
+        </div>
+        <button type="button" x-on:click="openUnpaid()"
+                class="shrink-0 rounded-xl bg-cream text-espresso px-3 text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap">
+            Belum dibayar
+            <span x-show="unpaid.length > 0" x-text="unpaid.length"
+                  class="min-w-[22px] h-[22px] px-1 rounded-full bg-caramel text-white text-xs font-bold inline-flex items-center justify-center"></span>
+        </button>
+    </div>
+
+    <div x-show="addTo" class="mb-2 flex items-center justify-between gap-2 bg-cream border border-caramel rounded-xl px-3 py-2 text-sm">
+        <span class="min-w-0">Tambah ke <b x-text="addTo ? addTo.number : ''"></b>
+            <span class="text-espresso" x-text="addTo ? '· ' + addTo.where : ''"></span></span>
+        <button type="button" class="shrink-0 text-red-700 font-semibold" x-on:click="cancelAdd()">Batal</button>
     </div>
 
     <div class="flex gap-2 overflow-x-auto pb-1">
@@ -406,10 +495,11 @@ function posApp(cfg) {
              style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
 
             <div class="flex justify-between items-center mb-3">
-                <div class="text-lg font-bold">Pesanan</div>
+                <div class="text-lg font-bold" x-text="addTo ? 'Tambah ke ' + addTo.number : 'Pesanan'">Pesanan</div>
                 <button type="button" x-show="!isWide" class="text-2xl leading-none px-2" x-on:click="cartOpen = false">×</button>
             </div>
 
+            <div x-show="!addTo">
             {{-- Jenis layanan --}}
             <div class="grid grid-cols-3 gap-2 mb-3 text-sm">
                 <button type="button" x-on:click="serviceType = 'DINE_IN'"
@@ -444,6 +534,8 @@ function posApp(cfg) {
                           class="w-full rounded-lg border border-cream bg-white px-3 py-2"></textarea>
             </div>
 
+            </div>
+
             {{-- Isi keranjang --}}
             <div x-show="!cart.length" class="text-center text-espresso/70 py-10 text-sm">
                 <div class="mx-auto w-14 h-14 rounded-2xl bg-cream text-espresso flex items-center justify-center mb-3">{!! \App\Support\Icon::svg('cart', 'w-7 h-7') !!}</div>
@@ -469,6 +561,7 @@ function posApp(cfg) {
                 </template>
             </div>
 
+            <div x-show="!addTo">
             <input type="text" x-model="orderNotes" maxlength="300" placeholder="Catatan pesanan (opsional)"
                    class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-3">
 
@@ -495,8 +588,21 @@ function posApp(cfg) {
                        class="flex-1 rounded-lg border border-cream bg-white px-3 py-2">
             </div>
 
+            </div>
+
+            {{-- Ringkasan (tambah pesanan) --}}
+            <div x-show="addTo" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
+                <div class="flex justify-between"><span>Total pesanan sekarang</span><span x-text="addTo ? rp(addTo.total) : ''"></span></div>
+                <div class="flex justify-between"><span>Item tambahan</span><span x-text="rp(subtotal)"></span></div>
+                <div class="flex justify-between text-lg font-bold pt-1 border-t border-white">
+                    <span>Total baru</span><span x-text="rp(addTotal)"></span>
+                </div>
+                <div class="text-xs text-espresso" x-show="addTo && addTo.discount > 0">Diskon manual pesanan ini tetap sebesar nominalnya.</div>
+                <div class="text-xs text-espresso">Pembayaran dilakukan nanti di halaman pesanan.</div>
+            </div>
+
             {{-- Ringkasan --}}
-            <div class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
+            <div x-show="!addTo" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
                 <div class="flex justify-between"><span>Subtotal</span><span x-text="rp(subtotal)"></span></div>
                 <div class="flex justify-between" x-show="discount > 0"><span>Diskon</span><span x-text="'− ' + rp(discount)"></span></div>
                 <div class="flex justify-between" x-show="service > 0"><span>Service</span><span x-text="rp(service)"></span></div>
@@ -506,6 +612,7 @@ function posApp(cfg) {
                 </div>
             </div>
 
+            <div x-show="!addTo">
             {{-- Pembayaran --}}
             <div class="grid grid-cols-3 gap-2 mb-3 text-sm">
                 <button type="button" x-on:click="method = 'CASH'"
@@ -541,8 +648,20 @@ function posApp(cfg) {
                 <div class="text-xs text-espresso mt-1">Tekan "Bayar &amp; simpan" setelah pembayaran terkonfirmasi.</div>
             </div>
 
+            </div>
+
             <div x-show="error" class="mb-3 bg-red-100 text-red-800 text-sm rounded-lg p-3" x-text="error"></div>
 
+            <button type="button" x-show="addTo" x-on:click="submitAppend()" x-bind:disabled="!canAppend"
+                    x-bind:class="canAppend ? 'bg-caramel' : 'bg-gray-300'"
+                    class="w-full text-white font-semibold rounded-lg py-3 mb-2">
+                <span x-show="!busy">Tambahkan ke pesanan · <span x-text="rp(subtotal)"></span></span>
+                <span x-show="busy">Menyimpan…</span>
+            </button>
+            <button type="button" x-show="addTo" x-on:click="cancelAdd()"
+                    class="w-full bg-cream text-espresso rounded-lg py-2 text-sm">Batal tambah pesanan</button>
+
+            <div x-show="!addTo">
             <button type="button" x-on:click="submit('PAY')" x-bind:disabled="!canPay"
                     x-bind:class="canPay ? 'bg-caramel' : 'bg-gray-300'"
                     class="w-full text-white font-semibold rounded-lg py-3 mb-2">
@@ -554,6 +673,44 @@ function posApp(cfg) {
                     class="w-full rounded-lg py-2 text-sm">
                 Simpan dulu, bayar nanti
             </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===== Langkah 8t: daftar pesanan belum dibayar ===== --}}
+    <div x-show="unpaidOpen" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" x-on:click.self="unpaidOpen = false">
+        <div class="bg-warm rounded-t-2xl sm:rounded-2xl p-4 w-full max-w-lg max-h-[90vh] overflow-y-auto"
+             style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
+            <div class="flex justify-between items-center mb-3">
+                <div class="text-lg font-bold">Belum dibayar</div>
+                <button type="button" class="text-2xl leading-none px-2" x-on:click="unpaidOpen = false">×</button>
+            </div>
+            <div x-show="unpaidBusy" class="text-sm text-espresso mb-2">Memuat daftar…</div>
+            <div x-show="unpaidErr" class="mb-3 bg-red-100 text-red-800 text-sm rounded-lg p-3" x-text="unpaidErr"></div>
+            <div x-show="!unpaidBusy && !unpaid.length" class="bg-cream rounded-xl p-6 text-center text-espresso text-sm">
+                Tidak ada pesanan yang belum dibayar.
+            </div>
+            <div class="space-y-2">
+                <template x-for="o in unpaid" x-bind:key="o.id">
+                    <div class="bg-white border border-cream rounded-xl p-3">
+                        <div class="flex justify-between items-start gap-2">
+                            <div class="min-w-0">
+                                <div class="font-bold" x-text="o.number"></div>
+                                <div class="text-xs text-espresso" x-text="o.where + ' · ' + o.items + ' item · ' + o.time"></div>
+                                <span class="inline-block mt-1 text-xs rounded px-2 py-0.5 bg-cream text-espresso" x-text="o.status"></span>
+                            </div>
+                            <div class="font-bold text-espresso whitespace-nowrap" x-text="rp(o.total)"></div>
+                        </div>
+                        <div class="flex items-center gap-3 mt-2">
+                            <button type="button" x-on:click="startAdd(o)" x-bind:disabled="!o.can_add"
+                                    x-bind:class="o.can_add ? 'bg-caramel text-white' : 'bg-gray-200 text-gray-500'"
+                                    class="flex-1 font-semibold text-sm rounded-lg py-2.5">Tambah pesanan</button>
+                            <a x-bind:href="o.detail" class="text-sm text-espresso underline whitespace-nowrap">Buka</a>
+                        </div>
+                        <div x-show="o.voucher" class="text-xs text-espresso mt-1">Memakai voucher, jadi tidak bisa ditambah. Buat pesanan baru.</div>
+                    </div>
+                </template>
+            </div>
         </div>
     </div>
 
@@ -561,14 +718,18 @@ function posApp(cfg) {
     <div x-show="done" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="bg-warm rounded-2xl p-6 w-full max-w-sm text-center">
             <div class="text-5xl mb-2">✅</div>
-            <div class="text-lg font-bold">Pesanan tersimpan</div>
+            <div class="text-lg font-bold" x-text="done && done.appended ? 'Pesanan ditambah' : 'Pesanan tersimpan'">Pesanan tersimpan</div>
             <div class="text-2xl font-bold text-caramel my-1" x-text="done ? done.number : ''"></div>
-            <div class="text-sm" x-text="done ? 'Total ' + rp(done.total) : ''"></div>
+            <div class="text-sm" x-show="done && done.appended" x-text="done ? '+' + done.added_qty + ' porsi ditambahkan' : ''"></div>
+            <div class="text-sm" x-text="done ? (done.appended ? 'Total baru ' : 'Total ') + rp(done.total) : ''"></div>
             <div class="text-sm" x-show="done && done.payment_status === 'PAID'">Status: <b>Lunas</b></div>
             <div class="text-sm" x-show="done && done.payment_status !== 'PAID'">Status: <b>Belum dibayar</b></div>
             <div class="text-lg mt-2" x-show="done && done.change > 0">Kembalian: <b x-text="done ? rp(done.change) : ''"></b></div>
-            <a x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?print=1') : '#'"
-               class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4">🖨 Cetak struk / KOT</a>
+            <a x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?print=1' + (done.appended ? '&dari=' + done.first_new_item : '')) : '#'"
+               class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4"
+               x-text="done && done.appended ? '🖨 Cetak KOT tambahan' : '🖨 Cetak struk / KOT'">🖨 Cetak struk / KOT</a>
+            <a x-show="done && done.appended" x-bind:href="done ? (cfg.ordersUrl + '/' + done.id) : '#'"
+               class="block w-full bg-cream text-espresso text-center font-semibold rounded-lg py-3 mt-2">Buka pesanan (untuk membayar)</a>
             <button type="button" x-on:click="done = null"
                     class="w-full bg-caramel text-white font-semibold rounded-lg py-3 mt-2">Pesanan baru</button>
             <a x-bind:href="cfg.ordersUrl" class="block text-sm text-espresso underline mt-3">Lihat daftar pesanan</a>

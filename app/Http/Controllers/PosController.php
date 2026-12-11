@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Exceptions\OrderException;
 use App\Models\CashShift;
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\DiningTable;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\OrderService;
+use App\Support\Audit;
+use App\Support\Label;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -68,9 +71,77 @@ class PosController extends Controller
             'storeUrl'    => route('pos.orders.store'),
             'ordersUrl'   => route('orders'),
             'voucherUrl'  => route('pos.voucher'),
+            'unpaidUrl'   => route('pos.unpaid'),
+            'appendUrl'   => url('/app/pos/orders') . '/__ID__/append',
+            'unpaid'      => $this->unpaidList(),
         ];
 
         return view('pos.index', ['cfg' => $cfg]);
+    }
+
+    /** Langkah 8t: daftar pesanan belum dibayar yang masih berjalan (untuk tombol "Belum dibayar" di Kasir). */
+    private function unpaidList(): array
+    {
+        return Order::with('table')->withCount('items')
+            ->where('payment_status', 'UNPAID')
+            ->whereIn('status', ['CONFIRMED', 'PREPARING', 'READY'])
+            ->latest()->limit(50)->get()
+            ->map(fn ($o) => [
+                'id'       => $o->id,
+                'number'   => $o->order_number,
+                'where'    => trim(($o->table ? 'Meja ' . $o->table->label : Label::service($o->service_type))
+                                . ($o->customer_name ? ' · ' . $o->customer_name : '')),
+                'items'    => (int) $o->items_count,
+                'status'   => Label::status($o->status),
+                'time'     => $o->created_at->format('H:i'),
+                'total'    => (int) $o->total,
+                'subtotal' => (int) $o->subtotal,
+                'discount' => (int) $o->discount,
+                'can_add'  => ! $o->voucher_id,
+                'voucher'  => (bool) $o->voucher_id,
+                'detail'   => route('orders.show', $o),
+            ])->values()->all();
+    }
+
+    public function unpaid()
+    {
+        return response()->json(['ok' => true, 'orders' => $this->unpaidList()]);
+    }
+
+    /** Langkah 8t: tambah item ke pesanan yang belum dibayar. */
+    public function append(Request $request, Order $order, OrderService $service)
+    {
+        $data = $request->validate([
+            'items'                  => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.product_id'     => ['required', 'integer'],
+            'items.*.variant_id'     => ['nullable', 'integer'],
+            'items.*.qty'            => ['required', 'integer', 'min:1', 'max:99'],
+            'items.*.notes'          => ['nullable', 'string', 'max:150'],
+            'items.*.modifier_ids'   => ['nullable', 'array'],
+            'items.*.modifier_ids.*' => ['integer'],
+        ], array_merge(Msg::messages(), ['items.required' => 'Keranjang masih kosong.']), Msg::attributes());
+
+        try {
+            [$o, $firstNew, $qty] = $service->appendFromPos($order, $data['items'], $request->user());
+        } catch (OrderException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        Audit::log('order.appended', 'Tambah pesanan ' . $o->order_number . ': +' . $qty . ' porsi, total Rp ' . number_format((int) $o->total, 0, ',', '.'), $o);
+
+        return response()->json([
+            'ok'    => true,
+            'order' => [
+                'id'             => $o->id,
+                'number'         => $o->order_number,
+                'total'          => (int) $o->total,
+                'payment_status' => $o->payment_status,
+                'change'         => 0,
+                'appended'       => true,
+                'first_new_item' => $firstNew,
+                'added_qty'      => $qty,
+            ],
+        ]);
     }
 
     public function store(Request $request, OrderService $service)

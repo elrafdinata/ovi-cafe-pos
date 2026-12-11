@@ -137,6 +137,7 @@ class OrderController extends Controller
             'paper'  => $this->paper(),
             'store'  => $this->storeInfo(),
             'reprint' => $this->isReprint($order, request()->boolean('auto')),
+            'dari'   => max(0, (int) request()->query('dari', 0)),   // Langkah 8t: KOT tambahan (item baru saja)
         ]);
     }
 
@@ -155,7 +156,7 @@ class OrderController extends Controller
             $jobs[] = ['doc' => 'RECEIPT', 'data' => EscPos::receipt($order, $store, $paper, $this->isReprint($order, false))];
         }
         if ($doc === 'kot' || $doc === 'both') {
-            $jobs[] = ['doc' => 'KOT', 'data' => EscPos::kot($order, $store, $paper)];
+            $jobs[] = ['doc' => 'KOT', 'data' => EscPos::kot($order, $store, $paper, max(0, (int) request()->query('dari', 0)))];
         }
 
         return response()->json(['ok' => true, 'jobs' => $jobs]);

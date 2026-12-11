@@ -94,16 +94,21 @@
     @endif
 
     @if ($doc === 'kot' || $doc === 'both')
+        @php
+            $kotItems = ($dari ?? 0) > 0 ? $order->items->where('id', '>=', $dari) : $order->items;
+            $kotTime  = (($dari ?? 0) > 0 && $kotItems->first()) ? $kotItems->first()->created_at : $order->created_at;
+        @endphp
         <div class="paper">
             <div class="c b big">KOT — {{ $store['name'] }}</div>
+            @if (($dari ?? 0) > 0) <div class="c b big">** TAMBAHAN **</div> @endif
             <div class="line"></div>
-            <div class="row b big"><span>{{ $order->order_number }}</span><span>{{ $order->created_at->format('H:i') }}</span></div>
+            <div class="row b big"><span>{{ $order->order_number }}</span><span>{{ $kotTime->format('H:i') }}</span></div>
             <div class="row"><span>Layanan</span><span class="b">{{ \App\Support\Label::service($order->service_type) }}</span></div>
             @if ($order->table) <div class="row"><span>Meja</span><span class="b big">{{ $order->table->label }}</span></div> @endif
             @if ($order->customer_name) <div class="row"><span>Pelanggan</span><span>{{ $order->customer_name }}</span></div> @endif
             <div class="line"></div>
 
-            @foreach ($order->items as $it)
+            @foreach ($kotItems as $it)
                 <div class="b big">{{ $it->qty }} x {{ $it->name_snapshot }}</div>
                 @if ($it->variant_snapshot) <div class="ind">{{ $it->variant_snapshot }}</div> @endif
                 @foreach ($it->modifiers as $m)

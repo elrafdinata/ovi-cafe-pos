@@ -127,6 +127,9 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
         Route::get('/pos', [PosController::class, 'index'])->name('pos');
         Route::post('/pos/orders', [PosController::class, 'store'])->name('pos.orders.store');
         Route::post('/pos/voucher', [VoucherCheckController::class, 'check'])->name('pos.voucher');
+        // Langkah 8t: pesanan belum dibayar + tambah item
+        Route::get('/pos/unpaid', [PosController::class, 'unpaid'])->name('pos.unpaid');
+        Route::post('/pos/orders/{order}/append', [PosController::class, 'append'])->name('pos.orders.append');
     });
 
     // ----- Produk, kategori, topping: LIHAT -----

@@ -141,6 +141,78 @@ class OrderService
     }
 
     /**
+     * Langkah 8t: menambah item ke pesanan kasir yang BELUM DIBAYAR dan masih berjalan.
+     * Total dihitung ulang di server; stok bahan hanya berkurang untuk item baru.
+     * Mengembalikan [pesanan, id item baru pertama, jumlah porsi baru].
+     * @throws OrderException
+     */
+    public function appendFromPos(Order $order, array $items, User $user): array
+    {
+        if (! CashShift::where('status', 'OPEN')->exists()) {
+            throw new OrderException('Shift kasir belum dibuka. Buka shift dulu (menu Kas & shift) sebelum mencatat transaksi.');
+        }
+
+        return DB::transaction(function () use ($order, $items, $user) {
+            $o = Order::lockForUpdate()->findOrFail($order->id);
+
+            if ($o->payment_status !== 'UNPAID') {
+                throw new OrderException('Pesanan ini sudah dibayar, jadi tidak bisa ditambah. Buat pesanan baru.');
+            }
+            if (! in_array($o->status, ['CONFIRMED', 'PREPARING', 'READY'], true)) {
+                throw new OrderException('Pesanan ini sudah selesai, dibatalkan, atau belum dikonfirmasi, jadi tidak bisa ditambah.');
+            }
+            if ($o->voucher_id) {
+                throw new OrderException('Pesanan ini memakai voucher, jadi tidak bisa ditambah. Buat pesanan baru.');
+            }
+
+            $maxBefore = (int) OrderItem::where('order_id', $o->id)->max('id');
+
+            $lines = $this->buildLines($items);
+            $added = (int) array_sum(array_column($lines, 'line_total'));
+            $qty   = (int) array_sum(array_column($lines, 'qty'));
+
+            $subtotal = (int) $o->subtotal + $added;
+            $discount = min((int) $o->discount, $subtotal);   // diskon manual tetap sebesar nominalnya
+            $totals   = PriceCalculator::totals(
+                $subtotal,
+                $discount,
+                (float) Setting::get('service_percent', 0),
+                (float) Setting::get('tax_percent', 0)
+            );
+
+            $this->saveItems($o, $lines);
+
+            $newItems = OrderItem::where('order_id', $o->id)->where('id', '>', $maxBefore)->with('modifiers')->orderBy('id')->get();
+
+            // Stok hanya untuk item baru (stok item lama sudah dikurangi saat pesanan dikonfirmasi).
+            app(StockService::class)->consumeForNewItems($o, $newItems);
+
+            $from = $o->status;
+            $o->fill([
+                'subtotal'       => $totals['subtotal'],
+                'discount'       => $totals['discount'],
+                'tax'            => $totals['tax'],
+                'service_charge' => $totals['service_charge'],
+                'total'          => $totals['total'],
+            ]);
+            if ($from === 'READY') {
+                $o->status = 'PREPARING';   // dapur perlu tahu ada tambahan
+            }
+            $o->save();
+
+            OrderStatusHistory::create([
+                'order_id'    => $o->id,
+                'from_status' => $from === 'READY' ? 'READY' : null,
+                'to_status'   => $o->status,
+                'reason'      => 'Tambah pesanan: +' . $qty . ' porsi (' . $newItems->count() . ' baris)',
+                'user_id'     => $user->id,
+            ]);
+
+            return [$o, (int) $newItems->first()->id, $qty];
+        });
+    }
+
+    /**
      * Pesanan dari website pelanggan / QR meja.
      * Selalu PENDING + belum dibayar; harga dihitung ulang di server.
      * @throws OrderException

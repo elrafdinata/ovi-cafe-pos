@@ -14,6 +14,7 @@
         'printUrl'   => url('/app/orders/' . $order->id . '/print') . '/',
         'logUrl'     => route('orders.print.log', $order),
         'printersUrl'=> route('printers'),
+        'dari'       => max(0, (int) request()->query('dari', 0)),   // Langkah 8t: KOT tambahan
     ];
 @endphp
 
@@ -44,7 +45,7 @@ function orderShow(cfg) {
             // Di aplikasi HP: kirim langsung ke printer Bluetooth
             if (window.OviPrint && window.OviPrint.hasBridge()) {
                 try {
-                    const res = await fetch(cfg.escposUrl + page, { headers: { 'Accept': 'application/json' } });
+                    const res = await fetch(cfg.escposUrl + page + (cfg.dari ? '?dari=' + cfg.dari : ''), { headers: { 'Accept': 'application/json' } });
                     const data = await res.json();
                     if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal menyiapkan data cetak.');
 
@@ -65,7 +66,7 @@ function orderShow(cfg) {
 
             // Di browser komputer: halaman cetak
             await this.log(docs, 'REQUESTED');
-            window.location = cfg.printUrl + page + '?auto=1';
+            window.location = cfg.printUrl + page + '?auto=1' + (cfg.dari ? '&dari=' + cfg.dari : '');
         }
     };
 }
@@ -199,6 +200,9 @@ function orderShow(cfg) {
              style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
             <div class="text-lg font-bold mb-1">Cetak apa?</div>
             <div class="text-sm text-espresso mb-3">{{ $order->order_number }}</div>
+            @if (request()->query('dari'))
+                <div class="text-sm bg-cream text-espresso rounded-lg p-2 mb-3">Pesanan ini baru ditambah. <b>KOT (dapur)</b> hanya berisi item tambahan.</div>
+            @endif
             <div class="space-y-2">
                 <button type="button" x-on:click="go(['RECEIPT'], 'receipt')" x-bind:disabled="busy"
                         class="w-full bg-caramel text-white font-semibold rounded-lg py-3">🧾 Cetak struk</button>

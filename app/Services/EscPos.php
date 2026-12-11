@@ -129,9 +129,13 @@ class EscPos
         return $e->base64();
     }
 
-    public static function kot(Order $order, array $store, int $paper = 58): string
+    /** $fromItemId > 0 = KOT TAMBAHAN: hanya item dengan id sama atau lebih besar (item yang baru ditambahkan). */
+    public static function kot(Order $order, array $store, int $paper = 58, int $fromItemId = 0): string
     {
         $e = new self($paper);
+
+        $items = $fromItemId > 0 ? $order->items->where('id', '>=', $fromItemId) : $order->items;
+        $first = $fromItemId > 0 ? $items->first() : null;
 
         $e->init();
         $e->align('center');
@@ -144,7 +148,14 @@ class EscPos
 
         $e->align('left');
         $e->line();
-        $e->row('Jam', $order->created_at->format('H:i'));
+        if ($fromItemId > 0) {
+            $e->bold(true);
+            $e->align('center');
+            $e->raw("** TAMBAHAN **\n");
+            $e->align('left');
+            $e->bold(false);
+        }
+        $e->row('Jam', ($first ? $first->created_at : $order->created_at)->format('H:i'));
         $e->row('Layanan', Label::service($order->service_type));
         if ($order->table) {
             $e->bold(true);
@@ -158,7 +169,7 @@ class EscPos
         }
         $e->line();
 
-        foreach ($order->items as $it) {
+        foreach ($items as $it) {
             $e->bold(true);
             $e->size(1, 2);
             $e->wrap($it->qty . ' x ' . $it->name_snapshot);

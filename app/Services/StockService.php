@@ -64,7 +64,23 @@ class StockService
 
         $order->load('items');
 
-        $productIds = $order->items->pluck('product_id')->filter()->unique()->values();
+        $this->consumeItems($order, $order->items);
+    }
+
+    /**
+     * Langkah 8t: kurangi stok HANYA untuk item yang baru ditambahkan ke pesanan yang sudah berjalan.
+     * Tidak memakai pemeriksaan "sudah pernah" karena stok item lama sudah dikurangi sebelumnya.
+     * @throws OrderException bila stok tidak cukup dan stok minus tidak diizinkan.
+     */
+    public function consumeForNewItems(Order $order, $items): void
+    {
+        $this->consumeItems($order, $items);
+    }
+
+    /** Inti pengurangan stok sesuai resep untuk sekumpulan item pesanan. */
+    private function consumeItems(Order $order, $items): void
+    {
+        $productIds = $items->pluck('product_id')->filter()->unique()->values();
         if ($productIds->isEmpty()) {
             return;
         }
@@ -72,7 +88,7 @@ class StockService
         $recipes = RecipeItem::whereIn('product_id', $productIds)->get()->groupBy('product_id');
 
         $need = [];
-        foreach ($order->items as $it) {
+        foreach ($items as $it) {
             if (! $it->product_id) {
                 continue;
             }
