@@ -585,7 +585,7 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 .pub-foot-btn::before, .pub-foot-btn::after, .pub-foot-ico::before, .pub-foot-ico::after, .pub-foot-top::before, .pub-foot-top::after { display: none !important; }
 
 /* ===== Media sosial (Langkah 8p: Instagram + TikTok) ===== */
-.pub-fab-row { display: flex; align-items: center; gap: .6rem; }
+.pub-fab-row { display: flex; flex-direction: column; align-items: center; gap: .6rem; } /* Langkah 8q: ikon ditumpuk ke atas, satu kolom */
 .pub-fab-row::before, .pub-fab-row::after { display: none !important; }
 .pub-fab-soc { width: 2.9rem; height: 2.9rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: #fff; transition: transform .1s ease; }
 .pub-fab-soc.is-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285AEB 90%); box-shadow: 0 12px 22px -10px rgba(214, 36, 159, .85); }
