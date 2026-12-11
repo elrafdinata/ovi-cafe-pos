@@ -33,8 +33,8 @@ class PosController extends Controller
 
         // Langkah 9a: bill yang masih terbuka (sudah dikirim ke dapur, belum dibayar)
         $bills = Order::whereIn('status', ['CONFIRMED', 'PREPARING', 'READY'])
-            ->where('payment_status', 'UNPAID')
-            ->with(['items.modifiers'])
+            ->whereIn('payment_status', ['UNPAID', 'PARTIAL'])
+            ->with(['items.modifiers', 'payments'])
             ->orderBy('created_at')
             ->get()
             ->map(fn ($o) => [
@@ -44,6 +44,9 @@ class PosController extends Controller
                 'service_type'  => $o->service_type,
                 'customer_name' => $o->customer_name,
                 'total'         => (int) $o->total,
+                'paid'          => $o->paidAmount(),
+                'remaining'     => $o->remaining(),
+                'billed'        => (bool) $o->bill_printed_at,
                 'since'         => $o->created_at->format('H:i'),
                 'minutes'       => (int) $o->created_at->diffInMinutes(now()),
                 'rounds'        => (int) $o->items->max('round') ?: 1,

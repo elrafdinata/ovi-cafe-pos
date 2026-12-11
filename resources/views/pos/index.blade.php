@@ -12,6 +12,7 @@ function posApp(cfg) {
     bills: cfg.bills || [],
     view: 'menu',          // 'tables' (denah meja) atau 'menu' (pilih menu)
     billId: null,          // bill terbuka yang sedang ditambah (null = pesanan baru)
+    pick: null,            // meja dengan lebih dari satu bill: daftar bill untuk dipilih
     payNow: false,
     cats: cfg.categories,
     products: cfg.products,
@@ -49,10 +50,23 @@ function posApp(cfg) {
       }
       return this.serviceType === 'DELIVERY' ? 'Antar · bill baru' : 'Bawa pulang · bill baru';
     },
-    billOf(t) { return this.bills.find(b => b.table_id === t.id) || null; },
+    billsOf(t) { return this.bills.filter(b => b.table_id === t.id); },
+    billOf(t) { return this.billsOf(t)[0] || null; },
+    tableTotal(t) { return this.billsOf(t).reduce((n, b) => n + b.remaining, 0); },
+    tableRounds(t) { return Math.max(1, ...this.billsOf(t).map(b => b.rounds)); },
+    tableMinutes(t) { return Math.max(0, ...this.billsOf(t).map(b => b.minutes)); },
     tableState(t) {
-      if (this.billOf(t)) return 'bill';
+      const bs = this.billsOf(t);
+      if (bs.length) return bs.every(b => b.billed) ? 'pay' : 'bill';
       return t.status === 'OCCUPIED' ? 'busy' : 'free';
+    },
+    tableChip(t) {
+      const st = this.tableState(t);
+      return st === 'pay' ? 'Menunggu bayar' : (st === 'free' ? 'Kosong' : 'Terisi');
+    },
+    tableSub(t) {
+      const bs = this.billsOf(t);
+      return (bs.length > 1 ? bs.length + ' bill · ' : '') + 'Ronde ' + this.tableRounds(t) + ' · ' + this.ago(this.tableMinutes(t));
     },
     ago(m) { return m < 1 ? 'baru saja' : (m < 60 ? m + ' mnt' : Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt'); },
 
@@ -67,12 +81,14 @@ function posApp(cfg) {
       this.resetOrder(); this.billId = null; this.payNow = false; this.view = 'tables'; this.cartOpen = false;
     },
     tapTable(t) {
-      const b = this.billOf(t);
-      if (b) { this.openBill(b); return; }
+      const bs = this.billsOf(t);
+      if (bs.length > 1) { this.pick = { table: t, bills: bs }; return; }
+      if (bs.length === 1) { this.openBill(bs[0]); return; }
       this.resetOrder(); this.billId = null; this.payNow = false;
       this.serviceType = 'DINE_IN'; this.tableId = t.id; this.view = 'menu'; this.cartOpen = this.isWide;
     },
     openBill(b) {
+      this.pick = null;
       this.resetOrder(); this.payNow = false;
       this.billId = b.id; this.serviceType = b.service_type; this.tableId = b.table_id || '';
       this.view = 'menu'; this.cartOpen = this.isWide;
@@ -396,23 +412,43 @@ function posApp(cfg) {
         <div class="pos-tgrid gap-3">
             <template x-for="t in tables" x-bind:key="t.id">
                 <button type="button" x-on:click="tapTable(t)"
-                        x-bind:class="tableState(t) === 'bill' ? 'bg-caramel text-white border-caramel' : (tableState(t) === 'busy' ? 'bg-cream text-espresso border-cream' : 'bg-white text-espresso border-cream')"
+                        x-bind:class="tableState(t) === 'pay' ? 'bg-green-700 text-white border-green-700' : (tableState(t) === 'bill' ? 'bg-caramel text-white border-caramel' : (tableState(t) === 'busy' ? 'bg-cream text-espresso border-cream' : 'bg-white text-espresso border-cream'))"
                         class="rounded-2xl border p-3 text-left min-h-[96px] flex flex-col justify-between active:scale-95 transition">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-extrabold text-base leading-tight" x-text="t.label"></span>
                         <span class="text-[10px] font-semibold rounded-full px-2 py-0.5"
-                              x-bind:class="tableState(t) === 'bill' ? 'bg-white/25' : (tableState(t) === 'busy' ? 'bg-white' : 'bg-cream')"
-                              x-text="tableState(t) === 'bill' ? 'Terisi' : (tableState(t) === 'busy' ? 'Terisi' : 'Kosong')"></span>
+                              x-bind:class="(tableState(t) === 'bill' || tableState(t) === 'pay') ? 'bg-white/25' : (tableState(t) === 'busy' ? 'bg-white' : 'bg-cream')"
+                              x-text="tableChip(t)"></span>
                     </div>
                     <div x-show="billOf(t)" class="text-sm">
-                        <div class="font-bold" x-text="billOf(t) ? rp(billOf(t).total) : ''"></div>
-                        <div class="text-[11px] opacity-90" x-text="billOf(t) ? ('Ronde ' + billOf(t).rounds + ' · ' + ago(billOf(t).minutes)) : ''"></div>
+                        <div class="font-bold" x-text="rp(tableTotal(t))"></div>
+                        <div class="text-[11px] opacity-90" x-text="tableSub(t)"></div>
                     </div>
                     <div x-show="!billOf(t)" class="text-[11px] opacity-70" x-text="tableState(t) === 'busy' ? 'Sudah dibayar / belum diselesaikan' : 'Ketuk untuk bill baru'"></div>
                 </button>
             </template>
         </div>
         <div x-show="!tables.length" class="bg-cream rounded-xl p-6 text-center text-espresso mt-3">Belum ada meja. Tambahkan di menu Meja.</div>
+
+        {{-- Meja dengan lebih dari satu bill (hasil pisah bill) --}}
+        <div x-show="pick" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" x-on:click.self="pick = null">
+            <div class="bg-warm rounded-t-2xl sm:rounded-2xl p-4 w-full max-w-sm" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
+                <div class="text-lg font-bold" x-text="pick ? (pick.table.label + ' · pilih bill') : ''"></div>
+                <div class="text-xs text-espresso mb-3">Meja ini punya lebih dari satu bill.</div>
+                <div class="space-y-2">
+                    <template x-for="b in (pick ? pick.bills : [])" x-bind:key="b.id">
+                        <button type="button" x-on:click="openBill(b)" class="w-full bg-white border border-cream rounded-xl p-3 flex items-center justify-between text-left">
+                            <span>
+                                <span class="font-semibold text-sm" x-text="b.number"></span>
+                                <span class="block text-xs text-espresso/70" x-text="(b.billed ? 'Menunggu bayar' : 'Terbuka') + (b.paid > 0 ? ' · sudah bayar ' + rp(b.paid) : '') + ' · ' + ago(b.minutes)"></span>
+                            </span>
+                            <span class="font-bold text-caramel" x-text="rp(b.remaining)"></span>
+                        </button>
+                    </template>
+                </div>
+                <button type="button" x-on:click="pick = null" class="w-full text-espresso rounded-lg py-2 text-sm mt-2">Tutup</button>
+            </div>
+        </div>
 
         <div x-show="looseBills.length" class="mt-5">
             <div class="font-semibold mb-2 text-sm">Bill terbuka tanpa meja</div>
@@ -423,7 +459,7 @@ function posApp(cfg) {
                             <span class="font-semibold text-sm" x-text="b.number"></span>
                             <span class="block text-xs text-espresso/70" x-text="(b.service_type === 'DELIVERY' ? 'Antar' : 'Bawa pulang') + (b.customer_name ? ' · ' + b.customer_name : '') + ' · ' + ago(b.minutes)"></span>
                         </span>
-                        <span class="font-bold text-caramel" x-text="rp(b.total)"></span>
+                        <span class="font-bold text-caramel" x-text="rp(b.remaining)"></span>
                     </button>
                 </template>
             </div>
@@ -435,7 +471,7 @@ function posApp(cfg) {
     <div x-show="isTable && view === 'menu'" class="flex items-center gap-2 mb-2">
         <button type="button" x-on:click="leaveMenu()" class="bg-cream text-espresso text-sm font-semibold rounded-xl px-3 py-2 shrink-0">‹ Meja</button>
         <div class="min-w-0 text-sm font-semibold truncate" x-text="ctxLabel"></div>
-        <span x-show="curBill" class="ml-auto text-xs bg-caramel text-white rounded-full px-2.5 py-1 shrink-0" x-text="'Tagihan ' + (curBill ? rp(curBill.total) : '')"></span>
+        <span x-show="curBill" class="ml-auto text-xs bg-caramel text-white rounded-full px-2.5 py-1 shrink-0" x-text="(curBill && curBill.paid > 0 ? 'Sisa ' : 'Tagihan ') + (curBill ? rp(curBill.remaining) : '')"></span>
     </div>
 
     <div x-show="view === 'menu'">
@@ -492,7 +528,7 @@ function posApp(cfg) {
         <button type="button" x-on:click="openCart()"
                 class="w-full max-w-5xl mx-auto flex items-center justify-between bg-caramel text-white font-semibold rounded-2xl px-5 py-3.5 shadow-xl">
             <span class="flex items-center gap-2.5">{!! \App\Support\Icon::svg('cart', 'w-5 h-5') !!}<span><span x-text="count"></span> item</span></span>
-            <span class="flex items-center gap-2"><span x-text="cart.length ? rp(total) : ('Tagihan ' + (curBill ? rp(curBill.total) : ''))"></span><span class="text-[11px] bg-white/25 rounded-full px-2.5 py-0.5">Lihat</span></span>
+            <span class="flex items-center gap-2"><span x-text="cart.length ? rp(total) : ((curBill && curBill.paid > 0 ? 'Sisa ' : 'Tagihan ') + (curBill ? rp(curBill.remaining) : ''))"></span><span class="text-[11px] bg-white/25 rounded-full px-2.5 py-0.5">Lihat</span></span>
         </button>
     </div>
 
@@ -684,6 +720,7 @@ function posApp(cfg) {
             {{-- Ringkasan tambahan untuk bill terbuka --}}
             <div x-show="curBill" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
                 <div class="flex justify-between"><span>Tagihan sekarang</span><span x-text="curBill ? rp(curBill.total) : ''"></span></div>
+                <div class="flex justify-between text-amber-800" x-show="curBill && curBill.paid > 0"><span>Sudah dibayar</span><span x-text="curBill ? ('− ' + rp(curBill.paid)) : ''"></span></div>
                 <div class="flex justify-between"><span>Tambahan (sebelum pajak/service)</span><span x-text="rp(subtotal)"></span></div>
                 <div class="text-xs text-espresso/70">Total akhir dihitung server setelah tambahan dikirim.</div>
             </div>

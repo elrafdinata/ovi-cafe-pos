@@ -29,7 +29,8 @@ class EscPos
 
     // ===================== Dokumen =====================
 
-    public static function receipt(Order $order, array $store, int $paper = 58, bool $reprint = false): string
+    /** $bill = true: TAGIHAN sementara (belum lunas) untuk ditunjukkan ke tamu, bukan struk. */
+    public static function receipt(Order $order, array $store, int $paper = 58, bool $reprint = false, bool $bill = false): string
     {
         $e  = new self($paper);
         $rp = fn ($n) => number_format((int) $n, 0, ',', '.');
@@ -37,7 +38,7 @@ class EscPos
         $e->init();
         $e->align('center');
         $e->logo();
-        if ($reprint) {
+        if ($reprint && ! $bill) {
             $e->raw("Cetak Ulang\n");
         }
         $e->bold(true);
@@ -50,6 +51,16 @@ class EscPos
             $e->wrap((string) $store['phone']);
         }
         $e->raw("\n");
+
+        if ($bill) {
+            $e->bold(true);
+            $e->size(1, 2);
+            $e->raw("TAGIHAN\n");
+            $e->size(1, 1);
+            $e->raw("(belum lunas)\n");
+            $e->bold(false);
+            $e->raw("\n");
+        }
 
         $e->align('left');
         $e->row('Waktu Penjualan', 'Kasir');
@@ -100,11 +111,30 @@ class EscPos
         $e->bold(false);
         $e->line();
 
-        $payment = $order->payments->last();
-        if ($payment) {
+        $payments = $order->payments;
+        $paid     = (int) $payments->sum('amount');
+        $sisa     = max(0, (int) $order->total - $paid);
+
+        if ($payments->count() === 1 && $sisa === 0 && ! $bill) {
+            // Satu kali bayar lunas: tampilan struk seperti biasa
+            $payment = $payments->first();
             $e->row('Bayar (' . Label::method($payment->method) . ')', $rp($payment->received));
             if ($payment->change_amount > 0) {
                 $e->row('Kembali', $rp($payment->change_amount));
+            }
+        } elseif ($payments->count() > 0) {
+            // Bayar sebagian / campur: tiap pembayaran ditulis, lalu sisanya
+            foreach ($payments as $p) {
+                $e->row('Bayar (' . Label::method($p->method) . ')', $rp($p->amount));
+            }
+            $change = (int) $payments->sum('change_amount');
+            if ($change > 0) {
+                $e->row('Kembali', $rp($change));
+            }
+            if ($sisa > 0) {
+                $e->bold(true);
+                $e->row('SISA', $rp($sisa));
+                $e->bold(false);
             }
         } else {
             $e->align('center');
@@ -116,7 +146,7 @@ class EscPos
 
         $e->line();
         $e->align('center');
-        $e->wrap((string) ($store['footer'] ?? 'Terima kasih!'));
+        $e->wrap($bill ? 'Mohon dicek. Pembayaran di kasir.' : (string) ($store['footer'] ?? 'Terima kasih!'));
         $e->feed(4);
 
         return $e->base64();

@@ -1,6 +1,6 @@
 # RANCANGAN: OVI CAFE POS ala POS Olsera
 
-Dibuat: 2026-12-11 (CHECKPOINT revisi 48) · Status: **Tahap 9a sudah ditulis (revisi 49, `langkah9a.zip`), menunggu uji Owner. 9b dan seterusnya belum. Belum di-push.**
+Dibuat: 2026-12-11 (CHECKPOINT revisi 48) · Status: **Tahap 9a dipasang Owner (rev 50); Tahap 9b sudah ditulis (rev 50, `langkah9b.zip`: tagihan sementara, bayar sebagian/campur, pisah bill per item), menunggu uji Owner di laptop. 9c dan seterusnya belum. Belum di-push.**
 
 Dasar rancangan: (1) pemeriksaan kode APK/web yang ada di ZIP `kirim-ke-claude` (sudah memuat Langkah 8o), (2) riset halaman resmi dan listing aplikasi Olsera (lihat Bagian 3 untuk batas apa yang terbukti), (3) alur kerja kafe kecil dengan satu-dua kasir.
 

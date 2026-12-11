@@ -3,7 +3,10 @@
 @php
     $rp     = fn ($n) => number_format((int) $n, 0, ',', '.');
     $width  = $paper === 80 ? 72 : 48;          // lebar area cetak (mm)
-    $payment = $order->payments->last();
+    $payments = $order->payments;
+    $paidSum  = (int) $payments->sum('amount');
+    $sisa     = max(0, (int) $order->total - $paidSum);
+    $isBill   = $doc === 'bill';
 @endphp
 <head>
     <meta charset="utf-8">
@@ -40,14 +43,19 @@
         <button type="button" onclick="window.print()">🖨 Cetak</button>
     </div>
 
-    @if ($doc === 'receipt' || $doc === 'both')
+    @if ($doc === 'receipt' || $doc === 'both' || $doc === 'bill')
         <div class="paper {{ $doc === 'both' ? 'pb' : '' }}">
             <div class="c"><img class="logo" src="{{ asset('img/logo-struk.png') }}" alt="ovi cafe"></div>
-            @if ($reprint) <div class="c">Cetak Ulang</div> @endif
+            @if ($reprint && ! $isBill) <div class="c">Cetak Ulang</div> @endif
             <div class="c b">{{ $store['name'] }}</div>
             @if ($store['address']) <div class="c">{{ $store['address'] }}</div> @endif
             @if ($store['phone']) <div class="c">{{ $store['phone'] }}</div> @endif
             <div class="gap"></div>
+            @if ($isBill)
+                <div class="c b big">TAGIHAN</div>
+                <div class="c">(belum lunas)</div>
+                <div class="gap"></div>
+            @endif
             <div class="row"><span>Waktu Penjualan</span><span>Kasir</span></div>
             <div class="row"><span>{{ \App\Support\StrukFormat::waktu($order->created_at) }}</span><span>{{ $order->creator->name ?? '-' }}</span></div>
             <div class="gap"></div>
@@ -76,15 +84,22 @@
             <div class="row b big"><span>TOTAL</span><span>{{ $rp($order->total) }}</span></div>
             <div class="line"></div>
 
-            @if ($payment)
+            @if ($payments->count() === 1 && $sisa === 0 && ! $isBill)
+                @php $payment = $payments->first(); @endphp
                 <div class="row"><span>Bayar ({{ \App\Support\Label::method($payment->method) }})</span><span>{{ $rp($payment->received) }}</span></div>
                 @if ($payment->change_amount > 0) <div class="row"><span>Kembali</span><span>{{ $rp($payment->change_amount) }}</span></div> @endif
+            @elseif ($payments->count() > 0)
+                @foreach ($payments as $p)
+                    <div class="row"><span>Bayar ({{ \App\Support\Label::method($p->method) }})</span><span>{{ $rp($p->amount) }}</span></div>
+                @endforeach
+                @if ($payments->sum('change_amount') > 0) <div class="row"><span>Kembali</span><span>{{ $rp($payments->sum('change_amount')) }}</span></div> @endif
+                @if ($sisa > 0) <div class="row b"><span>SISA</span><span>{{ $rp($sisa) }}</span></div> @endif
             @else
                 <div class="c b">BELUM DIBAYAR</div>
             @endif
 
             <div class="line"></div>
-            <div class="c">{{ $store['footer'] }}</div>
+            <div class="c">{{ $isBill ? 'Mohon dicek. Pembayaran di kasir.' : $store['footer'] }}</div>
         </div>
     @endif
 

@@ -32,6 +32,8 @@ class Fmt
             'IN_PURCHASE' => 'Pembelian',
             'OUT_SALE'    => 'Penjualan',
             'RETURN_SALE' => 'Pesanan dibatalkan',
+            'SPLIT_OUT'   => 'Pisah bill (pindah keluar)',
+            'SPLIT_IN'    => 'Pisah bill (pindah masuk)',
             'ADJUST'      => 'Penyesuaian (opname)',
             'WASTE'       => 'Terbuang / rusak',
             'IN_MANUAL'   => 'Tambah manual',

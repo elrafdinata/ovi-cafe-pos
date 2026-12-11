@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Laporan penjualan berdasarkan TANGGAL PESANAN.
  *  - Penjualan = pesanan LUNAS yang tidak dibatalkan.
- *  - "Belum dibayar" = pesanan tidak dibatalkan yang masih UNPAID.
+ *  - "Belum dibayar" = sisa tagihan pesanan tidak dibatalkan yang masih UNPAID atau dibayar sebagian (PARTIAL).
  */
 class SalesReport
 {
@@ -24,11 +24,20 @@ class SalesReport
                          COALESCE(SUM(tax),0) as tax')
             ->first();
 
+        // Belum dibayar = UNPAID + dibayar sebagian (PARTIAL); yang dihitung adalah SISA tagihannya
         $unpaid = $orders()
             ->where('status', '!=', 'CANCELLED')
-            ->where('payment_status', 'UNPAID')
+            ->whereIn('payment_status', ['UNPAID', 'PARTIAL'])
             ->selectRaw('COUNT(*) as n, COALESCE(SUM(total),0) as total')
             ->first();
+
+        $partialPaid = (int) DB::table('payments')
+            ->join('orders', 'orders.id', '=', 'payments.order_id')
+            ->whereBetween('orders.created_at', [$from, $to])
+            ->where('orders.status', '!=', 'CANCELLED')
+            ->where('orders.payment_status', 'PARTIAL')
+            ->sum('payments.amount');
+        $unpaid->total = max(0, (int) $unpaid->total - $partialPaid);
 
         $cancelled = $orders()->where('status', 'CANCELLED')->count();
 

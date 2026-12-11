@@ -128,6 +128,17 @@ class StockService
             return;
         }
 
+        $hasSplit = StockMovement::where('ref_type', 'order')
+            ->where('ref_id', $order->id)
+            ->whereIn('type', ['SPLIT_OUT', 'SPLIT_IN'])
+            ->exists();
+
+        if ($hasSplit) {
+            $this->returnNetForOrder($order);
+
+            return;
+        }
+
         $outs = StockMovement::where('ref_type', 'order')
             ->where('ref_id', $order->id)
             ->where('type', 'OUT_SALE')
@@ -137,6 +148,110 @@ class StockService
             $ing = Ingredient::lockForUpdate()->find($m->ingredient_id);
             if ($ing) {
                 $this->move($ing, 'RETURN_SALE', abs((float) $m->qty_change), $m->unit_cost !== null ? (float) $m->unit_cost : null, 'order', $order->id, 'Pembatalan ' . $order->order_number);
+            }
+        }
+    }
+
+    /**
+     * Pembatalan bill yang terlibat pisah bill: kembalikan hanya stok yang BENAR-BENAR dipakai bill ini
+     * (penjualan sendiri, dikurangi yang dipindah keluar, ditambah yang dipindah masuk).
+     */
+    private function returnNetForOrder(Order $order): void
+    {
+        $rows = StockMovement::where('ref_type', 'order')
+            ->where('ref_id', $order->id)
+            ->whereIn('type', ['OUT_SALE', 'SPLIT_OUT', 'SPLIT_IN'])
+            ->get()
+            ->groupBy('ingredient_id');
+
+        foreach ($rows as $ingredientId => $list) {
+            $net = -1 * (float) $list->sum('qty_change');   // positif = stok yang dipakai bill ini
+            if ($net <= 0.0005) {
+                continue;
+            }
+
+            $ing = Ingredient::lockForUpdate()->find($ingredientId);
+            if (! $ing) {
+                continue;
+            }
+
+            $this->move($ing, 'RETURN_SALE', $net, $this->avgCost($list), 'order', $order->id, 'Pembatalan ' . $order->order_number);
+        }
+    }
+
+    /** Biaya rata-rata tertimbang dari baris penjualan / pindah masuk (null bila tidak ada biaya tercatat). */
+    private function avgCost($list): ?float
+    {
+        $rows = $list->filter(fn ($m) => $m->unit_cost !== null && in_array($m->type, ['OUT_SALE', 'SPLIT_IN'], true));
+        $qty  = (float) $rows->sum(fn ($m) => abs((float) $m->qty_change));
+        if ($qty <= 0) {
+            return null;
+        }
+
+        return round((float) $rows->sum(fn ($m) => abs((float) $m->qty_change) * (float) $m->unit_cost) / $qty, 4);
+    }
+
+    /**
+     * Langkah 9b (pisah bill): pindahkan catatan pemakaian stok dari bill awal ke bill baru untuk item yang dipindah.
+     * Saldo stok TIDAK berubah (hanya kepemilikan catatan): dicatat sebagai SPLIT_OUT (+) di bill awal dan
+     * SPLIT_IN (-) di bill baru. HPP tidak terpengaruh (hanya menghitung OUT_SALE dan RETURN_SALE).
+     * @param array $moved daftar [OrderItem, qty] yang kini milik bill baru
+     */
+    public function transferForSplit(Order $from, Order $to, array $moved): void
+    {
+        $productIds = collect($moved)->map(fn ($r) => $r[0]->product_id)->filter()->unique()->values();
+        if ($productIds->isEmpty()) {
+            return;
+        }
+
+        $recipes = RecipeItem::whereIn('product_id', $productIds)->get()->groupBy('product_id');
+
+        $need = [];
+        foreach ($moved as [$item, $qty]) {
+            if (! $item->product_id) {
+                continue;
+            }
+            foreach ($recipes->get($item->product_id, collect()) as $ri) {
+                $need[$ri->ingredient_id] = ($need[$ri->ingredient_id] ?? 0) + (float) $ri->qty * (int) $qty;
+            }
+        }
+        if (! $need) {
+            return;
+        }
+
+        foreach ($need as $ingredientId => $qty) {
+            $mine = StockMovement::where('ref_type', 'order')
+                ->where('ref_id', $from->id)
+                ->where('ingredient_id', $ingredientId)
+                ->whereIn('type', ['OUT_SALE', 'SPLIT_OUT', 'SPLIT_IN'])
+                ->get();
+
+            $consumed = -1 * (float) $mine->sum('qty_change');   // yang masih tercatat dipakai bill awal
+            $qty      = min((float) $qty, $consumed);
+            if ($qty <= 0.0005) {
+                continue;   // stok bahan ini belum pernah dipotong untuk bill awal
+            }
+
+            $ing = Ingredient::find($ingredientId);
+            if (! $ing) {
+                continue;
+            }
+
+            $cost = $this->avgCost($mine);
+            $qty  = round($qty, 3);
+
+            foreach ([[$from, 'SPLIT_OUT', $qty, 'Pisah bill ke ' . $to->order_number], [$to, 'SPLIT_IN', -$qty, 'Pisah bill dari ' . $from->order_number]] as [$ord, $type, $delta, $note]) {
+                StockMovement::create([
+                    'ingredient_id' => $ing->id,
+                    'type'          => $type,
+                    'qty_change'    => $delta,
+                    'balance_after' => (float) $ing->stock,
+                    'unit_cost'     => $cost,
+                    'ref_type'      => 'order',
+                    'ref_id'        => $ord->id,
+                    'note'          => $note,
+                    'user_id'       => null,
+                ]);
             }
         }
     }
