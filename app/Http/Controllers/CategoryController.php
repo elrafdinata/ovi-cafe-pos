@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Support\Msg;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
@@ -54,10 +55,19 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
-        if ($category->products()->withTrashed()->exists()) {
-            return back()->with('error', 'Kategori masih dipakai produk. Nonaktifkan saja, atau pindahkan produknya dulu.');
+        // Hanya produk yang MASIH TAMPIL (belum dihapus) yang menahan penghapusan kategori.
+        $aktif = $category->products()->count();
+        if ($aktif > 0) {
+            return back()->with('error', 'Kategori masih berisi ' . $aktif . ' produk. Hapus atau pindahkan produknya dulu, atau nonaktifkan saja kategorinya.');
         }
-        $category->delete();
+
+        // Produk yang sudah "dihapus" sebenarnya hanya disembunyikan (soft delete) dan masih menempel ke kategori.
+        // Riwayat pesanan tetap aman: nama & harga sudah disalin ke pesanan, dan order_items.product_id otomatis NULL.
+        DB::transaction(function () use ($category) {
+            $category->products()->onlyTrashed()->get()->each->forceDelete();
+            $category->delete();
+        });
+
         return back()->with('success', 'Kategori dihapus.');
     }
 }
