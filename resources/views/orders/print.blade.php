@@ -85,6 +85,11 @@
 
             <div class="line"></div>
             <div class="c">{{ $store['footer'] }}</div>
+            @if (! empty($store['social']))
+                <div class="gap"></div>
+                <div class="c">Ikuti kami:</div>
+                @foreach ($store['social'] as $s) <div class="c">{{ $s['label'] }} {{ $s['handle'] }}</div> @endforeach
+            @endif
         </div>
     @endif
 

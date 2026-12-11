@@ -583,3 +583,25 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 .pub-foot-grid::before, .pub-foot-grid::after, .pub-foot-logo::before, .pub-foot-logo::after, .pub-foot-cta::before, .pub-foot-cta::after,
 .pub-foot-col::before, .pub-foot-col::after, .pub-foot-row::before, .pub-foot-row::after, .pub-foot-bar::before, .pub-foot-bar::after,
 .pub-foot-btn::before, .pub-foot-btn::after, .pub-foot-ico::before, .pub-foot-ico::after, .pub-foot-top::before, .pub-foot-top::after { display: none !important; }
+
+/* ===== Media sosial (Langkah 8p: Instagram + TikTok) ===== */
+.pub-fab-row { display: flex; align-items: center; gap: .6rem; }
+.pub-fab-row::before, .pub-fab-row::after { display: none !important; }
+.pub-fab-soc { width: 2.9rem; height: 2.9rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: #fff; transition: transform .1s ease; }
+.pub-fab-soc.is-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285AEB 90%); box-shadow: 0 12px 22px -10px rgba(214, 36, 159, .85); }
+.pub-fab-soc.is-tiktok { background: #111; box-shadow: 0 12px 22px -10px rgba(0, 0, 0, .8), inset 0 0 0 1.5px rgba(37, 244, 238, .55); }
+.pub-fab-soc.is-tiktok svg { filter: drop-shadow(-1px -1px 0 #25F4EE) drop-shadow(1px 1px 0 #FE2C55); }
+.pub-fab-soc:active { transform: scale(.94); }
+@media (hover: hover) { .pub-fab-soc:hover { transform: translateY(-2px); } }
+.pub-fab-soc::before, .pub-fab-soc::after { display: none !important; }
+
+.pub-foot-social { margin-top: 1.3rem; }
+.pub-foot-social-t { display: block; margin-bottom: .55rem; font-size: .7rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #D9A85E; }
+.pub-foot-social-l { display: flex; flex-wrap: wrap; gap: .55rem; }
+.pub-soc { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .9rem .5rem .5rem; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--cream);
+  background: rgba(245, 235, 221, .06); border: 1px solid rgba(245, 235, 221, .16); transition: background-color .15s ease, transform .15s ease; }
+.pub-soc svg { width: 1.75rem; height: 1.75rem; padding: .3rem; border-radius: 999px; color: #fff; flex-shrink: 0; }
+.pub-soc.is-instagram svg { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285AEB 90%); }
+.pub-soc.is-tiktok svg { background: #111; box-shadow: inset 0 0 0 1px rgba(37, 244, 238, .5); }
+@media (hover: hover) { .pub-soc:hover { background: rgba(245, 235, 221, .12); transform: translateY(-2px); } }
+.pub-foot-social::before, .pub-foot-social::after, .pub-foot-social-l::before, .pub-foot-social-l::after, .pub-soc::before, .pub-soc::after { display: none !important; }

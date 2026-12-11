@@ -19,6 +19,7 @@
     'image'     => asset('img/logo-hitam.png'),
     'telephone' => $phoneOk ? $store['phone'] : null,
     'address'   => $addrOk ? ['@type' => 'PostalAddress', 'streetAddress' => $store['address'], 'addressCountry' => 'ID'] : null,
+    'sameAs'    => array_column($store['social'] ?? [], 'url') ?: null,
 ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
 @endpush
 

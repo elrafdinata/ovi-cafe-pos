@@ -177,6 +177,7 @@ class OrderController extends Controller
             'address' => Setting::get('store_address', ''),
             'phone'   => Setting::get('store_phone', ''),
             'footer'  => Setting::get('receipt_footer', 'Terima kasih!'),
+            'social'  => \App\Support\Store::social(),
         ];
     }
 

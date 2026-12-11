@@ -85,6 +85,16 @@
                     @if ($store['wa']) <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-foot-btn is-wa">{!! \App\Support\Icon::svg('phone', 'w-4 h-4') !!} Chat WhatsApp</a> @endif
                     @if ($store['maps']) <a href="{{ $store['maps'] }}" target="_blank" rel="noopener" class="pub-foot-btn">{!! \App\Support\Icon::svg('pin', 'w-4 h-4') !!} Petunjuk arah</a> @endif
                 </div>
+                @if (! empty($store['social']))
+                <div class="pub-foot-social">
+                    <span class="pub-foot-social-t">Ikuti kami</span>
+                    <div class="pub-foot-social-l">
+                        @foreach ($store['social'] as $s)
+                        <a href="{{ $s['url'] }}" target="_blank" rel="noopener" class="pub-soc is-{{ $s['key'] }}" aria-label="{{ $s['label'] }} {{ $s['handle'] }}">{!! \App\Support\Icon::svg($s['key'], 'w-4 h-4') !!}<span>{{ $s['handle'] }}</span></a>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
             </div>
 
             <nav class="pub-foot-col" aria-label="Tautan footer">
@@ -131,8 +141,15 @@
 
 @unless (request()->routeIs('menu'))
 <div class="pub-fab" aria-label="Pintasan">
-    @if ($store['wa'])
-    <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-fab-wa" aria-label="Chat WhatsApp">{!! \App\Support\Icon::svg('phone', 'w-6 h-6') !!}</a>
+    @if ($store['wa'] || ! empty($store['social']))
+    <div class="pub-fab-row">
+        @foreach ($store['social'] as $s)
+        <a href="{{ $s['url'] }}" target="_blank" rel="noopener" class="pub-fab-soc is-{{ $s['key'] }}" aria-label="{{ $s['label'] }} {{ $s['handle'] }}" title="{{ $s['label'] }}">{!! \App\Support\Icon::svg($s['key'], 'w-5 h-5') !!}</a>
+        @endforeach
+        @if ($store['wa'])
+        <a href="{{ $store['wa'] }}" target="_blank" rel="noopener" class="pub-fab-wa" aria-label="Chat WhatsApp">{!! \App\Support\Icon::svg('phone', 'w-6 h-6') !!}</a>
+        @endif
+    </div>
     @endif
     <a href="{{ route('menu') }}" class="pub-fab-order">{!! \App\Support\Icon::svg('cup', 'w-5 h-5') !!}<span>Pesan</span></a>
 </div>

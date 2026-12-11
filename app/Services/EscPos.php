@@ -117,6 +117,13 @@ class EscPos
         $e->line();
         $e->align('center');
         $e->wrap((string) ($store['footer'] ?? 'Terima kasih!'));
+        if (! empty($store['social'])) {
+            $e->raw("\n");
+            $e->wrap('Ikuti kami:');
+            foreach ($store['social'] as $s) {
+                $e->wrap($s['label'] . ' ' . $s['handle']);
+            }
+        }
         $e->feed(4);
 
         return $e->base64();
