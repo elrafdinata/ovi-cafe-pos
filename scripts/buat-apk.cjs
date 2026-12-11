@@ -64,6 +64,13 @@ try {
     ].join('\n    ');
     x = x.replace('<application', perms + '\n    <application');
   }
+  // Android 12+: izin SCAN juga didaftarkan (manifest lama hanya punya CONNECT)
+  if (!x.includes('BLUETOOTH_SCAN')) {
+    x = x.replace(
+      '<application',
+      '<uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>\n    <application'
+    );
+  }
   x = x.replace(/android:label="[^"]*"/, 'android:label="OVI CAFE POS"');
   fs.writeFileSync(manifest, x);
 

@@ -14,22 +14,44 @@ class PrinterBridge {
   static Map<String, dynamic> _err(String message, [String code = 'error']) =>
       {'ok': false, 'error': code, 'message': message};
 
+  /// Alasan teknis terakhir bila pemeriksaan Bluetooth gagal (ikut ditampilkan di pesan galat
+  /// supaya penyebab sebenarnya terlihat, tidak hanya "belum menyala").
+  static String _detail = '';
+
   static Future<bool> _ensurePermission() async {
     try {
-      final status = await Permission.bluetoothConnect.request();
-      return status.isGranted;
-    } catch (_) {
+      // Android 12+: "Perangkat di sekitar" = BLUETOOTH_CONNECT + BLUETOOTH_SCAN.
+      // Yang wajib hanya CONNECT; SCAN diminta sekalian (sebagian plugin/HP memeriksanya).
+      final res = await [Permission.bluetoothConnect, Permission.bluetoothScan].request();
+      final c = res[Permission.bluetoothConnect];
+      return c != null && (c.isGranted || c.isLimited);
+    } catch (e) {
+      _detail = 'izin: $e';
       return false;
     }
   }
 
+  /// Bluetooth dianggap hidup bila pemeriksaan plugin berkata ya, ATAU (cadangan) bila daftar
+  /// perangkat yang sudah dipasangkan bisa dibaca dan tidak kosong. Cadangan ini perlu karena
+  /// pemeriksaan bawaan plugin bisa salah (false) di sebagian HP/versi Android walau Bluetooth menyala.
   static Future<bool> _bluetoothOn() async {
+    _detail = '';
     try {
-      return await PrintBluetoothThermal.bluetoothEnabled;
-    } catch (_) {
-      return false;
+      if (await PrintBluetoothThermal.bluetoothEnabled) return true;
+    } catch (e) {
+      _detail = 'cek: $e';
     }
+    try {
+      final paired = await PrintBluetoothThermal.pairedBluetooths;
+      if (paired.isNotEmpty) return true;
+    } catch (e) {
+      _detail = '$_detail daftar: $e'.trim();
+    }
+    return false;
   }
+
+  static String _offMessage(String base) =>
+      _detail.isEmpty ? base : '$base (rincian teknis: $_detail)';
 
   static Future<Map<String, dynamic>> handle(Map<String, dynamic> msg) async {
     final action = (msg['action'] ?? '').toString();
@@ -60,9 +82,14 @@ class PrinterBridge {
           return _err('Izin Bluetooth ditolak. Buka Pengaturan HP → Aplikasi → OVI CAFE POS → Izin, lalu izinkan "Perangkat di sekitar".', 'permission');
         }
         if (!await _bluetoothOn()) {
-          return _err('Bluetooth HP belum menyala. Nyalakan dulu lalu coba lagi.', 'bluetooth_off');
+          return _err(_offMessage('Bluetooth HP belum menyala atau belum ada printer yang dipasangkan. Nyalakan Bluetooth, pasangkan printer di Pengaturan Bluetooth HP, lalu coba lagi.'), 'bluetooth_off');
         }
-        final paired = await PrintBluetoothThermal.pairedBluetooths;
+        final List<BluetoothInfo> paired;
+        try {
+          paired = await PrintBluetoothThermal.pairedBluetooths;
+        } catch (e) {
+          return _err('Gagal membaca daftar printer: $e', 'list_failed');
+        }
         return {
           'ok': true,
           'printers': paired
@@ -93,31 +120,64 @@ class PrinterBridge {
           return _err('Izin Bluetooth ditolak. Izinkan "Perangkat di sekitar" untuk aplikasi ini di Pengaturan HP.', 'permission');
         }
         if (!await _bluetoothOn()) {
-          return _err('Bluetooth HP belum menyala.', 'bluetooth_off');
+          return _err(_offMessage('Bluetooth HP belum menyala.'), 'bluetooth_off');
         }
 
         final bytes = base64Decode((msg['data'] ?? '').toString());
 
-        bool connected = await PrintBluetoothThermal.connectionStatus;
-        if (!connected || _connectedMac != mac) {
-          if (connected) {
-            await PrintBluetoothThermal.disconnect;
-          }
-          final ok = await PrintBluetoothThermal.connect(macPrinterAddress: mac);
-          if (!ok) {
+        // Sambungan lama sering sudah mati diam-diam (printer tidur / putus) walau status masih
+        // "terhubung", sehingga kirim data gagal terus. Maka SETIAP cetak: putuskan, sambung ulang
+        // segar, lalu kirim; bila gagal, ulangi sekali lagi dari awal.
+        String lastStep = '';
+        for (int attempt = 1; attempt <= 2; attempt++) {
+          try {
+            lastStep = 'putus sambungan lama';
+            try {
+              await PrintBluetoothThermal.disconnect;
+            } catch (_) {}
             _connectedMac = null;
-            return _err('Tidak bisa terhubung ke printer ${_label(kind)}. Pastikan printer menyala, dekat dengan HP, dan sudah dipasangkan di Bluetooth HP.', 'connect_failed');
+            await Future.delayed(const Duration(milliseconds: 500));
+
+            lastStep = 'menyambung ke printer';
+            final ok = await PrintBluetoothThermal.connect(macPrinterAddress: mac);
+            if (!ok) {
+              _detail = 'percobaan $attempt: sambung gagal';
+              await Future.delayed(const Duration(milliseconds: 700));
+              continue;
+            }
+            _connectedMac = mac;
+            // Beri waktu printer siap menerima data sebelum menulis.
+            await Future.delayed(const Duration(milliseconds: 900));
+
+            lastStep = 'mengirim data';
+            final sent = await PrintBluetoothThermal.writeBytes(bytes);
+            if (sent) {
+              return {'ok': true};
+            }
+            _detail = 'percobaan $attempt: kirim ${bytes.length} byte ditolak';
+          } catch (e) {
+            _detail = 'percobaan $attempt ($lastStep): $e';
           }
-          _connectedMac = mac;
-          await Future.delayed(const Duration(milliseconds: 300));
+          _connectedMac = null;
+          await Future.delayed(const Duration(milliseconds: 700));
         }
 
-        final sent = await PrintBluetoothThermal.writeBytes(bytes);
-        if (!sent) {
-          _connectedMac = null;
-          return _err('Gagal mengirim data ke printer. Coba cetak lagi.', 'write_failed');
+        try {
+          await PrintBluetoothThermal.disconnect;
+        } catch (_) {}
+        _connectedMac = null;
+        if (lastStep == 'menyambung ke printer') {
+          return _err(
+            'Tidak bisa terhubung ke printer ${_label(kind)}. Pastikan printer menyala, dekat dengan HP, '
+            'sudah dipasangkan, dan TIDAK sedang tersambung ke HP/aplikasi lain. ($_detail)',
+            'connect_failed',
+          );
         }
-        return {'ok': true};
+        return _err(
+          'Gagal mengirim data ke printer ${_label(kind)}. Matikan lalu nyalakan printer, pastikan tidak '
+          'tersambung ke perangkat lain, lalu coba lagi. (rincian teknis: $_detail)',
+          'write_failed',
+        );
 
       default:
         return _err('Aksi tidak dikenal.');
