@@ -30,6 +30,9 @@ function posApp(cfg) {
     // Langkah 8t: pesanan belum dibayar + tambah item ke pesanan yang sama
     addTo: null, unpaid: cfg.unpaid || [], unpaidOpen: false, unpaidBusy: false, unpaidErr: '',
 
+    // Langkah 8u: tandai produk Habis
+    soldOpen: false, soldQ: '', soldOnly: false, soldBusy: {}, soldErr: '',
+
     rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
 
     inCart(p) { return this.cart.filter(l => l.product_id === p.id).reduce((s, l) => s + l.qty, 0); },
@@ -222,6 +225,38 @@ function posApp(cfg) {
     },
     get canAppend() { return !!this.addTo && this.cart.length > 0 && !this.busy; },
 
+    // ---------- Langkah 8u: produk habis ----------
+    get soldCount() { return this.products.filter(p => p.sold_out).length; },
+    get soldList() {
+      const q = this.soldQ.trim().toLowerCase();
+      return this.products.filter(p =>
+        (!this.soldOnly || p.sold_out) &&
+        (q === '' || p.name.toLowerCase().includes(q))
+      );
+    },
+    async setSold(p, val) {
+      if (this.soldBusy[p.id]) return;
+      this.soldErr = ''; this.soldBusy[p.id] = true;
+      try {
+        const res = await fetch(this.cfg.soldUrl.replace('__ID__', p.id), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json', 'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+          },
+          body: JSON.stringify({ sold_out: val })
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+        if (res.ok && data.ok) { p.sold_out = !!data.sold_out; }
+        else { this.soldErr = data.message || 'Perubahan tidak tersimpan. Coba lagi.'; }
+      } catch (e) {
+        this.soldErr = 'Tidak dapat terhubung ke server. Perubahan tidak tersimpan.';
+      }
+      this.soldBusy[p.id] = false;
+    },
+
     async openUnpaid() {
       this.unpaidOpen = true; this.unpaidErr = ''; this.unpaidBusy = true;
       try {
@@ -365,6 +400,12 @@ function posApp(cfg) {
             <span x-show="unpaid.length > 0" x-text="unpaid.length"
                   class="min-w-[22px] h-[22px] px-1 rounded-full bg-caramel text-white text-xs font-bold inline-flex items-center justify-center"></span>
         </button>
+        <button type="button" x-on:click="soldOpen = true; soldErr = ''"
+                class="shrink-0 rounded-xl bg-cream text-espresso px-3 text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap">
+            Habis
+            <span x-show="soldCount > 0" x-text="soldCount"
+                  class="min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-xs font-bold inline-flex items-center justify-center"></span>
+        </button>
     </div>
 
     <div x-show="addTo" class="mb-2 flex items-center justify-between gap-2 bg-cream border border-caramel rounded-xl px-3 py-2 text-sm">
@@ -388,8 +429,10 @@ function posApp(cfg) {
     {{-- ===== Daftar produk ===== --}}
     <div class="pos-grid gap-3">
         <template x-for="p in filtered" x-bind:key="p.id">
-            <button type="button" x-on:click="pick(p)"
+            <button type="button" x-on:click="pick(p)" x-bind:disabled="p.sold_out"
+                    x-bind:class="p.sold_out ? 'opacity-50 grayscale' : ''"
                     class="prod-card bg-white border border-cream rounded-2xl p-2 text-left">
+                <span x-show="p.sold_out" class="absolute top-3 left-3 z-10 rounded-full bg-red-600 text-white text-[11px] font-bold px-2.5 py-0.5 shadow">Habis</span>
                 <span x-show="inCart(p) > 0" class="absolute top-3 right-3 z-10 min-w-[24px] h-6 px-1.5 rounded-full bg-caramel text-white text-xs font-bold flex items-center justify-center shadow"
                       x-text="inCart(p)"></span>
                 <div class="prod-img aspect-square rounded-xl flex items-center justify-center overflow-hidden text-4xl mb-2">
@@ -710,6 +753,45 @@ function posApp(cfg) {
                         <div x-show="o.voucher" class="text-xs text-espresso mt-1">Memakai voucher, jadi tidak bisa ditambah. Buat pesanan baru.</div>
                     </div>
                 </template>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===== Langkah 8u: atur produk habis ===== --}}
+    <div x-show="soldOpen" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center"
+         x-on:click.self="soldOpen = false" x-on:keydown.escape.window="soldOpen = false">
+        <div class="bg-warm rounded-t-2xl sm:rounded-2xl p-4 w-full max-w-lg max-h-[90vh] flex flex-col"
+             style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
+            <div class="flex justify-between items-center mb-1">
+                <div class="text-lg font-bold">Produk habis</div>
+                <button type="button" class="text-2xl leading-none px-2" x-on:click="soldOpen = false">×</button>
+            </div>
+            <p class="text-xs text-espresso mb-3">Nyalakan untuk produk yang habis. Produk tetap tampil, tetapi tidak bisa dipesan di Kasir maupun website sampai dimatikan lagi.</p>
+            <div class="flex gap-2 mb-2">
+                <input type="text" x-model="soldQ" placeholder="Cari produk…" class="flex-1 min-w-0 rounded-xl border border-cream bg-white px-3 py-2.5 text-sm">
+                <button type="button" x-on:click="soldOnly = !soldOnly"
+                        x-bind:class="soldOnly ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
+                        class="shrink-0 rounded-xl px-3 text-sm font-semibold whitespace-nowrap">Yang habis</button>
+            </div>
+            <div x-show="soldErr" class="mb-2 bg-red-100 text-red-800 text-sm rounded-lg p-3" x-text="soldErr"></div>
+            <div class="overflow-y-auto space-y-2 flex-1 min-h-0">
+                <template x-for="p in soldList" x-bind:key="p.id">
+                    <div class="bg-white border border-cream rounded-xl px-3 py-2.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-sm leading-tight" x-text="p.name"></div>
+                            <div class="text-xs" x-bind:class="p.sold_out ? 'text-red-700 font-semibold' : 'text-espresso'"
+                                 x-text="p.sold_out ? 'Habis' : 'Tersedia'"></div>
+                        </div>
+                        <button type="button" role="switch" x-bind:aria-checked="p.sold_out ? 'true' : 'false'"
+                                x-bind:disabled="soldBusy[p.id]" x-on:click="setSold(p, !p.sold_out)"
+                                x-bind:class="p.sold_out ? 'bg-red-600' : 'bg-gray-300'"
+                                class="relative shrink-0 w-14 h-8 rounded-full transition-colors">
+                            <span class="absolute top-1 left-1 w-6 h-6 rounded-full bg-white shadow transition-transform"
+                                  x-bind:class="p.sold_out ? 'translate-x-6' : ''"></span>
+                        </button>
+                    </div>
+                </template>
+                <div x-show="!soldList.length" class="bg-cream rounded-xl p-5 text-center text-espresso text-sm">Tidak ada produk yang cocok.</div>
             </div>
         </div>
     </div>

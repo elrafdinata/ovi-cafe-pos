@@ -82,7 +82,7 @@ function menuApp(cfg) {
     },
 
     pick(p) {
-      if (!this.cfg.open) return;
+      if (!this.cfg.open || p.sold_out) return;
       if (!p.variants.length && !p.groups.length) { this.addLine(p, null, [], 1, ''); return; }
       this.cur = p;
       this.curVariant = p.variants.length ? p.variants[0].id : null;
@@ -308,9 +308,11 @@ function menuApp(cfg) {
 
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
         <template x-for="p in filtered" x-bind:key="p.id">
-            <button type="button" x-on:click="pick(p)"
+            <button type="button" x-on:click="pick(p)" x-bind:disabled="p.sold_out"
+                    x-bind:class="p.sold_out ? 'pub-soldout-card' : ''"
                     class="prod-card pub-card bg-white border border-cream rounded-2xl p-2 text-left">
-                <span x-show="p.best" class="pub-badge">Terlaris</span>
+                <span x-show="p.sold_out" class="pub-badge pub-badge-out">Habis</span>
+                <span x-show="p.best && !p.sold_out" class="pub-badge">Terlaris</span>
                 <div class="prod-img aspect-square rounded-xl flex items-center justify-center overflow-hidden text-4xl mb-2">
                     <img x-show="p.image_url" x-bind:src="p.image_url" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">
                     <span x-show="!p.image_url" class="text-espresso/35">{!! \App\Support\Icon::svg('cup', 'w-10 h-10') !!}</span>
@@ -319,7 +321,7 @@ function menuApp(cfg) {
                 <div class="text-xs text-espresso/70 mt-0.5 line-clamp-2" x-show="p.description" x-text="p.description"></div>
                 <div class="flex items-center justify-between mt-1.5">
                     <div class="text-sm font-extrabold text-caramel" x-text="rp(p.price)"></div>
-                    <span class="pub-add">{!! \App\Support\Icon::svg('plus', 'w-4 h-4') !!}</span>
+                    <span class="pub-add" x-show="!p.sold_out">{!! \App\Support\Icon::svg('plus', 'w-4 h-4') !!}</span>
                 </div>
             </button>
         </template>

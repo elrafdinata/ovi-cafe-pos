@@ -46,6 +46,7 @@ class PosController extends Controller
                 'category_id' => $p->category_id,
                 'price'       => (int) $p->price,
                 'image_url'   => $p->image_url,
+                'sold_out'    => (bool) $p->is_sold_out,
                 'variants'    => $p->variants->map(fn ($v) => [
                     'id' => $v->id, 'name' => $v->name, 'price_diff' => (int) $v->price_diff,
                 ])->values(),
@@ -72,6 +73,7 @@ class PosController extends Controller
             'ordersUrl'   => route('orders'),
             'voucherUrl'  => route('pos.voucher'),
             'unpaidUrl'   => route('pos.unpaid'),
+            'soldUrl'     => url('/app/pos/products') . '/__ID__/sold-out',
             'appendUrl'   => url('/app/pos/orders') . '/__ID__/append',
             'unpaid'      => $this->unpaidList(),
         ];
@@ -106,6 +108,16 @@ class PosController extends Controller
     public function unpaid()
     {
         return response()->json(['ok' => true, 'orders' => $this->unpaidList()]);
+    }
+
+    /** Langkah 8u: tandai produk Habis / tersedia lagi (nilai dikirim eksplisit, bukan membalik). */
+    public function soldOut(Request $request, Product $product)
+    {
+        $data = $request->validate(['sold_out' => ['required', 'boolean']]);
+        $product->update(['is_sold_out' => (bool) $data['sold_out']]);
+        Audit::log('product.sold_out', ($product->is_sold_out ? 'Tandai habis: ' : 'Tersedia lagi: ') . $product->name, $product);
+
+        return response()->json(['ok' => true, 'sold_out' => (bool) $product->is_sold_out]);
     }
 
     /** Langkah 8t: tambah item ke pesanan yang belum dibayar. */

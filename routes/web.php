@@ -129,6 +129,7 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
         Route::post('/pos/voucher', [VoucherCheckController::class, 'check'])->name('pos.voucher');
         // Langkah 8t: pesanan belum dibayar + tambah item
         Route::get('/pos/unpaid', [PosController::class, 'unpaid'])->name('pos.unpaid');
+        Route::post('/pos/products/{product}/sold-out', [PosController::class, 'soldOut'])->name('pos.soldout');
         Route::post('/pos/orders/{order}/append', [PosController::class, 'append'])->name('pos.orders.append');
     });
 

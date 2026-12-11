@@ -63,6 +63,7 @@ class MenuData
                 'price'       => (int) $p->price,
                 'image_url'   => $p->image_url,
                 'best'        => in_array($p->id, $best, true),
+                'sold_out'    => (bool) $p->is_sold_out,
                 'variants'    => $p->variants->map(fn ($v) => [
                     'id' => $v->id, 'name' => $v->name, 'price_diff' => (int) $v->price_diff,
                 ])->values(),

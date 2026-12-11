@@ -347,6 +347,11 @@ class OrderService
                 throw new OrderException('Ada produk yang sudah tidak tersedia. Muat ulang halaman kasir.');
             }
 
+            // Langkah 8u: produk bertanda Habis tidak bisa dipesan (kasir maupun website).
+            if ($p->is_sold_out) {
+                throw new OrderException("{$p->name} sedang habis. Hapus dari keranjang atau pilih menu lain.");
+            }
+
             // Varian
             $variant = null;
             if (! empty($it['variant_id'])) {

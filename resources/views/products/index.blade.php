@@ -48,6 +48,9 @@
                 @unless ($p->is_active)
                     <span class="ml-1 text-xs bg-red-100 text-red-700 rounded px-2 py-0.5">Nonaktif</span>
                 @endunless
+                @if ($p->is_sold_out)
+                    <span class="ml-1 text-xs bg-red-600 text-white rounded px-2 py-0.5">Habis</span>
+                @endif
             </div>
             @if (auth()->user()->can_do('inventory.view'))
                 <a href="{{ route('products.recipe', $p) }}" class="text-xs underline text-espresso">Resep &amp; HPP</a>

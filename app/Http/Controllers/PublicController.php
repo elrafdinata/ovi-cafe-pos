@@ -31,6 +31,7 @@ class PublicController extends Controller
         // Menu pilihan (maks. 6): terlaris didahulukan, lalu produk berfoto, lalu urut nama.
         $best = MenuData::bestSellerIds();
         $base = Product::where('is_active', true)
+            ->where('is_sold_out', false)
             ->whereIn('category_id', $categories->pluck('id'));
 
         $bestProducts = $best

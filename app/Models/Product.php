@@ -11,7 +11,7 @@ class Product extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'is_sold_out' => 'boolean'];
 
     public function category()
     {
