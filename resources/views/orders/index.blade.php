@@ -60,7 +60,6 @@
             </div>
         </a>
         @if ($canPayHere)
-            {{-- Data tombol dibuat lewat @php + json_encode, bukan direktif json bawaan Blade (memecah isi pada koma = ParseError). --}}
             @php $payData = ['total' => (int) $o->total, 'number' => $o->order_number, 'action' => route('orders.pay', $o)]; @endphp
             <button type="button"
                     data-pay="{{ json_encode($payData) }}"
