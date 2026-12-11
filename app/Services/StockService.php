@@ -63,8 +63,17 @@ class StockService
         }
 
         $order->load('items');
+        $this->consumeItems($order, $order->items);
+    }
 
-        $productIds = $order->items->pluck('product_id')->filter()->unique()->values();
+    /**
+     * Kurangi stok sesuai resep untuk SEBAGIAN item pesanan (mis. ronde tambahan di bill terbuka).
+     * Pemanggil bertanggung jawab agar item yang sama tidak diproses dua kali.
+     * @throws OrderException bila stok tidak cukup dan stok minus tidak diizinkan.
+     */
+    public function consumeItems(Order $order, $items): void
+    {
+        $productIds = $items->pluck('product_id')->filter()->unique()->values();
         if ($productIds->isEmpty()) {
             return;
         }
@@ -72,7 +81,7 @@ class StockService
         $recipes = RecipeItem::whereIn('product_id', $productIds)->get()->groupBy('product_id');
 
         $need = [];
-        foreach ($order->items as $it) {
+        foreach ($items as $it) {
             if (! $it->product_id) {
                 continue;
             }

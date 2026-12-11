@@ -8,7 +8,12 @@
     $payment    = $order->payments->last();
     $openDialog = request()->boolean('print');
     $input      = 'w-full rounded-lg border border-cream bg-white px-3 py-2';
+    $maxRound   = (int) $order->items->max('round') ?: 1;
+    $kotRound   = request()->integer('round') ?: null;
+    $canAddMore = auth()->user()->can_do('pos.use') && $order->payment_status === 'UNPAID'
+                  && in_array($order->status, ['CONFIRMED', 'PREPARING', 'READY'], true);
     $cfg = [
+        'round'      => $kotRound,
         'dlg'        => $openDialog,
         'escposUrl'  => url('/app/orders/' . $order->id . '/escpos') . '/',
         'printUrl'   => url('/app/orders/' . $order->id . '/print') . '/',
@@ -44,7 +49,7 @@ function orderShow(cfg) {
             // Di aplikasi HP: kirim langsung ke printer Bluetooth
             if (window.OviPrint && window.OviPrint.hasBridge()) {
                 try {
-                    const res = await fetch(cfg.escposUrl + page, { headers: { 'Accept': 'application/json' } });
+                    const res = await fetch(cfg.escposUrl + page + (cfg.round ? '?round=' + cfg.round : ''), { headers: { 'Accept': 'application/json' } });
                     const data = await res.json();
                     if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal menyiapkan data cetak.');
 
@@ -65,7 +70,7 @@ function orderShow(cfg) {
 
             // Di browser komputer: halaman cetak
             await this.log(docs, 'REQUESTED');
-            window.location = cfg.printUrl + page + '?auto=1';
+            window.location = cfg.printUrl + page + '?auto=1' + (cfg.round ? '&round=' + cfg.round : '');
         }
     };
 }
@@ -73,7 +78,10 @@ function orderShow(cfg) {
 
 <div x-data="orderShow(@js($cfg))" x-cloak>
 
-    <div class="flex items-center justify-end mb-2">
+    <div class="flex items-center justify-end gap-2 mb-2">
+        @if ($canAddMore)
+            <a href="{{ route('pos', ['bill' => $order->id]) }}" class="bg-caramel text-white text-sm font-semibold px-4 py-2 rounded-lg">+ Tambah pesanan</a>
+        @endif
         <button type="button" x-on:click="dlg = true" class="bg-espresso text-cream text-sm px-4 py-2 rounded-lg">🖨 Cetak</button>
     </div>
 
@@ -103,7 +111,9 @@ function orderShow(cfg) {
         @foreach ($order->items as $it)
             <div class="p-3 flex justify-between gap-3">
                 <div class="text-sm min-w-0">
-                    <div class="font-semibold">{{ $it->qty }} × {{ $it->name_snapshot }}</div>
+                    <div class="font-semibold">{{ $it->qty }} × {{ $it->name_snapshot }}
+                        @if ($maxRound > 1) <span class="text-[10px] font-semibold bg-cream text-espresso rounded-full px-2 py-0.5 align-middle">Ronde {{ $it->round }}</span> @endif
+                    </div>
                     @if ($it->variant_snapshot) <div class="text-xs text-espresso">{{ $it->variant_snapshot }}</div> @endif
                     @if ($it->modifiers->count())
                         <div class="text-xs text-espresso">+ {{ $it->modifiers->pluck('name_snapshot')->implode(', ') }}</div>
@@ -211,9 +221,18 @@ function orderShow(cfg) {
                 <button type="button" x-on:click="go(['RECEIPT'], 'receipt')" x-bind:disabled="busy"
                         class="w-full bg-caramel text-white font-semibold rounded-lg py-3">🧾 Cetak struk</button>
                 <button type="button" x-on:click="go(['KOT'], 'kot')" x-bind:disabled="busy"
-                        class="w-full bg-espresso text-cream font-semibold rounded-lg py-3">🍳 Cetak KOT (dapur)</button>
+                        class="w-full bg-espresso text-cream font-semibold rounded-lg py-3">🍳 Cetak KOT{{ $kotRound ? ' ronde ' . $kotRound : '' }} (dapur)</button>
                 <button type="button" x-on:click="go(['RECEIPT','KOT'], 'both')" x-bind:disabled="busy"
                         class="w-full bg-cream text-espresso font-semibold rounded-lg py-3">Cetak keduanya</button>
+                @if ($maxRound > 1)
+                    <div class="text-xs text-espresso text-center">
+                        KOT per ronde:
+                        @for ($r = 1; $r <= $maxRound; $r++)
+                            <a href="{{ route('orders.show', ['order' => $order->id, 'print' => 1, 'round' => $r]) }}" class="underline font-semibold px-1">{{ $r }}</a>
+                        @endfor
+                        @if ($kotRound) · <a href="{{ route('orders.show', ['order' => $order->id, 'print' => 1]) }}" class="underline">semua</a> @endif
+                    </div>
+                @endif
                 <div x-show="busy" class="text-sm text-center text-espresso">Mengirim ke printer…</div>
                 <div x-show="msg" class="text-sm bg-green-100 text-green-800 rounded-lg p-2" x-text="msg"></div>
                 <div x-show="err" class="text-sm bg-red-100 text-red-800 rounded-lg p-2">

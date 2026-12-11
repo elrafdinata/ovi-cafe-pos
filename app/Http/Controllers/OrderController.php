@@ -122,6 +122,7 @@ class OrderController extends Controller
         $order->load(['items.modifiers', 'payments', 'table', 'creator']);
 
         return view('orders.print', [
+            'round'  => request()->integer('round') ?: null,
             'order'  => $order,
             'doc'    => $doc,
             'paper'  => $this->paper(),
@@ -145,7 +146,7 @@ class OrderController extends Controller
             $jobs[] = ['doc' => 'RECEIPT', 'data' => EscPos::receipt($order, $store, $paper, $this->isReprint($order, false))];
         }
         if ($doc === 'kot' || $doc === 'both') {
-            $jobs[] = ['doc' => 'KOT', 'data' => EscPos::kot($order, $store, $paper)];
+            $jobs[] = ['doc' => 'KOT', 'data' => EscPos::kot($order, $store, $paper, request()->integer('round') ?: null)];
         }
 
         return response()->json(['ok' => true, 'jobs' => $jobs]);

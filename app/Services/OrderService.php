@@ -100,7 +100,7 @@ class OrderService
                 'confirmed_at'     => now(),
             ]);
 
-            $this->saveItems($order, $lines);
+            $this->saveItems($order, $lines, 1, true);
 
             // Pesanan kasir langsung CONFIRMED → stok bahan berkurang sesuai resep
             app(StockService::class)->consumeForOrder($order);
@@ -226,11 +226,15 @@ class OrderService
         });
     }
 
-    private function saveItems(Order $order, array $lines): void
+    /** Simpan baris pesanan. Item kasir dianggap langsung terkirim ke dapur pada ronde yang diberikan. */
+    private function saveItems(Order $order, array $lines, int $round = 1, bool $sent = false): array
     {
+        $saved = [];
+
         foreach ($lines as $line) {
             $item = OrderItem::create([
                 'order_id'         => $order->id,
+                'round'            => $round,
                 'product_id'       => $line['product']->id,
                 'name_snapshot'    => $line['product']->name,
                 'variant_snapshot' => $line['variant']?->name,
@@ -238,6 +242,7 @@ class OrderService
                 'qty'              => $line['qty'],
                 'line_total'       => $line['line_total'],
                 'notes'            => $line['notes'],
+                'sent_at'          => $sent ? now() : null,
             ]);
 
             foreach ($line['mods'] as $mod) {
@@ -246,7 +251,69 @@ class OrderService
                     'price'         => $mod->price,
                 ]);
             }
+
+            $saved[] = $item;
         }
+
+        return $saved;
+    }
+
+    /**
+     * Langkah 9a: tambah item ke bill yang masih terbuka (belum dibayar) sebagai ronde baru.
+     * Harga dihitung ulang di server; stok hanya dipotong untuk item baru.
+     * Diskon yang sudah ada dipertahankan (nominal tetap, dibatasi subtotal baru).
+     * @throws OrderException
+     */
+    public function addItems(Order $order, array $items, User $user): Order
+    {
+        return DB::transaction(function () use ($order, $items, $user) {
+            $o = Order::lockForUpdate()->findOrFail($order->id);
+
+            if (! in_array($o->status, ['CONFIRMED', 'PREPARING', 'READY'], true)) {
+                throw new OrderException('Pesanan ini sudah tidak bisa ditambah (status: ' . \App\Support\Label::status($o->status) . ').');
+            }
+            if ($o->payment_status !== 'UNPAID') {
+                throw new OrderException('Pesanan ini sudah dibayar. Buat pesanan baru untuk tambahan.');
+            }
+
+            $lines = $this->buildLines($items);
+            $round = ((int) OrderItem::where('order_id', $o->id)->max('round')) + 1;
+            $saved = $this->saveItems($o, $lines, $round, true);
+
+            $subtotal = (int) OrderItem::where('order_id', $o->id)->sum('line_total');
+            $discount = min((int) $o->discount, $subtotal);
+            $totals   = PriceCalculator::totals(
+                $subtotal,
+                $discount,
+                (float) Setting::get('service_percent', 0),
+                (float) Setting::get('tax_percent', 0)
+            );
+
+            $o->update([
+                'subtotal'       => $totals['subtotal'],
+                'discount'       => $totals['discount'],
+                'tax'            => $totals['tax'],
+                'service_charge' => $totals['service_charge'],
+                'total'          => $totals['total'],
+            ]);
+
+            app(StockService::class)->consumeItems($o, collect($saved));
+
+            if ($o->status === 'READY') {
+                $o->update(['status' => 'PREPARING']);
+                OrderStatusHistory::create([
+                    'order_id'    => $o->id,
+                    'from_status' => 'READY',
+                    'to_status'   => 'PREPARING',
+                    'reason'      => 'Tambahan pesanan (ronde ' . $round . ')',
+                    'user_id'     => $user->id,
+                ]);
+            }
+
+            $o->setAttribute('round', $round);
+
+            return $o;
+        });
     }
 
     // ------------------------------------------------------------------

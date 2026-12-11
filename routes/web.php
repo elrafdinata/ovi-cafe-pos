@@ -124,6 +124,7 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
     Route::middleware(EnsurePermission::class . ':pos.use')->group(function () {
         Route::get('/pos', [PosController::class, 'index'])->name('pos');
         Route::post('/pos/orders', [PosController::class, 'store'])->name('pos.orders.store');
+        Route::post('/pos/bills/{order}/items', [PosController::class, 'addItems'])->whereNumber('order')->name('pos.bills.items');
         Route::post('/pos/voucher', [VoucherCheckController::class, 'check'])->name('pos.voucher');
     });
 

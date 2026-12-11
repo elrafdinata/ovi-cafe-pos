@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\OrderException;
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\DiningTable;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\OrderService;
+use App\Support\Audit;
 use App\Support\Msg;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +31,39 @@ class PosController extends Controller
             ->orderBy('name')
             ->get();
 
+        // Langkah 9a: bill yang masih terbuka (sudah dikirim ke dapur, belum dibayar)
+        $bills = Order::whereIn('status', ['CONFIRMED', 'PREPARING', 'READY'])
+            ->where('payment_status', 'UNPAID')
+            ->with(['items.modifiers'])
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn ($o) => [
+                'id'            => $o->id,
+                'number'        => $o->order_number,
+                'table_id'      => $o->dining_table_id,
+                'service_type'  => $o->service_type,
+                'customer_name' => $o->customer_name,
+                'total'         => (int) $o->total,
+                'since'         => $o->created_at->format('H:i'),
+                'minutes'       => (int) $o->created_at->diffInMinutes(now()),
+                'rounds'        => (int) $o->items->max('round') ?: 1,
+                'items'         => $o->items->map(fn ($i) => [
+                    'name'    => $i->name_snapshot,
+                    'variant' => $i->variant_snapshot,
+                    'mods'    => $i->modifiers->pluck('name_snapshot')->implode(', '),
+                    'notes'   => $i->notes,
+                    'qty'     => (int) $i->qty,
+                    'total'   => (int) $i->line_total,
+                    'round'   => (int) $i->round,
+                ])->values(),
+            ])->values();
+
         $cfg = [
+            'mode'       => Setting::get('pos_mode', 'quick') === 'table' ? 'table' : 'quick',
+            'bills'      => $bills,
+            'startBill'  => (int) $request->query('bill', 0),
+            'posUrl'     => route('pos'),
+            'addUrl'     => route('pos.bills.items', ['order' => '__ID__']),
             'categories' => $categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'products'   => $products->map(fn ($p) => [
                 'id'          => $p->id,
@@ -111,6 +145,42 @@ class PosController extends Controller
                 'payment_status' => $order->payment_status,
                 'change'         => (int) $order->change_amount,
                 'service_type'   => $order->service_type,
+                'round'          => 1,
+            ],
+        ]);
+    }
+
+    /** Langkah 9a: tambah item ke bill terbuka (ronde baru). */
+    public function addItems(Request $request, Order $order, OrderService $service)
+    {
+        $data = $request->validate([
+            'items'                  => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.product_id'     => ['required', 'integer'],
+            'items.*.variant_id'     => ['nullable', 'integer'],
+            'items.*.qty'            => ['required', 'integer', 'min:1', 'max:99'],
+            'items.*.notes'          => ['nullable', 'string', 'max:150'],
+            'items.*.modifier_ids'   => ['nullable', 'array'],
+            'items.*.modifier_ids.*' => ['integer'],
+        ], ['items.required' => 'Tidak ada item baru untuk dikirim.'], Msg::attributes());
+
+        try {
+            $o = $service->addItems($order, $data['items'], $request->user());
+        } catch (OrderException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        Audit::log('order.items_added', 'Tambah pesanan ronde ' . $o->getAttribute('round') . ' ke ' . $o->order_number, $o);
+
+        return response()->json([
+            'ok'    => true,
+            'order' => [
+                'id'             => $o->id,
+                'number'         => $o->order_number,
+                'total'          => (int) $o->total,
+                'payment_status' => $o->payment_status,
+                'change'         => 0,
+                'service_type'   => $o->service_type,
+                'round'          => (int) $o->getAttribute('round'),
             ],
         ]);
     }

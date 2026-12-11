@@ -122,9 +122,14 @@ class EscPos
         return $e->base64();
     }
 
-    public static function kot(Order $order, array $store, int $paper = 58): string
+    /** KOT dapur. $round (opsional) = hanya item ronde itu (tambahan pesanan di bill terbuka). */
+    public static function kot(Order $order, array $store, int $paper = 58, ?int $round = null): string
     {
         $e = new self($paper);
+
+        $items    = $round ? $order->items->where('round', $round) : $order->items;
+        $maxRound = (int) $order->items->max('round');
+        $time     = ($round && $items->first()?->sent_at) ? $items->first()->sent_at : $order->created_at;
 
         $e->init();
         $e->align('center');
@@ -137,8 +142,13 @@ class EscPos
 
         $e->align('left');
         $e->line();
-        $e->row('Jam', $order->created_at->format('H:i'));
+        $e->row('Jam', $time->format('H:i'));
         $e->row('Layanan', Label::service($order->service_type));
+        if ($round && ($round > 1 || $maxRound > 1)) {
+            $e->bold(true);
+            $e->row('Ronde', $round . ($round > 1 ? ' (TAMBAHAN)' : ''));
+            $e->bold(false);
+        }
         if ($order->table) {
             $e->bold(true);
             $e->size(1, 2);
@@ -151,7 +161,7 @@ class EscPos
         }
         $e->line();
 
-        foreach ($order->items as $it) {
+        foreach ($items as $it) {
             $e->bold(true);
             $e->size(1, 2);
             $e->wrap($it->qty . ' x ' . $it->name_snapshot);
@@ -171,7 +181,7 @@ class EscPos
             $e->raw("\n");
         }
 
-        if ($order->notes) {
+        if ($order->notes && (! $round || $round === 1)) {
             $e->line();
             $e->bold(true);
             $e->wrap('CATATAN PESANAN: ' . $order->notes);

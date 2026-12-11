@@ -89,16 +89,21 @@
     @endif
 
     @if ($doc === 'kot' || $doc === 'both')
+        @php
+            $kotRound = $round ?? null;
+            $kotItems = $kotRound ? $order->items->where('round', $kotRound) : $order->items;
+        @endphp
         <div class="paper">
             <div class="c b big">KOT — {{ $store['name'] }}</div>
             <div class="line"></div>
-            <div class="row b big"><span>{{ $order->order_number }}</span><span>{{ $order->created_at->format('H:i') }}</span></div>
+            <div class="row b big"><span>{{ $order->order_number }}</span><span>{{ ($kotRound && $kotItems->first()?->sent_at ? $kotItems->first()->sent_at : $order->created_at)->format('H:i') }}</span></div>
+            @if ($kotRound && ($kotRound > 1 || $order->items->max('round') > 1)) <div class="row b"><span>Ronde</span><span>{{ $kotRound }}{{ $kotRound > 1 ? ' (TAMBAHAN)' : '' }}</span></div> @endif
             <div class="row"><span>Layanan</span><span class="b">{{ \App\Support\Label::service($order->service_type) }}</span></div>
             @if ($order->table) <div class="row"><span>Meja</span><span class="b big">{{ $order->table->label }}</span></div> @endif
             @if ($order->customer_name) <div class="row"><span>Pelanggan</span><span>{{ $order->customer_name }}</span></div> @endif
             <div class="line"></div>
 
-            @foreach ($order->items as $it)
+            @foreach ($kotItems as $it)
                 <div class="b big">{{ $it->qty }} x {{ $it->name_snapshot }}</div>
                 @if ($it->variant_snapshot) <div class="ind">{{ $it->variant_snapshot }}</div> @endif
                 @foreach ($it->modifiers as $m)
@@ -108,7 +113,7 @@
                 <div style="height:4px"></div>
             @endforeach
 
-            @if ($order->notes)
+            @if ($order->notes && (! $kotRound || $kotRound === 1))
                 <div class="line"></div>
                 <div class="b">CATATAN PESANAN: {{ $order->notes }}</div>
             @endif
