@@ -156,23 +156,15 @@ function orderShow(cfg) {
             </div>
         @endif
 
-        {{-- Tandai lunas --}}
-        @if ($order->payment_status === 'UNPAID' && $order->status !== 'CANCELLED')
-            <form method="POST" action="{{ route('orders.pay', $order) }}" class="bg-white border border-cream rounded-xl p-3 mb-3 space-y-2">
+        {{-- Tandai lunas (tampilan sama dengan kasir: Langkah 8s) --}}
+        @if ($order->payment_status === 'UNPAID' && $order->status !== 'CANCELLED' && $canManage)
+            <script src="{{ asset('js/ovi-pay.js') }}?v={{ filemtime(public_path('js/ovi-pay.js')) }}"></script>
+            <form method="POST" action="{{ route('orders.pay', $order) }}" class="bg-white border border-cream rounded-xl p-3 mb-3"
+                  x-data="oviPay(@js(['total' => (int) $order->total, 'qris' => (string) \App\Models\Setting::get('qris_note', ''), 'transfer' => (string) \App\Models\Setting::get('transfer_note', '')]))"
+                  x-on:submit="submit($event)">
                 @csrf
-                <div class="font-medium">Tandai lunas</div>
-                <div class="grid grid-cols-3 gap-2 text-sm">
-                    <label class="text-center"><input type="radio" name="method" value="CASH" x-model="payMethod" class="mr-1">Tunai</label>
-                    <label class="text-center"><input type="radio" name="method" value="QRIS" x-model="payMethod" class="mr-1">QRIS</label>
-                    <label class="text-center"><input type="radio" name="method" value="TRANSFER" x-model="payMethod" class="mr-1">Transfer</label>
-                </div>
-                <div x-show="payMethod === 'CASH'">
-                    <input type="number" name="received" x-model="received" min="0" inputmode="numeric"
-                           placeholder="Uang diterima (min. Rp {{ number_format($order->total, 0, ',', '.') }})" class="{{ $input }}">
-                    <button type="button" x-on:click="received = {{ (int) $order->total }}"
-                            class="mt-2 bg-cream text-espresso text-sm px-3 py-1 rounded-lg">Uang pas</button>
-                </div>
-                <button class="w-full bg-caramel text-white font-semibold rounded-lg py-3">Konfirmasi pembayaran</button>
+                <div class="font-medium mb-2">Bayar pesanan ini</div>
+                @include('orders._pay-fields')
             </form>
         @endif
 

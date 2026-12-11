@@ -31,32 +31,70 @@
     <p class="text-xs text-espresso mb-2">Hasil pencarian "{{ $q }}" (semua tanggal dan status).</p>
 @endif
 
+@php $canManage = auth()->user()->can_do('orders.manage'); @endphp
+
+@if ($canManage)
+    <script src="{{ asset('js/ovi-pay.js') }}?v={{ filemtime(public_path('js/ovi-pay.js')) }}"></script>
+@endif
+
 @forelse ($orders as $o)
-    <a href="{{ route('orders.show', $o) }}" class="block bg-white border border-cream rounded-xl p-3 mb-2">
-        <div class="flex justify-between items-start">
-            <div class="font-bold">{{ $o->order_number }}</div>
-            <div class="text-xs text-espresso">{{ $o->created_at->format('d/m H:i') }}</div>
-        </div>
-        <div class="text-xs text-espresso mt-1">
-            {{ \App\Support\Label::service($o->service_type) }}
-            @if ($o->table) · {{ $o->table->label }} @endif
-            @if ($o->customer_name) · {{ $o->customer_name }} @endif
-            · {{ $o->items_count }} item
-        </div>
-        <div class="flex justify-between items-center mt-2">
-            <div class="flex gap-1">
-                <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Label::statusClass($o->status) }}">{{ \App\Support\Label::status($o->status) }}</span>
-                <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Label::paymentClass($o->payment_status) }}">{{ \App\Support\Label::payment($o->payment_status) }}</span>
+    @php $canPayHere = $canManage && $o->payment_status === 'UNPAID' && $o->status !== 'CANCELLED'; @endphp
+    <div class="bg-white border border-cream rounded-xl mb-2 overflow-hidden">
+        <a href="{{ route('orders.show', $o) }}" class="block p-3">
+            <div class="flex justify-between items-start">
+                <div class="font-bold">{{ $o->order_number }}</div>
+                <div class="text-xs text-espresso">{{ $o->created_at->format('d/m H:i') }}</div>
             </div>
-            <div class="font-bold text-espresso">Rp {{ number_format($o->total, 0, ',', '.') }}</div>
-        </div>
-    </a>
+            <div class="text-xs text-espresso mt-1">
+                {{ \App\Support\Label::service($o->service_type) }}
+                @if ($o->table) · {{ $o->table->label }} @endif
+                @if ($o->customer_name) · {{ $o->customer_name }} @endif
+                · {{ $o->items_count }} item
+            </div>
+            <div class="flex justify-between items-center mt-2">
+                <div class="flex gap-1">
+                    <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Label::statusClass($o->status) }}">{{ \App\Support\Label::status($o->status) }}</span>
+                    <span class="text-xs rounded px-2 py-0.5 {{ \App\Support\Label::paymentClass($o->payment_status) }}">{{ \App\Support\Label::payment($o->payment_status) }}</span>
+                </div>
+                <div class="font-bold text-espresso">Rp {{ number_format($o->total, 0, ',', '.') }}</div>
+            </div>
+        </a>
+        @if ($canPayHere)
+            <button type="button"
+                    data-pay='@json(["total" => (int) $o->total, "number" => $o->order_number, "action" => route("orders.pay", $o)])'
+                    onclick="window.dispatchEvent(new CustomEvent('ovi-pay', {detail: JSON.parse(this.dataset.pay)}))"
+                    class="w-full bg-caramel text-white font-semibold text-sm py-2.5">Bayar · Rp {{ number_format($o->total, 0, ',', '.') }}</button>
+        @endif
+    </div>
 @empty
     <div class="bg-cream rounded-xl p-6 text-center text-espresso">
         <div class="text-4xl mb-2">📋</div>
         Tidak ada pesanan.
     </div>
 @endforelse
+
+@if ($canManage)
+{{-- Lembar bayar (sama dengan kasir). Dibuat hanya saat dibuka (x-if) agar pembaruan otomatis daftar tidak tertahan. --}}
+<div x-data="oviPay(@js(['qris' => (string) \App\Models\Setting::get('qris_note', ''), 'transfer' => (string) \App\Models\Setting::get('transfer_note', '')]))"
+     x-on:ovi-pay.window="start($event.detail)" x-on:keydown.escape.window="close()">
+    <template x-if="open">
+        <div class="fixed inset-0 z-50 bg-black/50 flex items-end md:items-center justify-center" x-on:click.self="close()">
+            <form method="POST" x-bind:action="action" x-on:submit="submit($event)"
+                  class="bg-white w-full max-w-md rounded-t-2xl md:rounded-2xl p-4 max-h-[92vh] overflow-y-auto">
+                @csrf
+                <div class="flex items-start justify-between mb-3">
+                    <div>
+                        <div class="font-bold text-lg">Bayar pesanan</div>
+                        <div class="text-sm text-espresso" x-text="number"></div>
+                    </div>
+                    <button type="button" x-on:click="close()" class="text-espresso text-2xl leading-none px-2" aria-label="Tutup">&times;</button>
+                </div>
+                @include('orders._pay-fields')
+            </form>
+        </div>
+    </template>
+</div>
+@endif
 
 @if ($tab === 'active' && $q === '')
     <script>
