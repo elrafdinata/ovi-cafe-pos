@@ -94,9 +94,18 @@ function orderShow(cfg) {
             @endif
             @if ($order->delivery_address) <div>Alamat: {{ $order->delivery_address }}</div> @endif
             @if ($order->voucher_code) <div>Voucher: <b>{{ $order->voucher_code }}</b></div> @endif
-            @if ($order->notes) <div>Catatan: {{ $order->notes }}</div> @endif
+            @if ($order->notes) <div style="white-space:pre-line">Catatan: {{ $order->notes }}</div> @endif
             @if ($order->creator) <div>Kasir: {{ $order->creator->name }}</div> @endif
-            @if ($order->cancel_reason) <div class="text-red-700">Alasan batal: {{ $order->cancel_reason }}</div> @endif
+            @if ($order->cancel_reason)
+                @php
+                    $mergedTo = str_starts_with($order->cancel_reason, 'Disatukan ke ')
+                        ? \App\Models\Order::where('order_number', trim(substr($order->cancel_reason, strlen('Disatukan ke '))))->first()
+                        : null;
+                @endphp
+                <div class="text-red-700">Alasan batal: {{ $order->cancel_reason }}
+                    @if ($mergedTo) · <a href="{{ route('orders.show', $mergedTo) }}" class="font-semibold underline">Buka {{ $mergedTo->order_number }}</a> @endif
+                </div>
+            @endif
         </div>
     </div>
 
