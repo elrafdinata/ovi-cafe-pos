@@ -38,6 +38,7 @@ class MenuData
 
     public static function build(): array
     {
+        Product::clearExpiredSoldOut();
         $best = self::bestSellerIds();
 
         $categories = Category::where('is_active', true)

@@ -19,6 +19,8 @@ class ProductController extends Controller
         $q   = trim((string) $request->query('q', ''));
         $cat = $request->query('category');
 
+        Product::clearExpiredSoldOut();
+
         $products = Product::with(['category', 'variants'])
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($w) use ($q) {

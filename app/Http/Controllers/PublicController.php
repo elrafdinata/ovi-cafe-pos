@@ -29,6 +29,7 @@ class PublicController extends Controller
             ->get(['id', 'name']);
 
         // Menu pilihan (maks. 6): terlaris didahulukan, lalu produk berfoto, lalu urut nama.
+        Product::clearExpiredSoldOut();
         $best = MenuData::bestSellerIds();
         $base = Product::where('is_active', true)
             ->where('is_sold_out', false)

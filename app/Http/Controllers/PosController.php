@@ -25,6 +25,8 @@ class PosController extends Controller
             return view('pos.need-shift', ['canOpen' => $request->user()->can_do('cash_shift.open')]);
         }
 
+        Product::clearExpiredSoldOut();
+
         $categories = Category::where('is_active', true)
             ->orderBy('sort_order')->orderBy('name')
             ->get(['id', 'name']);
@@ -73,6 +75,7 @@ class PosController extends Controller
             'ordersUrl'   => route('orders'),
             'voucherUrl'  => route('pos.voucher'),
             'unpaidUrl'   => route('pos.unpaid'),
+            'soldResetAt' => \App\Support\BusinessDay::startLabel(),
             'soldUrl'     => url('/app/pos/products') . '/__ID__/sold-out',
             'appendUrl'   => url('/app/pos/orders') . '/__ID__/append',
             'unpaid'      => $this->unpaidList(),
@@ -114,7 +117,10 @@ class PosController extends Controller
     public function soldOut(Request $request, Product $product)
     {
         $data = $request->validate(['sold_out' => ['required', 'boolean']]);
-        $product->update(['is_sold_out' => (bool) $data['sold_out']]);
+        $product->update([
+            'is_sold_out' => (bool) $data['sold_out'],
+            'sold_out_at' => $data['sold_out'] ? now() : null,
+        ]);
         Audit::log('product.sold_out', ($product->is_sold_out ? 'Tandai habis: ' : 'Tersedia lagi: ') . $product->name, $product);
 
         return response()->json(['ok' => true, 'sold_out' => (bool) $product->is_sold_out]);

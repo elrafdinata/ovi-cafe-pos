@@ -13,6 +13,18 @@ class Product extends Model
 
     protected $casts = ['is_active' => 'boolean', 'is_sold_out' => 'boolean'];
 
+    /**
+     * Langkah 8v: produk Habis hanya berlaku sampai awal hari operasional berikutnya.
+     * Dipanggil sebelum membaca status Habis; satu query ringan.
+     */
+    public static function clearExpiredSoldOut(): void
+    {
+        $start = \App\Support\BusinessDay::currentStart();
+        static::where('is_sold_out', true)
+            ->where(fn ($q) => $q->whereNull('sold_out_at')->orWhere('sold_out_at', '<', $start))
+            ->update(['is_sold_out' => false, 'sold_out_at' => null]);
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class);

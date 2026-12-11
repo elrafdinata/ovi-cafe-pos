@@ -331,6 +331,7 @@ class OrderService
 
     private function buildLines(array $items): array
     {
+        Product::clearExpiredSoldOut();
         $ids = collect($items)->pluck('product_id')->unique()->values()->all();
 
         $products = Product::whereIn('id', $ids)

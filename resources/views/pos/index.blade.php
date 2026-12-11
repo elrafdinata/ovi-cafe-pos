@@ -766,7 +766,7 @@ function posApp(cfg) {
                 <div class="text-lg font-bold">Produk habis</div>
                 <button type="button" class="text-2xl leading-none px-2" x-on:click="soldOpen = false">×</button>
             </div>
-            <p class="text-xs text-espresso mb-3">Nyalakan untuk produk yang habis. Produk tetap tampil, tetapi tidak bisa dipesan di Kasir maupun website sampai dimatikan lagi.</p>
+            <p class="text-xs text-espresso mb-3">Nyalakan untuk produk yang habis. Produk tetap tampil, tetapi tidak bisa dipesan di Kasir maupun website. Otomatis tersedia lagi saat hari baru dimulai (jam <span x-text="cfg.soldResetAt"></span>), atau matikan sendiri kapan saja.</p>
             <div class="flex gap-2 mb-2">
                 <input type="text" x-model="soldQ" placeholder="Cari produk…" class="flex-1 min-w-0 rounded-xl border border-cream bg-white px-3 py-2.5 text-sm">
                 <button type="button" x-on:click="soldOnly = !soldOnly"
