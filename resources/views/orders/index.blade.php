@@ -60,8 +60,10 @@
             </div>
         </a>
         @if ($canPayHere)
+            {{-- Data tombol dibuat lewat @php + json_encode, bukan direktif json bawaan Blade (memecah isi pada koma = ParseError). --}}
+            @php $payData = ['total' => (int) $o->total, 'number' => $o->order_number, 'action' => route('orders.pay', $o)]; @endphp
             <button type="button"
-                    data-pay='@json(["total" => (int) $o->total, "number" => $o->order_number, "action" => route("orders.pay", $o)])'
+                    data-pay="{{ json_encode($payData) }}"
                     onclick="window.dispatchEvent(new CustomEvent('ovi-pay', {detail: JSON.parse(this.dataset.pay)}))"
                     class="w-full bg-caramel text-white font-semibold text-sm py-2.5">Bayar · Rp {{ number_format($o->total, 0, ',', '.') }}</button>
         @endif
