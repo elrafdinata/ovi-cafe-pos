@@ -30,6 +30,9 @@ function posApp(cfg) {
     // Langkah 8t: pesanan belum dibayar + tambah item ke pesanan yang sama
     addTo: null, unpaid: cfg.unpaid || [], unpaidOpen: false, unpaidBusy: false, unpaidErr: '',
 
+    // Langkah 8z: satukan pesanan belum dibayar (meja/layanan mengikuti pesanan tujuan = yang paling lama)
+    mergeSel: [], mergeConfirm: false, mergeBusy: false, mergeErr: '', mergeOk: '',
+
     // Langkah 8u: tandai produk Habis
     soldOpen: false, soldQ: '', soldOnly: false, soldBusy: {}, soldErr: '',
 
@@ -259,6 +262,7 @@ function posApp(cfg) {
 
     async openUnpaid() {
       this.unpaidOpen = true; this.unpaidErr = ''; this.unpaidBusy = true;
+      this.mergeSel = []; this.mergeConfirm = false; this.mergeErr = ''; this.mergeOk = '';
       try {
         const res = await fetch(this.cfg.unpaidUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
         const data = await res.json();
@@ -268,6 +272,82 @@ function posApp(cfg) {
         this.unpaidErr = 'Tidak dapat terhubung ke server. Yang tampil bisa saja sudah lama.';
       }
       this.unpaidBusy = false;
+    },
+
+    // ---------- Langkah 8z: satukan pesanan ----------
+    get mergeOrders() { return this.unpaid.filter(o => this.mergeSel.includes(o.id)).sort((a, b) => a.id - b.id); },
+    get mergeDest() { return this.mergeOrders[0] || null; },
+    get mergeSum() { return this.mergeOrders.reduce((s, o) => s + Number(o.total || 0), 0); },
+
+    toggleMerge(o, ev) {
+      if (o.can_merge && !this.mergeBusy) {
+        this.mergeOk = ''; this.mergeErr = '';
+        if (this.mergeSel.includes(o.id)) {
+          this.mergeSel = this.mergeSel.filter(i => i !== o.id);
+        } else if (this.mergeSel.length >= 10) {
+          this.mergeErr = 'Maksimal 10 pesanan sekali satukan.';
+        } else {
+          this.mergeSel = [...this.mergeSel, o.id];
+        }
+      }
+      if (ev && ev.target) { ev.target.checked = this.mergeSel.includes(o.id); }
+    },
+
+    askMerge() {
+      if (this.mergeSel.length < 2 || this.mergeBusy) return;
+      this.mergeErr = ''; this.mergeOk = ''; this.mergeConfirm = true;
+    },
+
+    async reloadUnpaid() {
+      try {
+        const res = await fetch(this.cfg.unpaidUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          this.unpaid = data.orders;
+          const ada = this.unpaid.map(o => o.id);
+          this.mergeSel = this.mergeSel.filter(i => ada.includes(i));
+        }
+      } catch (e) {}
+    },
+
+    async doMerge() {
+      if (this.mergeBusy || this.mergeOrders.length < 2) return;
+      this.mergeBusy = true; this.mergeErr = ''; this.mergeOk = '';
+      const ids = this.mergeOrders.map(o => o.id);
+      try {
+        const res = await fetch(this.cfg.mergeUrl || (this.cfg.storeUrl + '/merge'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json', 'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+          },
+          body: JSON.stringify({ ids: ids })
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+        if (res.ok && data.ok) {
+          this.unpaid = data.orders;
+          this.mergeSel = [];
+          this.mergeConfirm = false;
+          this.mergeOk = data.order.merged.join(' + ') + ' disatukan ke ' + data.order.number
+            + ' (' + data.order.qty + ' porsi dipindah). Total baru ' + this.rp(data.order.total) + '.';
+        } else {
+          this.mergeConfirm = false;
+          if (res.status === 419) {
+            this.mergeErr = 'Sesi habis. Muat ulang halaman lalu coba lagi.';
+          } else if (data.errors) {
+            this.mergeErr = Object.values(data.errors).flat().join(' ');
+          } else {
+            this.mergeErr = data.message || ('Gagal menyatukan pesanan (kode ' + res.status + ').');
+          }
+          await this.reloadUnpaid();
+        }
+      } catch (e) {
+        this.mergeConfirm = false;
+        this.mergeErr = 'Tidak dapat terhubung ke server. Periksa Wi-Fi lalu coba lagi.';
+      }
+      this.mergeBusy = false;
     },
 
     startAdd(o) {
@@ -730,17 +810,28 @@ function posApp(cfg) {
             </div>
             <div x-show="unpaidBusy" class="text-sm text-espresso mb-2">Memuat daftar…</div>
             <div x-show="unpaidErr" class="mb-3 bg-red-100 text-red-800 text-sm rounded-lg p-3" x-text="unpaidErr"></div>
+            <div x-show="mergeErr" class="mb-3 bg-red-100 text-red-800 text-sm rounded-lg p-3" x-text="mergeErr"></div>
+            <div x-show="mergeOk" class="mb-3 bg-green-100 text-green-800 text-sm rounded-lg p-3" x-text="mergeOk"></div>
+            <div x-show="unpaid.length >= 2 && mergeSel.length === 0 && !mergeOk" class="mb-3 text-xs text-espresso">Centang 2 pesanan atau lebih bila ingin disatukan menjadi satu tagihan.</div>
             <div x-show="!unpaidBusy && !unpaid.length" class="bg-cream rounded-xl p-6 text-center text-espresso text-sm">
                 Tidak ada pesanan yang belum dibayar.
             </div>
             <div class="space-y-2">
                 <template x-for="o in unpaid" x-bind:key="o.id">
-                    <div class="bg-white border border-cream rounded-xl p-3">
+                    <div class="bg-white border-2 rounded-xl p-3" x-bind:class="mergeSel.includes(o.id) ? 'border-caramel' : 'border-cream'">
                         <div class="flex justify-between items-start gap-2">
-                            <div class="min-w-0">
-                                <div class="font-bold" x-text="o.number"></div>
-                                <div class="text-xs text-espresso" x-text="o.where + ' · ' + o.items + ' item · ' + o.time"></div>
-                                <span class="inline-block mt-1 text-xs rounded px-2 py-0.5 bg-cream text-espresso" x-text="o.status"></span>
+                            <div class="min-w-0 flex items-start gap-1">
+                                <label class="shrink-0 flex items-center justify-center" style="width:2.5rem;height:2.5rem;margin:-0.4rem 0 0 -0.6rem">
+                                    <input type="checkbox" aria-label="Pilih untuk disatukan"
+                                           x-bind:checked="mergeSel.includes(o.id)" x-bind:disabled="!o.can_merge || mergeBusy"
+                                           x-on:change="toggleMerge(o, $event)"
+                                           style="width:1.4rem;height:1.4rem;accent-color:#C68E3F">
+                                </label>
+                                <div class="min-w-0">
+                                    <div class="font-bold" x-text="o.number"></div>
+                                    <div class="text-xs text-espresso" x-text="o.where + ' · ' + o.items + ' item · ' + o.time"></div>
+                                    <span class="inline-block mt-1 text-xs rounded px-2 py-0.5 bg-cream text-espresso" x-text="o.status"></span>
+                                </div>
                             </div>
                             <div class="font-bold text-espresso whitespace-nowrap" x-text="rp(o.total)"></div>
                         </div>
@@ -750,9 +841,52 @@ function posApp(cfg) {
                                     class="flex-1 font-semibold text-sm rounded-lg py-2.5">Tambah pesanan</button>
                             <a x-bind:href="o.detail" class="text-sm text-espresso font-semibold text-center whitespace-nowrap rounded-lg py-2.5" style="border:2px solid currentColor;background:transparent;padding-left:1.25rem;padding-right:1.25rem;text-decoration:none">Buka</a>
                         </div>
-                        <div x-show="o.voucher" class="text-xs text-espresso mt-1">Memakai voucher, jadi tidak bisa ditambah. Buat pesanan baru.</div>
+                        <div x-show="o.voucher" class="text-xs text-espresso mt-1">Memakai voucher, jadi tidak bisa ditambah atau disatukan. Buat pesanan baru.</div>
                     </div>
                 </template>
+            </div>
+
+            {{-- Langkah 8z: bilah bawah "Satukan" --}}
+            <div x-show="mergeSel.length > 0" class="sticky bottom-0 -mx-4 px-4 pt-2 pb-1 mt-3 bg-warm border-t border-cream">
+                <button type="button" x-on:click="askMerge()" x-bind:disabled="mergeSel.length < 2 || mergeBusy"
+                        x-bind:class="mergeSel.length >= 2 ? 'bg-espresso text-cream' : 'bg-gray-300 text-white'"
+                        class="w-full rounded-xl py-3 font-bold text-sm">
+                    <span x-show="mergeSel.length >= 2" x-text="'Satukan (' + mergeSel.length + ') · ' + rp(mergeSum)"></span>
+                    <span x-show="mergeSel.length < 2">Pilih 1 pesanan lagi untuk disatukan</span>
+                </button>
+                <button type="button" x-on:click="mergeSel = []" class="w-full text-xs text-espresso mt-1 py-1">Batal pilih</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===== Langkah 8z: konfirmasi satukan pesanan ===== --}}
+    <div x-show="mergeConfirm" style="z-index:60" class="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center"
+         x-on:click.self="if (!mergeBusy) mergeConfirm = false">
+        <div class="bg-warm rounded-t-2xl sm:rounded-2xl p-4 w-full max-w-lg max-h-[90vh] overflow-y-auto"
+             style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
+            <div class="text-lg font-bold mb-2">Satukan pesanan?</div>
+            <p class="text-sm mb-2">
+                Semua item dari <b x-text="mergeOrders.slice(1).map(o => o.number).join(', ')"></b>
+                dipindah ke <b x-text="mergeDest ? mergeDest.number : ''"></b> (pesanan paling lama).
+            </p>
+            <div class="space-y-1 mb-3">
+                <template x-for="o in mergeOrders" x-bind:key="o.id">
+                    <div class="flex justify-between gap-2 text-xs bg-cream rounded-lg px-3 py-2">
+                        <span class="min-w-0" x-text="o.number + ' · ' + o.where"></span>
+                        <span class="font-semibold whitespace-nowrap" x-text="rp(o.total)"></span>
+                    </div>
+                </template>
+            </div>
+            <p class="text-xs text-espresso mb-1">Meja dan jenis layanan mengikuti pesanan tujuan (<span x-text="mergeDest ? mergeDest.where : ''"></span>).</p>
+            <p class="text-xs text-espresso mb-3">Pesanan lainnya dibatalkan dengan alasan "Disatukan". Stok bahan tidak dikembalikan karena item tetap dijual. Total akhir dihitung ulang oleh server.</p>
+            <div class="flex gap-2">
+                <button type="button" x-on:click="mergeConfirm = false" x-bind:disabled="mergeBusy"
+                        class="flex-1 rounded-xl py-3 text-sm font-semibold text-espresso" style="border:2px solid currentColor;background:transparent">Batal</button>
+                <button type="button" x-on:click="doMerge()" x-bind:disabled="mergeBusy"
+                        x-bind:class="mergeBusy ? 'bg-gray-300 text-white' : 'bg-espresso text-cream'"
+                        class="flex-1 rounded-xl py-3 text-sm font-bold">
+                    <span x-show="!mergeBusy">Ya, satukan</span><span x-show="mergeBusy">Menyatukan…</span>
+                </button>
             </div>
         </div>
     </div>
