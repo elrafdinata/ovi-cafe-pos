@@ -748,7 +748,7 @@ function posApp(cfg) {
                             <button type="button" x-on:click="startAdd(o)" x-bind:disabled="!o.can_add"
                                     x-bind:class="o.can_add ? 'bg-caramel text-white' : 'bg-gray-200 text-gray-500'"
                                     class="flex-1 font-semibold text-sm rounded-lg py-2.5">Tambah pesanan</button>
-                            <a x-bind:href="o.detail" class="text-sm text-espresso underline whitespace-nowrap">Buka</a>
+                            <a x-bind:href="o.detail" class="text-sm text-espresso font-semibold text-center whitespace-nowrap rounded-lg py-2.5" style="border:2px solid currentColor;background:transparent;padding-left:1.25rem;padding-right:1.25rem;text-decoration:none">Buka</a>
                         </div>
                         <div x-show="o.voucher" class="text-xs text-espresso mt-1">Memakai voucher, jadi tidak bisa ditambah. Buat pesanan baru.</div>
                     </div>
@@ -812,7 +812,7 @@ function posApp(cfg) {
                class="block w-full bg-cream text-espresso text-center font-semibold rounded-lg py-3 mt-2">Buka pesanan (untuk membayar)</a>
             <button type="button" x-on:click="done = null"
                     class="w-full bg-caramel text-white font-semibold rounded-lg py-3 mt-2">Pesanan baru</button>
-            <a x-bind:href="cfg.ordersUrl" class="block text-sm text-espresso underline mt-3">Lihat daftar pesanan</a>
+            <a x-bind:href="cfg.ordersUrl" class="block w-full text-espresso text-center font-semibold rounded-lg py-3 mt-2" style="border:2px solid currentColor;background:transparent">Lihat daftar pesanan</a>
         </div>
     </div>
 </div>

@@ -17,6 +17,8 @@ Folder serah-terima ada di proyek Owner: `C:\laragon\www\ovi-cafe-pos\serah-teri
 * Bahasa Indonesia sederhana. Owner pemula. Tanpa pengujian formal. Tidak banyak bertanya (maks. 1 pertanyaan, hanya bila buntu).
 * Arahan harus **benar dan detail**: sebut folder, perintah lengkap siap salin, apa yang harus terlihat, dan apa yang dilakukan bila gagal. Jangan pernah menulis "kirim ZIP" tanpa memberi perintahnya.
 * **Setiap jawaban akhiri dengan blok "YANG HARUS ANDA LAKUKAN SEKARANG"**, langkah bernomor.
+* **ATURAN BARU (rev 64, perintah Owner): JANGAN memberi perintah/kode untuk mengekstrak ZIP kiriman Claude.** Cukup tulis ke folder mana ZIP diekstrak (`C:\\laragon\\www\\ovi-cafe-pos`, timpa berkas yang sama). Ini menggantikan perintah `Expand-Archive` di Bagian 3 butir 2; perintah lain (migrate, buat-css, serve, git, build APK) tetap ditulis lengkap.
+* **JANGAN `git push` / deploy ke server** sampai Owner sendiri bilang siap (APK sedang dipakai di kafe).
 * **JANGAN menyuruh Owner memindahkan ZIP unduhan ke folder `www`.** Beri perintah yang mengekstrak ZIP langsung dari folder Downloads (lihat Bagian 3).
 * **Claude yang memperbarui folder `serah-terima/`** (terutama CHECKPOINT, naikkan nomor revisi) di SETIAP giliran yang mengubah apa pun. Folder itu ikut di dalam ZIP update yang sama (BUKAN ZIP terpisah). Jangan menyuruh Owner mengedit isinya.
 * Terminal Owner: Windows + Laragon + Cmder (cmd). Pakai `&&`, **jangan `;`**. Folder proyek: `C:\laragon\www\ovi-cafe-pos`. PHP 8.5.8, branch master.
