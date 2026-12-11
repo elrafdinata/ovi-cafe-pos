@@ -11,6 +11,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -210,6 +211,165 @@ class OrderService
 
             return [$o, (int) $newItems->first()->id, $qty];
         });
+    }
+
+    /**
+     * Langkah 8z: menyatukan 2 pesanan kasir atau lebih yang BELUM DIBAYAR menjadi satu.
+     * Pesanan tujuan = yang paling lama (id terkecil). Semua item (beserta topping) pindah ke sana,
+     * total dihitung ulang di server, pesanan sumber dibatalkan dengan alasan "Disatukan ke ...".
+     * Meja dan jenis layanan mengikuti pesanan tujuan (pilihan Owner: bebas).
+     * Stok bahan TIDAK dikembalikan (item masih dijual): catatan pengurangan stok ikut dipindah ke tujuan.
+     * Mengembalikan [pesanan tujuan, jumlah porsi yang dipindah, daftar nomor pesanan sumber].
+     * @throws OrderException
+     */
+    public function mergeUnpaid(array $ids, User $user): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if (count($ids) < 2) {
+            throw new OrderException('Pilih minimal 2 pesanan untuk disatukan.');
+        }
+
+        if (! CashShift::where('status', 'OPEN')->exists()) {
+            throw new OrderException('Shift kasir belum dibuka. Buka shift dulu (menu Kas & shift) sebelum mencatat transaksi.');
+        }
+
+        return DB::transaction(function () use ($ids, $user) {
+            // Kunci semua pesanan dengan urutan id yang tetap (mencegah saling tunggu).
+            $orders = Order::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->with('table')->get();
+
+            if ($orders->count() !== count($ids)) {
+                throw new OrderException('Ada pesanan yang tidak ditemukan. Muat ulang daftar lalu coba lagi.');
+            }
+
+            foreach ($orders as $o) {
+                if ($o->payment_status !== 'UNPAID') {
+                    throw new OrderException($o->order_number . ' sudah dibayar, jadi tidak bisa disatukan.');
+                }
+                if (! in_array($o->status, ['CONFIRMED', 'PREPARING', 'READY'], true)) {
+                    throw new OrderException($o->order_number . ' sudah selesai, dibatalkan, atau belum dikonfirmasi, jadi tidak bisa disatukan.');
+                }
+                if ($o->voucher_id) {
+                    throw new OrderException($o->order_number . ' memakai voucher, jadi tidak bisa disatukan.');
+                }
+            }
+
+            $dest    = $orders->first();                    // id terkecil = paling lama
+            $sources = $orders->slice(1)->values();
+            $srcIds  = $sources->pluck('id')->all();
+
+            $moved = (int) OrderItem::whereIn('order_id', $srcIds)->sum('qty');
+            if ($moved <= 0) {
+                throw new OrderException('Pesanan yang dipilih tidak berisi item, jadi tidak ada yang bisa disatukan.');
+            }
+
+            // Pindahkan item; topping ikut karena menempel ke item.
+            OrderItem::whereIn('order_id', $srcIds)->update(['order_id' => $dest->id]);
+
+            // Catatan pengurangan stok ikut pindah supaya pembatalan tujuan nanti mengembalikan stok dengan benar.
+            StockMovement::where('ref_type', 'order')->whereIn('ref_id', $srcIds)->where('type', 'OUT_SALE')
+                ->update(['ref_id' => $dest->id]);
+
+            // Hitung ulang total: diskon manual semua pesanan dijumlah (dibatasi maks. subtotal).
+            $subtotal = (int) OrderItem::where('order_id', $dest->id)->sum('line_total');
+            $discount = min((int) $orders->sum('discount'), $subtotal);
+            $totals   = PriceCalculator::totals(
+                $subtotal,
+                $discount,
+                (float) Setting::get('service_percent', 0),
+                (float) Setting::get('tax_percent', 0)
+            );
+
+            // Catatan asal pada pesanan tujuan (dapur dan kasir bisa melihat dari mana item datang).
+            $lines = [];
+            foreach ($sources as $s) {
+                $where = $s->table ? 'Meja ' . $s->table->label : \App\Support\Label::service($s->service_type);
+                $line  = 'Gabungan ' . $s->order_number . ' (' . $where . ')';
+                if ($s->customer_name) {
+                    $line .= ' - ' . $s->customer_name;
+                }
+                if ($s->delivery_address && $s->service_type === 'DELIVERY') {
+                    $line .= ' - antar: ' . $s->delivery_address;
+                }
+                if ($s->notes) {
+                    $line .= ': ' . $s->notes;
+                }
+                $lines[] = $line;
+            }
+
+            $from = $dest->status;
+            $dest->fill([
+                'subtotal'       => $totals['subtotal'],
+                'discount'       => $totals['discount'],
+                'tax'            => $totals['tax'],
+                'service_charge' => $totals['service_charge'],
+                'total'          => $totals['total'],
+                'notes'          => trim(((string) $dest->notes !== '' ? $dest->notes . "\n" : '') . implode("\n", $lines)),
+            ]);
+            if (! $dest->customer_name) {
+                $dest->customer_name = optional($sources->first(fn ($s) => $s->customer_name))->customer_name;
+            }
+            if (! $dest->customer_phone) {
+                $dest->customer_phone = optional($sources->first(fn ($s) => $s->customer_phone))->customer_phone;
+            }
+            // Dapur perlu tahu ada tambahan: pesanan Siap yang menerima item dari pesanan belum siap kembali Diproses.
+            if ($from === 'READY' && $sources->contains(fn ($s) => $s->status !== 'READY')) {
+                $dest->status = 'PREPARING';
+            }
+            $dest->save();
+
+            OrderStatusHistory::create([
+                'order_id'    => $dest->id,
+                'from_status' => $from === $dest->status ? null : $from,
+                'to_status'   => $dest->status,
+                'reason'      => 'Disatukan dari ' . $sources->pluck('order_number')->implode(', ') . ': +' . $moved . ' porsi',
+                'user_id'     => $user->id,
+            ]);
+
+            // Batalkan pesanan sumber TANPA mengembalikan stok (item masih dijual di pesanan tujuan).
+            foreach ($sources as $s) {
+                $sFrom = $s->status;
+                $was   = (int) $s->total;
+                $s->fill([
+                    'status'         => 'CANCELLED',
+                    'cancel_reason'  => 'Disatukan ke ' . $dest->order_number,
+                    'subtotal'       => 0,
+                    'discount'       => 0,
+                    'tax'            => 0,
+                    'service_charge' => 0,
+                    'total'          => 0,
+                ]);
+                $s->save();
+
+                OrderStatusHistory::create([
+                    'order_id'    => $s->id,
+                    'from_status' => $sFrom,
+                    'to_status'   => 'CANCELLED',
+                    'reason'      => 'Disatukan ke ' . $dest->order_number . ' (Rp ' . number_format($was, 0, ',', '.') . ')',
+                    'user_id'     => $user->id,
+                ]);
+
+                $this->releaseTableIfFree($s);
+            }
+
+            return [$dest->fresh(), $moved, $sources->pluck('order_number')->all()];
+        });
+    }
+
+    /** Meja pesanan yang baru dibatalkan dibebaskan bila tidak ada pesanan aktif lain di meja itu. */
+    private function releaseTableIfFree(Order $o): void
+    {
+        if (! $o->dining_table_id) {
+            return;
+        }
+
+        $stillActive = Order::where('dining_table_id', $o->dining_table_id)
+            ->where('id', '!=', $o->id)
+            ->whereIn('status', OrderWorkflow::ACTIVE)
+            ->exists();
+
+        if (! $stillActive) {
+            DiningTable::where('id', $o->dining_table_id)->update(['status' => 'AVAILABLE']);
+        }
     }
 
     /**

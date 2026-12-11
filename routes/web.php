@@ -131,6 +131,8 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
         Route::get('/pos/unpaid', [PosController::class, 'unpaid'])->name('pos.unpaid');
         Route::post('/pos/products/{product}/sold-out', [PosController::class, 'soldOut'])->name('pos.soldout');
         Route::post('/pos/orders/{order}/append', [PosController::class, 'append'])->name('pos.orders.append');
+        // Langkah 8z: satukan beberapa pesanan belum dibayar jadi satu
+        Route::post('/pos/orders/merge', [PosController::class, 'merge'])->name('pos.orders.merge');
     });
 
     // ----- Produk, kategori, topping: LIHAT -----

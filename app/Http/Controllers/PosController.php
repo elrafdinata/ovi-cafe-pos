@@ -103,6 +103,7 @@ class PosController extends Controller
                 'subtotal' => (int) $o->subtotal,
                 'discount' => (int) $o->discount,
                 'can_add'  => ! $o->voucher_id,
+                'can_merge'=> ! $o->voucher_id,
                 'voucher'  => (bool) $o->voucher_id,
                 'detail'   => route('orders.show', $o),
             ])->values()->all();
@@ -124,6 +125,45 @@ class PosController extends Controller
         Audit::log('product.sold_out', ($product->is_sold_out ? 'Tandai habis: ' : 'Tersedia lagi: ') . $product->name, $product);
 
         return response()->json(['ok' => true, 'sold_out' => (bool) $product->is_sold_out]);
+    }
+
+    /** Langkah 8z: satukan 2 pesanan belum dibayar atau lebih menjadi satu (tujuan = yang paling lama). */
+    public function merge(Request $request, OrderService $service)
+    {
+        $data = $request->validate([
+            'ids'   => ['required', 'array', 'min:2', 'max:10'],
+            'ids.*' => ['required', 'integer', 'distinct'],
+        ], [
+            'ids.required' => 'Pilih minimal 2 pesanan untuk disatukan.',
+            'ids.min'      => 'Pilih minimal 2 pesanan untuk disatukan.',
+            'ids.max'      => 'Maksimal 10 pesanan sekali satukan.',
+            'ids.*.distinct' => 'Ada pesanan yang terpilih dua kali.',
+        ]);
+
+        try {
+            [$o, $qty, $sources] = $service->mergeUnpaid($data['ids'], $request->user());
+        } catch (OrderException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        Audit::log(
+            'order.merged',
+            'Satukan pesanan ' . implode(', ', $sources) . ' ke ' . $o->order_number . ': ' . $qty . ' porsi, total Rp ' . number_format((int) $o->total, 0, ',', '.'),
+            $o,
+            ['from' => $sources]
+        );
+
+        return response()->json([
+            'ok'     => true,
+            'order'  => [
+                'id'      => $o->id,
+                'number'  => $o->order_number,
+                'total'   => (int) $o->total,
+                'merged'  => $sources,
+                'qty'     => $qty,
+            ],
+            'orders' => $this->unpaidList(),
+        ]);
     }
 
     /** Langkah 8t: tambah item ke pesanan yang belum dibayar. */
