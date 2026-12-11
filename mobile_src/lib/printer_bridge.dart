@@ -123,7 +123,10 @@ class PrinterBridge {
           return _err(_offMessage('Bluetooth HP belum menyala.'), 'bluetooth_off');
         }
 
-        final bytes = base64Decode((msg['data'] ?? '').toString());
+        // PENTING: plugin mengharapkan daftar angka biasa (List<int>). Uint8List dari base64Decode
+        // diteruskan Flutter ke Android sebagai byte[] sehingga ditolak (kirim 2 byte lolos, data
+        // penuh ditolak: terbukti di uji HP Owner dengan printer RPP02N).
+        final List<int> bytes = List<int>.from(base64Decode((msg['data'] ?? '').toString()));
 
         // Setiap cetak: sambung ulang segar. Dua percobaan dengan jeda berbeda (cepat lalu lambat).
         // Setiap percobaan dicatat (status sambungan, kirim 2 byte, kirim penuh) supaya penyebab

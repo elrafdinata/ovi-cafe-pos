@@ -1,7 +1,7 @@
 name: ovi_cafe_pos
 description: Cangkang Android OVI CAFE POS (menampilkan aplikasi Laravel + cetak Bluetooth).
 publish_to: 'none'
-version: 1.4.6+11
+version: 1.4.7+12
 
 environment:
   sdk: ">=3.3.0"
