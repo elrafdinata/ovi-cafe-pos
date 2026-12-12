@@ -846,7 +846,9 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 @media (min-width: 1024px) {
   .f13-wrap { display: grid; grid-template-columns: minmax(19.5rem, 24rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
   .f13-left { min-width: 0; }
-  .f13-right { display: flex; flex-direction: column; position: sticky; top: calc(var(--topbar-h, 60px) + .5rem); height: calc(100vh - var(--topbar-h, 60px) - 1.25rem); min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow-soft); overflow: hidden; }
+  /* Langkah 13f2: tinggi panel = layar - bilah atas - jarak atas (.5rem) - padding bawah <main> (2rem, md:pb-8).
+     Sebelumnya hanya dikurangi 1.25rem sehingga di ujung bawah daftar panel "didorong naik" oleh kotak induknya dan bagian atasnya tertutup bilah atas. */
+  .f13-right { display: flex; flex-direction: column; position: sticky; top: calc(var(--topbar-h, 60px) + .5rem); height: calc(100vh - var(--topbar-h, 60px) - 2.5rem); height: calc(100dvh - var(--topbar-h, 60px) - 2.5rem); min-height: 18rem; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow-soft); overflow: hidden; }
 }
 .f13-ph { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .75rem; border-bottom: 1px solid var(--line); background: var(--paper); font-size: .8125rem; }
 .f13-ph-t { color: rgba(75, 46, 32, .6); margin-right: .4rem; }
@@ -862,3 +864,6 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 html.ovi-embed aside.ovi-sidebar, html.ovi-embed .ovi-topbar, html.ovi-embed .ovi-bottomnav { display: none !important; }
 html.ovi-embed body > div[class*="min-h-screen"] { padding-left: 0 !important; min-height: 0 !important; }
 html.ovi-embed main { max-width: none !important; padding: .75rem .75rem 1.25rem !important; }
+
+/* Langkah 13f2: gulir di dalam panel tidak boleh "menular" ke daftar di sebelah kiri (MDN: pasang di <html> DAN <body> milik iframe) */
+html.ovi-embed, html.ovi-embed body { overscroll-behavior: contain; }
