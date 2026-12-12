@@ -346,7 +346,9 @@ class OrderController extends Controller
             'items.modifiers',
             'items.product' => fn ($q) => $q->withTrashed(),
             'items.product.category',
+            'items.product.modifierGroups.modifiers',
             'table',
+            'creator',
         ])->find($order->id);
 
         return $fresh ? count(EscPos::labelUnits($fresh)) : 0;
@@ -355,7 +357,7 @@ class OrderController extends Controller
     /** Produk yang sudah dihapus (soft delete) tetap dibaca agar label pesanan lama tetap bisa dicetak. */
     private function loadLabelRelations(Order $order): void
     {
-        $order->load(['items.product' => fn ($q) => $q->withTrashed(), 'items.product.category']);
+        $order->load(['items.product' => fn ($q) => $q->withTrashed(), 'items.product.category', 'items.product.modifierGroups.modifiers', 'creator']);
     }
 
     private function storeInfo(): array

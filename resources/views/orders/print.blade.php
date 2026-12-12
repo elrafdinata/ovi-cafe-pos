@@ -28,22 +28,18 @@
         .gap { height: 8px; }
         .lbig { font-size: 30px; line-height: 1.1; }
         .pb { page-break-after: always; break-after: page; }
-        /* Label stiker minuman (Langkah 14b) */
-        .lbl { font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.25; padding: 2.5mm; }
-        .lbl-logo { text-align: center; }
-        .lbl-logo img { width: 18mm; height: auto; }
-        .lbl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-        .lbl-head b { font-size: 34px; line-height: 1.1; font-weight: 800; }
-        .lbl-head span { font-size: 13px; }
-        .lbl-item { font-size: 19px; font-weight: 700; line-height: 1.15; word-break: break-word; }
-        .lbl-extra { font-size: 12px; }
-        .lbl-note { font-size: 12px; font-weight: 800; }
-        .lbl-sep { border-top: 1px solid #000; margin: 2mm 0 1.5mm; }
-        .lbl-cust { font-size: 20px; font-weight: 800; text-transform: uppercase; word-break: break-word; }
-        .lbl-foot { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; }
-        .lbl-ig { text-align: center; font-size: 10px; margin-top: .8mm; }
-        .lbl-c .lbl-logo img { width: 13mm; }
-        .lbl-c .lbl-head b { font-size: 26px; }
+        /* Label stiker minuman (Langkah 14e, mengikuti foto contoh Owner) */
+        .lbl { font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.3; padding: 2.5mm; }
+        .lbl-logo { text-align: center; padding-bottom: 1.5mm; }
+        .lbl-logo img { width: 26mm; height: auto; }
+        .lbl-c .lbl-logo img { width: 18mm; }
+        .lbl-sep { border-top: 1px solid #000; margin: 1.5mm 0; }
+        .lbl-item { font-size: 17px; font-weight: 700; text-transform: uppercase; line-height: 1.15; word-break: break-word; }
+        .lbl-order { display: flex; justify-content: space-between; font-size: 14px; }
+        .lbl-kv { display: flex; gap: 4px; font-size: 12px; text-transform: uppercase; }
+        .lbl-kv .k { flex: 0 0 17mm; text-transform: none; }
+        .lbl-cust { font-size: 12px; font-weight: 700; text-transform: uppercase; word-break: break-word; }
+        .lbl-time { text-align: center; font-size: 11px; margin-top: 1mm; }
         @media print {
             body { background: #fff; }
             .bar { display: none; }
@@ -148,52 +144,30 @@
         @forelse ($labels as $u)
             @php
                 $compact = ($labelStyle ?? 'full') === 'compact';
-                $mods    = $u['mods'];
-                $maxMods = \App\Services\EscPos::LABEL_MAX_MODS;
-                $where   = $u['table'] !== '' ? 'Meja ' . $u['table'] : $u['service'];
-                $handle  = ! empty($store['social'][0]['handle']) ? $store['social'][0]['handle'] : '';
-                $extra   = [];
-                if ($u['variant'] !== '') { $extra[] = $u['variant']; }
-                foreach (array_slice($mods, 0, $maxMods) as $m) { $extra[] = $m; }
-                if (count($mods) > $maxMods) { $extra[] = '+' . (count($mods) - $maxMods) . ' lagi'; }
+                $rows    = array_values($u['rows'] ?? []);
+                $maxRows = \App\Services\EscPos::LABEL_MAX_ROWS;
+                if (count($rows) > $maxRows) {
+                    $more = count($rows) - ($maxRows - 1);
+                    $rows = array_slice($rows, 0, $maxRows - 1);
+                    $rows[] = ['Lainnya', '+' . $more];
+                }
+                if ($u['table'] !== '') { $rows[] = ['Meja', $u['table']]; }
             @endphp
-            @if ($compact)
-            <div class="paper lbl lbl-c {{ $loop->last ? '' : 'pb' }}">
+            <div class="paper lbl {{ $compact ? 'lbl-c' : '' }} {{ $loop->last ? '' : 'pb' }}">
                 <div class="lbl-logo"><img src="{{ asset('img/logo-hitam.png') }}" alt="ovi cafe"></div>
-                <div class="lbl-head"><b>{{ $u['short'] }}</b><span>{{ $u['idx'] }}/{{ $u['total'] }}</span></div>
-                <div class="lbl-item">{{ $u['item'] }}</div>
-                @if ($extra) <div class="lbl-extra">{{ implode(', ', $extra) }}</div> @endif
-                @if ($u['notes'] !== '') <div class="lbl-note">! {{ $u['notes'] }}</div> @endif
                 <div class="lbl-sep"></div>
-                @if ($u['customer'] !== '') <div class="lbl-cust">{{ $u['customer'] }}</div> @endif
-                <div class="lbl-foot"><span>{{ $u['time'] }}</span><span>{{ $where }}</span></div>
+                <div class="lbl-item">{{ $u['item'] }}</div>
+                <div class="lbl-order"><span>Order {{ $u['short'] }}</span>@if ($u['total'] > 1)<span>{{ $u['idx'] }}/{{ $u['total'] }}</span>@endif</div>
+                <div class="lbl-sep"></div>
+                @if ($rows)
+                    @foreach ($rows as $r)
+                        <div class="lbl-kv"><span class="k">{{ $r[0] }}</span><span>: {{ $r[1] }}</span></div>
+                    @endforeach
+                    <div class="lbl-sep"></div>
+                @endif
+                @if ($u['customer'] !== '') <div class="lbl-cust">Customer : {{ $u['customer'] }}</div> @endif
+                <div class="lbl-time">{{ $u['datetime'] }}</div>
             </div>
-            @else
-            {{-- Langkah 14d: gaya "Seperti struk" (mengikuti foto contoh Owner), sama dengan label thermal di APK --}}
-            <div class="paper {{ $loop->last ? '' : 'pb' }}">
-                <div class="c"><img class="logo" src="{{ asset('img/logo-struk.png') }}" alt="ovi cafe"></div>
-                <div class="c b">{{ $store['name'] }}</div>
-                @if ($store['address']) <div class="c">{{ $store['address'] }}</div> @endif
-                @if ($store['phone']) <div class="c">{{ $store['phone'] }}</div> @endif
-                <div class="gap"></div>
-                <div class="row"><span>Waktu Penjualan</span><span>Kasir</span></div>
-                <div class="row"><span>{{ $u['datetime'] }}</span><span>{{ $u['cashier'] }}</span></div>
-                <div class="gap"></div>
-                <div class="row"><span>{{ $u['order_no'] }}</span><span>Gelas {{ $u['idx'] }}/{{ $u['total'] }}</span></div>
-                @if ($u['customer'] !== '') <div class="row"><span>Pelanggan</span><span>{{ $u['customer'] }}</span></div> @endif
-                <div class="row"><span>Layanan</span><span>{{ $u['service'] }}@if ($u['table'] !== '') (Meja {{ $u['table'] }})@endif</span></div>
-                <div class="line"></div>
-                <div class="row"><span>Item</span><span>Jumlah</span></div>
-                <div class="line"></div>
-                <div class="b">{{ $u['item'] }}</div>
-                @if ($u['variant'] !== '') <div class="ind">{{ $u['variant'] }}</div> @endif
-                @foreach (array_slice($mods, 0, $maxMods) as $m) <div class="ind">+ {{ $m }}</div> @endforeach
-                @if (count($mods) > $maxMods) <div class="ind">+{{ count($mods) - $maxMods }} tambahan lagi</div> @endif
-                @if ($u['notes'] !== '') <div class="ind">“{{ $u['notes'] }}”</div> @endif
-                <div class="row"><span></span><span>1</span></div>
-                <div class="line"></div>
-            </div>
-            @endif
         @empty
             <div class="paper"><div class="c b">Tidak ada minuman yang perlu label.</div>
             <div class="c">Centang “Cetak label stiker” pada kategori minuman di halaman Kategori (menu Produk &gt; Kategori).</div></div>
