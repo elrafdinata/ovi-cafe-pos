@@ -56,6 +56,16 @@ function ordersMerge(items, auto) {
       } catch (e) {}
     },
 
+    // Pencarian langsung (ovi-live.js): daftar pesanan berganti, jadi data pilihan ikut diganti.
+    onLive(ev) {
+      const el = ev.detail && ev.detail.doc ? ev.detail.doc.querySelector('[data-merge]') : null;
+      let items = [];
+      try { items = el ? JSON.parse(el.getAttribute('data-merge')) : []; } catch (e) { items = []; }
+      this.items = Array.isArray(items) ? items : [];
+      this.auto = !!el && el.getAttribute('data-auto') === '1';
+      this.mode = this.auto; this.sel = []; this.confirm = false; this.err = '';
+    },
+
     rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
     can(id) { const o = this.items.find(x => x.id === id); return !!(o && o.ok); },
     get chosen() { return this.items.filter(o => this.sel.includes(o.id)).sort((a, b) => a.id - b.id); },
@@ -143,9 +153,11 @@ function ordersMerge(items, auto) {
 }
 </script>
 
-<div x-data="ordersMerge({{ \Illuminate\Support\Js::from($mergeItems) }}, {{ $autoSelect ? 'true' : 'false' }})">
+<div x-data="ordersMerge({{ \Illuminate\Support\Js::from($mergeItems) }}, {{ $autoSelect ? 'true' : 'false' }})"
+     x-on:ovi-live.document="onLive($event)"
+     data-merge="{{ json_encode($mergeItems) }}" data-auto="{{ $autoSelect ? '1' : '0' }}">
 
-<div class="flex items-center justify-between mb-3">
+<div data-live-target="title" class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Pesanan</h2>
     @if ($showMerge && ! $autoSelect)
         <button type="button" x-show="!mode" x-on:click="start()"
@@ -162,6 +174,7 @@ function ordersMerge(items, auto) {
 {{-- Penanda: selama ada pilihan, pembaruan otomatis daftar dijeda (ovi-fast.js melewati halaman yang punya jendela terbuka) --}}
 <template x-if="mode && (!auto || sel.length > 0 || confirm)"><div class="fixed inset-0 z-50" style="display:none;pointer-events:none"></div></template>
 
+<div data-live-target="filters">
 <div class="flex gap-2 overflow-x-auto mb-3 text-sm">
     @foreach ($tabs as $key => $label)
         <a href="{{ route('orders', ['tab' => $key] + $keep) }}"
@@ -181,18 +194,20 @@ function ordersMerge(items, auto) {
         </a>
     @endforeach
 </div>
+</div>
 
-<form method="GET" action="{{ route('orders') }}" class="flex gap-2 mb-4">
+<form method="GET" action="{{ route('orders') }}" data-live class="flex gap-2 mb-4">
     <input type="hidden" name="tab" value="{{ $tab }}">
     @if ($pay !== 'all') <input type="hidden" name="pay" value="{{ $pay }}"> @endif
-    <input type="text" name="q" value="{{ $q }}" placeholder="Cari nomor / nama / HP…"
+    <input type="text" name="q" value="{{ $q }}" placeholder="Cari nomor / nama / HP…" autocomplete="off" enterkeyhint="search"
            class="flex-1 min-w-0 rounded-lg border border-cream bg-white px-3 py-2">
     @if ($tab !== 'active')
         <input type="date" name="date" value="{{ $date }}" class="rounded-lg border border-cream bg-white px-2 py-2">
     @endif
-    <button class="bg-espresso text-cream px-4 rounded-lg">Cari</button>
+    <button type="submit" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Cari</button>
 </form>
 
+<div data-live-target="list">
 @if ($q !== '')
     <p class="text-xs text-espresso mb-2">Hasil pencarian "{{ $q }}" (semua tanggal dan status).</p>
 @endif
@@ -267,6 +282,7 @@ function ordersMerge(items, auto) {
         Tidak ada pesanan.
     </div>
 @endif
+</div>
 
 {{-- Jarak agar kartu terakhir tidak tertutup bilah bawah --}}
 <div x-show="mode && (!auto || sel.length > 0)" style="display:none;height:9rem"></div>

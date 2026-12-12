@@ -5,22 +5,24 @@
  *   2. public/css/ovi-fast.css   — CSS kelancaran, tanpa blur (Langkah 7g)
  *   3. public/js/ovi-fast.js     — pembaruan senyap menggantikan muat ulang penuh (Langkah 7g)
  *   4. public/css/tw.css         — Tailwind statis menggantikan CDN, HANYA dipakai bila berkasnya ada (Langkah 7g)
+ *   5. public/js/ovi-live.js     — pencarian langsung tanpa tombol Cari, hanya layout staf (Langkah 9)
  * Aman dijalankan berulang kali: bagian yang sudah terpasang dilewati ("SUDAH").
  * Cara pakai (dari folder proyek):  php scripts/pasang-picker.php
  */
 $root = dirname(__DIR__);
 
-foreach (['public/js/ovi-picker.js', 'public/js/ovi-fast.js', 'public/css/ovi-fast.css'] as $f) {
+foreach (['public/js/ovi-picker.js', 'public/js/ovi-fast.js', 'public/css/ovi-fast.css', 'public/js/ovi-live.js'] as $f) {
     if (! is_file("$root/$f")) { fwrite(STDERR, "GAGAL: $f tidak ada. Ekstrak ZIP langkah dulu.\n"); exit(1); }
 }
 
 $ver = fn (string $rel) => "{{ @filemtime(public_path('$rel')) }}";
 $tagPicker = "    <script defer src=\"{{ asset('js/ovi-picker.js') }}?v=" . $ver('js/ovi-picker.js') . "\"></script>\n";
+$tagLive = "    <script defer src=\"{{ asset('js/ovi-live.js') }}?v=" . $ver('js/ovi-live.js') . "\"></script>\n";
 $tagFastJs = "    <script src=\"{{ asset('js/ovi-fast.js') }}?v=" . $ver('js/ovi-fast.js') . "\"></script>\n";
 $tagFastCss = "\n    <link rel=\"stylesheet\" href=\"{{ asset('css/ovi-fast.css') }}?v=" . $ver('css/ovi-fast.css') . "\">";
 
 $files = [
-    'resources/views/layouts/app.blade.php'    => ['picker', 'fastjs', 'fastcss', 'tw'],
+    'resources/views/layouts/app.blade.php'    => ['picker', 'fastjs', 'fastcss', 'tw', 'live'],
     'resources/views/layouts/public.blade.php' => ['picker', 'fastjs', 'fastcss', 'tw'],
     'resources/views/auth/login.blade.php'     => ['tw'],
 ];
@@ -41,6 +43,14 @@ foreach ($files as $f => $langkah) {
                 if ($pos === false) { $lapor[] = 'picker=GAGAL(tanpa </body>)'; $gagal++; break; }
                 $isi = substr($isi, 0, $pos) . $tagPicker . substr($isi, $pos);
                 $lapor[] = 'picker=TERPASANG';
+                break;
+
+            case 'live':
+                if (strpos($isi, 'ovi-live.js') !== false) { $lapor[] = 'live=SUDAH'; break; }
+                $pos = strripos($isi, '</body>');
+                if ($pos === false) { $lapor[] = 'live=GAGAL(tanpa </body>)'; $gagal++; break; }
+                $isi = substr($isi, 0, $pos) . $tagLive . substr($isi, $pos);
+                $lapor[] = 'live=TERPASANG';
                 break;
 
             case 'fastjs':

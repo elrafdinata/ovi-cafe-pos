@@ -17,7 +17,7 @@
     </div>
 </div>
 
-<div class="grid grid-cols-3 gap-2 mb-4">
+<div data-live-target="stats" class="grid grid-cols-3 gap-2 mb-4">
     <div class="bg-cream rounded-xl p-3 text-center">
         <div class="text-xs text-espresso">Bahan aktif</div>
         <div class="text-xl font-bold text-espresso">{{ $ingredients->where('is_active', true)->count() }}</div>
@@ -66,11 +66,12 @@
     </details>
 @endif
 
-<form method="GET" action="{{ route('inventory') }}" class="flex gap-2 mb-3">
-    <input type="text" name="q" value="{{ $q }}" placeholder="Cari bahan…" class="flex-1 min-w-0 {{ $input }}">
-    <button class="bg-espresso text-cream px-4 rounded-lg">Cari</button>
+<form method="GET" action="{{ route('inventory') }}" data-live class="flex gap-2 mb-3">
+    <input type="text" name="q" value="{{ $q }}" placeholder="Cari bahan…" autocomplete="off" enterkeyhint="search" class="flex-1 min-w-0 {{ $input }}">
+    <button type="submit" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Cari</button>
 </form>
 
+<div data-live-target="list">
 @forelse ($ingredients as $i)
     <a href="{{ route('inventory.show', $i) }}"
        class="block bg-white border rounded-xl p-3 mb-2 {{ $i->isLow() && $i->is_active ? 'border-orange-300' : 'border-cream' }} {{ $i->is_active ? '' : 'opacity-60' }}">
@@ -101,4 +102,5 @@
         Belum ada bahan. Tambahkan bahan lalu buat resep tiap produk.
     </div>
 @endforelse
+</div>
 @endsection

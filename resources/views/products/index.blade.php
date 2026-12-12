@@ -16,18 +16,19 @@
     <a href="{{ route('modifiers') }}" class="bg-cream text-espresso px-3 py-2.5 rounded-xl text-center truncate">Topping / Modifier</a>
 </div>
 
-<form method="GET" action="{{ route('products') }}" class="grid grid-cols-[minmax(0,1fr)_auto] gap-2 mb-4">
-    <input type="text" name="q" value="{{ $q }}" placeholder="Cari nama atau kode…"
-           class="col-span-2 w-full min-w-0 rounded-xl border border-cream bg-white px-3 py-2">
+<form method="GET" action="{{ route('products') }}" data-live class="grid grid-cols-1 gap-2 mb-4">
+    <input type="text" name="q" value="{{ $q }}" placeholder="Cari nama atau kode…" autocomplete="off" enterkeyhint="search"
+           class="w-full min-w-0 rounded-xl border border-cream bg-white px-3 py-2">
     <select name="category" class="w-full min-w-0 rounded-xl border border-cream bg-white px-3 py-2">
         <option value="">Semua kategori</option>
         @foreach ($categories as $c)
             <option value="{{ $c->id }}" @selected((string) $cat === (string) $c->id)>{{ $c->name }}</option>
         @endforeach
     </select>
-    <button class="bg-espresso text-cream font-semibold px-6 rounded-xl">Cari</button>
+    <button type="submit" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Cari</button>
 </form>
 
+<div data-live-target="list">
 @forelse ($products as $p)
     <div class="bg-white border border-cream rounded-xl p-3 mb-3 flex gap-3 items-center {{ $p->is_active ? '' : 'opacity-60' }}">
         <div class="w-16 h-16 rounded-lg bg-cream flex items-center justify-center overflow-hidden shrink-0 text-2xl">
@@ -48,9 +49,6 @@
                 @unless ($p->is_active)
                     <span class="ml-1 text-xs bg-red-100 text-red-700 rounded px-2 py-0.5">Nonaktif</span>
                 @endunless
-                @if ($p->is_sold_out)
-                    <span class="ml-1 text-xs bg-red-600 text-white rounded px-2 py-0.5">Habis</span>
-                @endif
             </div>
             @if (auth()->user()->can_do('inventory.view'))
                 <a href="{{ route('products.recipe', $p) }}" class="text-xs underline text-espresso">Resep &amp; HPP</a>
@@ -74,4 +72,5 @@
         Belum ada produk yang cocok.
     </div>
 @endforelse
+</div>
 @endsection

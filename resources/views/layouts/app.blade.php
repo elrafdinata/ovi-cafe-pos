@@ -255,5 +255,6 @@
 
     <script defer src="{{ asset('js/ovi-picker.js') }}?v={{ @filemtime(public_path('js/ovi-picker.js')) }}"></script>
     <script defer src="{{ asset('js/ovi-dialog.js') }}?v={{ @filemtime(public_path('js/ovi-dialog.js')) }}"></script>
+    <script defer src="{{ asset('js/ovi-live.js') }}?v={{ @filemtime(public_path('js/ovi-live.js')) }}"></script>
 </body>
 </html>

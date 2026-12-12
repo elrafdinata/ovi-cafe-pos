@@ -10,17 +10,18 @@
 
 <p class="text-xs text-espresso mb-3">Mencatat kejadian penting: siapa melakukan apa dan kapan. Catatan ini tidak bisa diubah atau dihapus dari aplikasi.</p>
 
-<form method="GET" action="{{ route('audit') }}" class="flex gap-2 mb-4 text-sm">
+<form method="GET" action="{{ route('audit') }}" data-live class="flex gap-2 mb-4 text-sm">
     <select name="group" class="{{ $input }}">
         <option value="">Semua jenis</option>
         @foreach ($groups as $k => $label)
             <option value="{{ $k }}" @selected($group === $k)>{{ $label }}</option>
         @endforeach
     </select>
-    <input type="text" name="q" value="{{ $q }}" placeholder="Cari kata…" class="flex-1 min-w-0 {{ $input }}">
-    <button class="bg-espresso text-cream px-4 rounded-lg">Cari</button>
+    <input type="text" name="q" value="{{ $q }}" placeholder="Cari kata…" autocomplete="off" enterkeyhint="search" class="flex-1 min-w-0 {{ $input }}">
+    <button type="submit" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Cari</button>
 </form>
 
+<div data-live-target="list">
 @forelse ($logs as $l)
     <div class="bg-white border border-cream rounded-xl p-3 mb-2 text-sm">
         <div>{{ $l->description }}</div>
@@ -39,5 +40,6 @@
 <div class="flex justify-between mt-3 text-sm">
     @if ($logs->previousPageUrl()) <a href="{{ $logs->previousPageUrl() }}" class="bg-cream text-espresso px-4 py-2 rounded-lg">← Lebih baru</a> @else <span></span> @endif
     @if ($logs->hasMorePages()) <a href="{{ $logs->nextPageUrl() }}" class="bg-cream text-espresso px-4 py-2 rounded-lg">Lebih lama →</a> @endif
+</div>
 </div>
 @endsection
