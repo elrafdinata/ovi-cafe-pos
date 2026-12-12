@@ -220,8 +220,13 @@ function orderShow(cfg) {
             @if (auth()->user()->can_do('pos.use'))
                 <a href="{{ route('pos') }}" class="block w-full bg-caramel text-white text-center font-semibold rounded-lg py-3 mt-2">Pesanan baru</a>
             @endif
-            <button type="button" x-on:click="paid = false" class="block w-full text-sm text-espresso underline mt-3">Tutup</button>
-            <a href="{{ route('orders') }}" class="block text-sm text-espresso underline mt-2">Lihat daftar pesanan</a>
+            {{-- Tombol outline (gaya inline agar tidak bergantung tw.css; serasi dengan tombol Kasir 8x/8y) --}}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem">
+                <button type="button" x-on:click="paid = false" class="text-espresso font-semibold text-center"
+                        style="border:2px solid currentColor;background:transparent;border-radius:.75rem;padding:.8rem .5rem;font-size:.95rem">Tutup</button>
+                <a href="{{ route('orders') }}" class="text-espresso font-semibold text-center"
+                   style="display:block;border:2px solid currentColor;background:transparent;border-radius:.75rem;padding:.8rem .5rem;font-size:.95rem">Daftar pesanan</a>
+            </div>
         </div>
     </div>
 
