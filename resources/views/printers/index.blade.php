@@ -30,7 +30,7 @@ function printerPage(cfg) {
             this.msg = ''; this.err = '';
             const r = await window.OviPrint.call('select', { kind: kind, mac: p.mac, name: p.name });
             if (r.ok) {
-                this.msg = p.name + ' dipilih sebagai printer ' + (kind === 'kot' ? 'KOT' : 'struk') + '.';
+                this.msg = p.name + ' dipilih sebagai printer ' + (kind === 'kot' ? 'KOT' : (kind === 'label' ? 'label' : 'struk')) + '.';
                 await this.refresh();
             } else { this.fail(r); }
         },
@@ -65,10 +65,16 @@ function printerPage(cfg) {
                     <option value="80" @selected($paper === 80)>80 mm</option>
                 </select>
             </label>
+            <label class="text-sm flex-1">Kertas label stiker
+                <select name="label_paper" class="ml-2 rounded-lg border border-cream bg-white px-2 py-1">
+                    <option value="58" @selected($labelPaper === 58)>58 mm</option>
+                    <option value="80" @selected($labelPaper === 80)>80 mm</option>
+                </select>
+            </label>
             <button class="bg-espresso text-cream text-sm px-3 py-2 rounded-lg">Simpan</button>
         </form>
     @else
-        <p class="text-sm text-espresso mb-4">Ukuran kertas saat ini: <b>{{ $paper }} mm</b> (diatur Owner).</p>
+        <p class="text-sm text-espresso mb-4">Ukuran kertas saat ini: struk <b>{{ $paper }} mm</b>, label <b>{{ $labelPaper }} mm</b> (diatur Owner).</p>
     @endif
 
     {{-- Tidak di dalam aplikasi HP --}}
@@ -99,6 +105,12 @@ function printerPage(cfg) {
                         <button type="button" x-on:click="test('kot')" x-bind:disabled="loading || !(st.kot && st.kot.mac)"
                                 class="bg-cream text-espresso px-3 py-1 rounded-lg">Tes</button>
                     </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <div>🏷 <b>Label:</b>
+                            <span x-text="st.label && st.label.name ? st.label.name : 'belum dipilih'"></span></div>
+                        <button type="button" x-on:click="test('label')" x-bind:disabled="loading || !(st.label && st.label.mac)"
+                                class="bg-cream text-espresso px-3 py-1 rounded-lg">Tes</button>
+                    </div>
                     <div class="text-xs text-espresso" x-show="!st.bluetooth">⚠ Bluetooth HP belum menyala.</div>
                 </div>
             </template>
@@ -120,9 +132,11 @@ function printerPage(cfg) {
             <div class="bg-white border border-cream rounded-xl p-3 mb-2">
                 <div class="font-semibold text-sm" x-text="p.name"></div>
                 <div class="text-xs text-espresso mb-2" x-text="p.mac"></div>
-                <div class="grid grid-cols-2 gap-2 text-sm">
-                    <button type="button" x-on:click="choose('receipt', p)" class="bg-espresso text-cream rounded-lg py-2">Jadikan printer struk</button>
-                    <button type="button" x-on:click="choose('kot', p)" class="bg-cream text-espresso rounded-lg py-2">Jadikan printer KOT</button>
+                <div class="text-xs text-espresso mb-1">Jadikan printer:</div>
+                <div class="grid grid-cols-3 gap-2 text-sm">
+                    <button type="button" x-on:click="choose('receipt', p)" class="bg-espresso text-cream rounded-lg py-2">🧾 Struk</button>
+                    <button type="button" x-on:click="choose('kot', p)" class="bg-cream text-espresso rounded-lg py-2">🍳 KOT</button>
+                    <button type="button" x-on:click="choose('label', p)" class="bg-caramel text-white rounded-lg py-2">🏷 Label</button>
                 </div>
             </div>
         </template>

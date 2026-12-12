@@ -53,7 +53,7 @@ function orderShow(cfg) {
 
                     let allOk = true;
                     for (const job of data.jobs) {
-                        const kind = job.doc === 'KOT' ? 'kot' : 'receipt';
+                        const kind = job.doc === 'KOT' ? 'kot' : (job.doc === 'LABEL' ? 'label' : 'receipt');
                         const r = await window.OviPrint.call('print', { kind: kind, data: job.data });
                         await this.log([job.doc], r.ok ? 'PRINTED' : 'FAILED');
                         if (!r.ok) { allOk = false; this.err = r.message || r.error || 'Gagal mencetak.'; break; }
@@ -255,6 +255,8 @@ function orderShow(cfg) {
                         class="w-full bg-espresso text-cream font-semibold rounded-lg py-3">🍳 Cetak KOT (dapur)</button>
                 <button type="button" x-on:click="go(['RECEIPT','KOT'], 'both')" x-bind:disabled="busy"
                         class="w-full bg-cream text-espresso font-semibold rounded-lg py-3">Cetak keduanya</button>
+                <button type="button" x-on:click="go(['LABEL'], 'label')" x-bind:disabled="busy"
+                        class="w-full bg-deep text-cream font-semibold rounded-lg py-3">🏷 Cetak label minuman</button>
                 <div x-show="busy" class="text-sm text-center text-espresso">Mengirim ke printer…</div>
                 <div x-show="msg" class="text-sm bg-green-100 text-green-800 rounded-lg p-2" x-text="msg"></div>
                 <div x-show="err" class="text-sm bg-red-100 text-red-800 rounded-lg p-2">

@@ -25,8 +25,9 @@ class CategoryController extends Controller
         ], Msg::messages(), Msg::attributes());
 
         Category::create([
-            'name'       => trim($data['name']),
-            'sort_order' => (int) ($data['sort_order'] ?? 0),
+            'name'        => trim($data['name']),
+            'sort_order'  => (int) ($data['sort_order'] ?? 0),
+            'print_label' => $request->boolean('print_label'),   // Langkah 14a
         ]);
 
         return back()->with('success', 'Kategori ditambahkan.');
@@ -40,8 +41,9 @@ class CategoryController extends Controller
         ], Msg::messages(), Msg::attributes());
 
         $category->update([
-            'name'       => trim($data['name']),
-            'sort_order' => (int) ($data['sort_order'] ?? 0),
+            'name'        => trim($data['name']),
+            'sort_order'  => (int) ($data['sort_order'] ?? 0),
+            'print_label' => $request->boolean('print_label'),   // Langkah 14a
         ]);
 
         return back()->with('success', 'Kategori disimpan.');

@@ -202,6 +202,154 @@ class EscPos
         return $e->base64();
     }
 
+    // ===================== Label stiker minuman (Langkah 14a) =====================
+
+    /** Jumlah baris kosong sesudah tiap label (agar label bisa disobek/keluar penuh). Naikkan bila label terpotong. */
+    public const LABEL_FEED = 3;
+
+    /** Maksimal tambahan (topping/modifier) yang dicetak per label; sisanya diringkas "+N tambahan". */
+    public const LABEL_MAX_MODS = 4;
+
+    /**
+     * Satu entri per GELAS. Hanya item yang produknya berada di kategori dengan `print_label` = true.
+     * $order->items harus sudah dimuat bersama product (withTrashed) dan product.category.
+     * $fromItemId > 0 = hanya item baru (pesanan yang ditambah), sama seperti KOT tambahan.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function labelUnits(Order $order, int $fromItemId = 0): array
+    {
+        $items = $fromItemId > 0 ? $order->items->where('id', '>=', $fromItemId) : $order->items;
+
+        $no    = (string) $order->order_number;
+        $pos   = strrpos($no, '-');
+        $short = '#' . ($pos === false ? $no : substr($no, $pos + 1));
+
+        $units = [];
+        foreach ($items as $it) {
+            $cat = $it->product?->category;
+            if (! $cat || ! $cat->print_label) {
+                continue;
+            }
+            for ($i = 0, $n = max(1, (int) $it->qty); $i < $n; $i++) {
+                $units[] = [
+                    'order_no' => $no,
+                    'short'    => $short,
+                    'customer' => (string) ($order->customer_name ?? ''),
+                    'item'     => (string) $it->name_snapshot,
+                    'variant'  => (string) ($it->variant_snapshot ?? ''),
+                    'mods'     => $it->modifiers->pluck('name_snapshot')->map(fn ($m) => (string) $m)->all(),
+                    'notes'    => (string) ($it->notes ?? ''),
+                    'service'  => Label::service((string) $order->service_type),
+                    'table'    => $order->table ? (string) $order->table->label : '',
+                    'time'     => $order->created_at->format('d/m H:i'),
+                ];
+            }
+        }
+
+        $total = count($units);
+        foreach ($units as $k => &$u) {
+            $u['idx']   = $k + 1;
+            $u['total'] = $total;
+        }
+        unset($u);
+
+        return $units;
+    }
+
+    /** Semua label (satu per gelas) dalam satu data cetak. */
+    public static function label(array $units, array $store, int $paper = 58): string
+    {
+        $e = new self($paper);
+        foreach ($units as $u) {
+            $e->drawLabel($u, $store);
+        }
+
+        return $e->base64();
+    }
+
+    /** Contoh satu label untuk tombol Tes di Atur Printer. */
+    public static function labelTest(int $paper, array $store): string
+    {
+        return self::label([[
+            'order_no' => 'OVI-261212-0005',
+            'short'    => '#0005',
+            'customer' => 'Contoh Nama',
+            'item'     => 'Kopi Susu',
+            'variant'  => 'Es',
+            'mods'     => ['Less ice', 'Extra shot'],
+            'notes'    => 'Tanpa gula',
+            'service'  => 'Makan di tempat',
+            'table'    => '3',
+            'time'     => date('d/m H:i'),
+            'idx'      => 1,
+            'total'    => 2,
+        ]], $store, $paper);
+    }
+
+    private function drawLabel(array $d, array $store): void
+    {
+        $this->init();
+
+        // Identitas kafe (teks saja, tanpa gambar: lebih cepat dan muat di stiker kecil)
+        $this->align('center');
+        $this->bold(true);
+        $this->wrap((string) ($store['name'] ?? 'OVI CAFE'));
+
+        // Nomor antrean besar
+        $this->size(2, 2);
+        $this->raw(substr($this->clean((string) $d['short']), 0, (int) floor($this->cols / 2)) . "\n");
+        $this->size(1, 1);
+        $this->bold(false);
+        $this->raw($this->clean((string) $d['order_no']) . "\n");
+        if ($d['customer'] !== '') {
+            $this->bold(true);
+            $this->size(1, 2);
+            $this->wrap((string) $d['customer']);
+            $this->size(1, 1);
+            $this->bold(false);
+        }
+
+        $this->align('left');
+        $this->line();
+
+        // Minuman + varian + tambahan + catatan
+        $this->bold(true);
+        $this->size(1, 2);
+        $this->wrap((string) $d['item']);
+        $this->size(1, 1);
+        $this->bold(false);
+        if ($d['variant'] !== '') {
+            $this->wrap((string) $d['variant'], 2);
+        }
+        $mods = $d['mods'];
+        foreach (array_slice($mods, 0, self::LABEL_MAX_MODS) as $m) {
+            $this->wrap('+ ' . $m, 2);
+        }
+        if (count($mods) > self::LABEL_MAX_MODS) {
+            $this->wrap('+' . (count($mods) - self::LABEL_MAX_MODS) . ' tambahan', 2);
+        }
+        if ($d['notes'] !== '') {
+            $this->bold(true);
+            $this->wrap('Catatan: ' . $d['notes'], 2);
+            $this->bold(false);
+        }
+
+        $this->line();
+        $this->row(
+            (string) $d['service'] . ($d['table'] !== '' ? ' - Meja ' . $d['table'] : ''),
+            $d['idx'] . '/' . $d['total']
+        );
+
+        $this->align('center');
+        $foot = (string) $d['time'];
+        if (! empty($store['social'][0]['handle'])) {
+            $foot .= '  ' . $store['social'][0]['handle'];
+        }
+        $this->wrap($foot);
+        $this->feed(self::LABEL_FEED);
+    }
+
     public static function test(int $paper = 58, string $title = 'TES CETAK'): string
     {
         $e = new self($paper);

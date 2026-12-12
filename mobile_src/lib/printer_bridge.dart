@@ -9,7 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class PrinterBridge {
   static String? _connectedMac;
 
-  static String _label(String kind) => kind == 'kot' ? 'KOT' : 'struk';
+  static String _label(String kind) => kind == 'kot' ? 'KOT' : (kind == 'label' ? 'label' : 'struk');
+
+  static bool _validKind(String kind) => kind == 'receipt' || kind == 'kot' || kind == 'label';
 
   static Map<String, dynamic> _err(String message, [String code = 'error']) =>
       {'ok': false, 'error': code, 'message': message};
@@ -75,6 +77,10 @@ class PrinterBridge {
             'mac': prefs.getString('printer_kot_mac'),
             'name': prefs.getString('printer_kot_name'),
           },
+          'label': {
+            'mac': prefs.getString('printer_label_mac'),
+            'name': prefs.getString('printer_label_name'),
+          },
         };
 
       case 'list':
@@ -99,7 +105,7 @@ class PrinterBridge {
 
       case 'select':
         final kind = (msg['kind'] ?? '').toString();
-        if (kind != 'receipt' && kind != 'kot') {
+        if (!_validKind(kind)) {
           return _err('Jenis printer tidak valid.');
         }
         await prefs.setString('printer_${kind}_mac', (msg['mac'] ?? '').toString());
@@ -109,7 +115,7 @@ class PrinterBridge {
 
       case 'print':
         final kind = (msg['kind'] ?? '').toString();
-        if (kind != 'receipt' && kind != 'kot') {
+        if (!_validKind(kind)) {
           return _err('Jenis dokumen tidak valid.');
         }
         final mac = prefs.getString('printer_${kind}_mac');

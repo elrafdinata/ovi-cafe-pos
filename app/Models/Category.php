@@ -8,7 +8,7 @@ class Category extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'print_label' => 'boolean'];
 
     public function products()
     {

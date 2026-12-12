@@ -244,30 +244,51 @@ class OrderController extends Controller
     /** Halaman cetak (struk / KOT / keduanya) — ukuran mengikuti pengaturan kertas. */
     public function print(Order $order, string $doc)
     {
-        abort_unless(in_array($doc, ['receipt', 'kot', 'both'], true), 404);
+        abort_unless(in_array($doc, ['receipt', 'kot', 'both', 'label'], true), 404);
 
         $order->load(['items.modifiers', 'payments', 'table', 'creator']);
+
+        $dari   = max(0, (int) request()->query('dari', 0));   // Langkah 8t: KOT tambahan (item baru saja)
+        $labels = [];
+        if ($doc === 'label') {
+            $this->loadLabelRelations($order);
+            $labels = EscPos::labelUnits($order, $dari);       // Langkah 14a: label stiker minuman
+        }
 
         return view('orders.print', [
             'order'  => $order,
             'doc'    => $doc,
-            'paper'  => $this->paper(),
+            'paper'  => $doc === 'label' ? $this->labelPaper() : $this->paper(),
             'store'  => $this->storeInfo(),
             'reprint' => $this->isReprint($order, request()->boolean('auto')),
-            'dari'   => max(0, (int) request()->query('dari', 0)),   // Langkah 8t: KOT tambahan (item baru saja)
+            'dari'   => $dari,
+            'labels' => $labels,
         ]);
     }
 
     /** Data ESC/POS untuk dikirim ke printer Bluetooth lewat aplikasi HP. */
     public function escpos(Order $order, string $doc)
     {
-        abort_unless(in_array($doc, ['receipt', 'kot', 'both'], true), 404);
+        abort_unless(in_array($doc, ['receipt', 'kot', 'both', 'label'], true), 404);
 
         $order->load(['items.modifiers', 'payments', 'table', 'creator']);
 
         $paper = $this->paper();
         $store = $this->storeInfo();
         $jobs  = [];
+
+        // Langkah 14a: label stiker minuman (satu label per gelas) ke printer Label
+        if ($doc === 'label') {
+            $this->loadLabelRelations($order);
+            $units = EscPos::labelUnits($order, max(0, (int) request()->query('dari', 0)));
+            if (! $units) {
+                return response()->json(['ok' => false, 'message' => 'Tidak ada minuman yang perlu label di pesanan ini. Cek centang "Cetak label" di halaman Kategori.']);
+            }
+
+            return response()->json(['ok' => true, 'jobs' => [
+                ['doc' => 'LABEL', 'data' => EscPos::label($units, $store, $this->labelPaper())],
+            ]]);
+        }
 
         if ($doc === 'receipt' || $doc === 'both') {
             $jobs[] = ['doc' => 'RECEIPT', 'data' => EscPos::receipt($order, $store, $paper, $this->isReprint($order, false))];
@@ -298,6 +319,18 @@ class OrderController extends Controller
         return Setting::get('paper_width', '58') === '80' ? 80 : 58;
     }
 
+    /** Ukuran kertas stiker label (terpisah dari kertas struk). */
+    private function labelPaper(): int
+    {
+        return Setting::get('label_paper_width', '58') === '80' ? 80 : 58;
+    }
+
+    /** Produk yang sudah dihapus (soft delete) tetap dibaca agar label pesanan lama tetap bisa dicetak. */
+    private function loadLabelRelations(Order $order): void
+    {
+        $order->load(['items.product' => fn ($q) => $q->withTrashed(), 'items.product.category']);
+    }
+
     private function storeInfo(): array
     {
         return [
@@ -314,7 +347,7 @@ class OrderController extends Controller
     {
         $data = $request->validate([
             'docs'   => ['required', 'array', 'min:1', 'max:2'],
-            'docs.*' => [Rule::in(['RECEIPT', 'KOT'])],
+            'docs.*' => [Rule::in(['RECEIPT', 'KOT', 'LABEL'])],
             'result' => ['nullable', Rule::in(['REQUESTED', 'PRINTED', 'FAILED'])],
         ]);
 

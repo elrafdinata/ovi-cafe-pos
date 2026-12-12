@@ -26,6 +26,7 @@
         .big { font-size: 15px; }
         .logo { width: 62%; height: auto; margin: 2mm 0 3mm; }
         .gap { height: 8px; }
+        .lbig { font-size: 30px; line-height: 1.1; }
         .pb { page-break-after: always; break-after: page; }
         @media print {
             body { background: #fff; }
@@ -124,6 +125,30 @@
             @endif
             <div class="line"></div>
         </div>
+    @endif
+
+    {{-- Langkah 14a: label stiker minuman (satu label per gelas) --}}
+    @if ($doc === 'label')
+        @forelse ($labels as $u)
+            <div class="paper lbl {{ $loop->last ? '' : 'pb' }}">
+                <div class="c b">{{ $store['name'] }}</div>
+                <div class="c b lbig">{{ $u['short'] }}</div>
+                <div class="c">{{ $u['order_no'] }}</div>
+                @if ($u['customer'] !== '') <div class="c b big">{{ $u['customer'] }}</div> @endif
+                <div class="line"></div>
+                <div class="b big">{{ $u['item'] }}</div>
+                @if ($u['variant'] !== '') <div class="ind">{{ $u['variant'] }}</div> @endif
+                @foreach (array_slice($u['mods'], 0, \App\Services\EscPos::LABEL_MAX_MODS) as $m) <div class="ind">+ {{ $m }}</div> @endforeach
+                @if (count($u['mods']) > \App\Services\EscPos::LABEL_MAX_MODS) <div class="ind">+{{ count($u['mods']) - \App\Services\EscPos::LABEL_MAX_MODS }} tambahan</div> @endif
+                @if ($u['notes'] !== '') <div class="ind b">Catatan: {{ $u['notes'] }}</div> @endif
+                <div class="line"></div>
+                <div class="row"><span>{{ $u['service'] }}@if ($u['table'] !== '') · Meja {{ $u['table'] }}@endif</span><span class="b">{{ $u['idx'] }}/{{ $u['total'] }}</span></div>
+                <div class="c">{{ $u['time'] }}@if (! empty($store['social'][0]['handle'])) &nbsp; {{ $store['social'][0]['handle'] }}@endif</div>
+            </div>
+        @empty
+            <div class="paper"><div class="c b">Tidak ada minuman yang perlu label.</div>
+            <div class="c">Cek centang "Cetak label" di halaman Kategori.</div></div>
+        @endforelse
     @endif
 
     @if (request()->boolean('auto'))
