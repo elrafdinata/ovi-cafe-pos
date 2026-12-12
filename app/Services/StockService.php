@@ -176,6 +176,47 @@ class StockService
         }
     }
 
+    /**
+     * Langkah 12 (pisah bill): pindahkan KEPEMILIKAN catatan stok untuk porsi yang dipindah dari bill asal ke bill baru.
+     * Stok bahan TIDAK berubah (item masih dijual): dicatat sepasang OUT_SALE, positif di bill asal dan negatif di bill baru,
+     * sehingga membatalkan salah satu bill kelak mengembalikan stok yang tepat dan HPP laporan tetap sama.
+     * $pairs = [[product_id, qty], ...]
+     */
+    public function transferForSplit(Order $from, Order $to, array $pairs): void
+    {
+        $byProduct = [];
+        foreach ($pairs as [$productId, $q]) {
+            if ($productId && (int) $q > 0) {
+                $byProduct[(int) $productId] = ($byProduct[(int) $productId] ?? 0) + (int) $q;
+            }
+        }
+        if (! $byProduct) {
+            return;
+        }
+
+        $recipes = RecipeItem::whereIn('product_id', array_keys($byProduct))->get()->groupBy('product_id');
+        $need = [];
+        foreach ($byProduct as $pid => $q) {
+            foreach ($recipes->get($pid, collect()) as $ri) {
+                $need[$ri->ingredient_id] = ($need[$ri->ingredient_id] ?? 0) + (float) $ri->qty * $q;
+            }
+        }
+        if (! $need) {
+            return;
+        }
+
+        $ingredients = Ingredient::whereIn('id', array_keys($need))->lockForUpdate()->get()->keyBy('id');
+        foreach ($need as $id => $qty) {
+            $ing = $ingredients->get($id);
+            if (! $ing || $qty <= 0) {
+                continue;
+            }
+            $cost = (float) $ing->cost_per_unit;
+            $this->move($ing, 'OUT_SALE', $qty, $cost, 'order', $from->id, 'Pisah bill ke ' . $to->order_number);
+            $this->move($ing, 'OUT_SALE', -$qty, $cost, 'order', $to->id, 'Pisah bill dari ' . $from->order_number);
+        }
+    }
+
     /** Kembalikan stok yang pernah dikurangi untuk pesanan ini (saat dibatalkan). */
     public function returnForOrder(Order $order): void
     {

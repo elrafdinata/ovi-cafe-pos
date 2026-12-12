@@ -199,6 +199,48 @@ class OrderController extends Controller
             ->with('success', 'Pesanan diubah. Total baru Rp ' . number_format((int) $o->total, 0, ',', '.') . '. Beri tahu dapur bila ada pengurangan.');
     }
 
+    /** Langkah 12: halaman pisah bill (pilih item/porsi yang dipindah ke bill baru). */
+    public function split(Order $order)
+    {
+        if ($problem = $this->editProblem($order)) {
+            return redirect()->route('orders.show', $order)->with('error', str_replace('diubah', 'dipisah', $problem));
+        }
+
+        $order->load(['items.modifiers', 'table']);
+        if ((int) $order->items->sum('qty') < 2) {
+            return redirect()->route('orders.show', $order)->with('error', 'Pesanan ini hanya berisi satu porsi, jadi tidak bisa dipisah.');
+        }
+
+        return view('orders.split', ['order' => $order]);
+    }
+
+    /** Langkah 12: simpan pisah bill. Total dan stok dihitung ulang di server. */
+    public function splitStore(Request $request, Order $order, OrderService $service)
+    {
+        $data = $request->validate([
+            'moves'   => ['required', 'array', 'min:1', 'max:100'],
+            'moves.*' => ['nullable', 'integer', 'min:0', 'max:99'],
+        ], Msg::messages(), ['moves.*' => 'Jumlah dipindah']);
+
+        $moves = [];
+        foreach ($data['moves'] as $id => $q) {
+            $moves[(int) $id] = (int) $q;
+        }
+
+        try {
+            [$o, $new, $qty] = $service->splitUnpaid($order, $moves, $request->user());
+        } catch (OrderException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        Audit::log('order.split', 'Pisah bill ' . $o->order_number . ' → ' . $new->order_number . ': ' . $qty . ' porsi dipindah (Rp '
+            . number_format((int) $o->total, 0, ',', '.') . ' dan Rp ' . number_format((int) $new->total, 0, ',', '.') . ')', $o);
+
+        return redirect()->route('orders', ['pay' => 'unpaid'])
+            ->with('success', 'Bill dipisah: ' . $o->order_number . ' (Rp ' . number_format((int) $o->total, 0, ',', '.') . ') dan '
+                . $new->order_number . ' (Rp ' . number_format((int) $new->total, 0, ',', '.') . '). Keduanya belum dibayar.');
+    }
+
     /** Halaman cetak (struk / KOT / keduanya) — ukuran mengikuti pengaturan kertas. */
     public function print(Order $order, string $doc)
     {

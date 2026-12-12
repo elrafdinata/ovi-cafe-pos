@@ -120,6 +120,9 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
         // Langkah 11: ubah isi pesanan (jumlah, hapus, catatan) selama belum dibayar
         Route::get('/orders/{order}/edit', [OrderController::class, 'edit'])->name('orders.edit');
         Route::post('/orders/{order}/edit', [OrderController::class, 'update'])->name('orders.update');
+        // Langkah 12: pisah bill (hanya pesanan belum dibayar)
+        Route::get('/orders/{order}/split', [OrderController::class, 'split'])->name('orders.split');
+        Route::post('/orders/{order}/split', [OrderController::class, 'splitStore'])->name('orders.split.store');
     });
 
     // Ukuran kertas (Owner)
