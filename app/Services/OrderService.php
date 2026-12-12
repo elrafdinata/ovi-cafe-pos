@@ -214,6 +214,137 @@ class OrderService
     }
 
     /**
+     * Langkah 11: mengubah item pesanan kasir yang BELUM DIBAYAR dan masih berjalan:
+     * ubah jumlah, hapus item (jumlah 0), ubah catatan item. Total dihitung ulang di server,
+     * stok bahan disesuaikan, perubahan dicatat di riwayat status. Menambah item memakai appendFromPos.
+     * $changes = [item_id => ['qty' => int, 'notes' => ?string]] (hanya yang dikirim diperiksa; tidak berubah = diabaikan).
+     * Alasan WAJIB bila ada porsi dikurangi/dihapus dan pesanan sudah Diproses/Siap (sudah di dapur).
+     * Mengembalikan [pesanan, daftar ringkasan perubahan, ada pengurangan?].
+     * @throws OrderException
+     */
+    public function updateItems(Order $order, array $changes, ?string $reason, User $user): array
+    {
+        if (! CashShift::where('status', 'OPEN')->exists()) {
+            throw new OrderException('Shift kasir belum dibuka. Buka shift dulu (menu Kas & shift) sebelum mengubah pesanan.');
+        }
+
+        return DB::transaction(function () use ($order, $changes, $reason, $user) {
+            $o = Order::lockForUpdate()->findOrFail($order->id);
+
+            if ($o->payment_status !== 'UNPAID') {
+                throw new OrderException('Pesanan ini sudah dibayar, jadi tidak bisa diubah. Batalkan lalu buat pesanan baru bila perlu.');
+            }
+            if (! in_array($o->status, ['CONFIRMED', 'PREPARING', 'READY'], true)) {
+                throw new OrderException('Pesanan ini sudah selesai, dibatalkan, atau belum dikonfirmasi, jadi tidak bisa diubah.');
+            }
+            if ($o->voucher_id) {
+                throw new OrderException('Pesanan ini memakai voucher, jadi tidak bisa diubah. Batalkan lalu buat pesanan baru.');
+            }
+
+            $items = OrderItem::where('order_id', $o->id)->with('modifiers')->orderBy('id')->get()->keyBy('id');
+
+            $deltas    = [];
+            $summary   = [];
+            $reduced   = false;
+            $increased = false;
+            $keep      = $items->count();
+
+            foreach ($changes as $id => $ch) {
+                $it = $items->get((int) $id);
+                if (! $it) {
+                    throw new OrderException('Ada item yang tidak ada lagi di pesanan ini. Muat ulang halaman lalu coba lagi.');
+                }
+
+                $label  = $it->name_snapshot . ($it->variant_snapshot ? ' (' . $it->variant_snapshot . ')' : '');
+                $oldQty = (int) $it->qty;
+                $newQty = array_key_exists('qty', $ch) ? (int) $ch['qty'] : $oldQty;
+                if ($newQty < 0 || $newQty > 99) {
+                    throw new OrderException("Jumlah {$label} harus 0 sampai 99.");
+                }
+
+                $notes = array_key_exists('notes', $ch) ? trim((string) $ch['notes']) : (string) $it->notes;
+                $notes = $notes === '' ? null : mb_substr($notes, 0, 150);
+
+                if ($newQty === 0) {
+                    $deltas[] = [$it->product_id, -$oldQty];
+                    $summary[] = $label . ' dihapus (' . $oldQty . ')';
+                    $reduced = true;
+                    $keep--;
+                    $it->modifiers()->delete();
+                    $it->delete();
+                    continue;
+                }
+
+                $dirty = false;
+                if ($newQty !== $oldQty) {
+                    $deltas[] = [$it->product_id, $newQty - $oldQty];
+                    $summary[] = $label . ' ' . $oldQty . '→' . $newQty;
+                    if ($newQty < $oldQty) { $reduced = true; } else { $increased = true; }
+                    $it->qty        = $newQty;
+                    $it->line_total = (int) $it->unit_price * $newQty;
+                    $dirty = true;
+                }
+                if ($notes !== ($it->notes === '' ? null : $it->notes)) {
+                    $summary[] = 'catatan ' . $label . ' diubah';
+                    $it->notes = $notes;
+                    $dirty = true;
+                }
+                if ($dirty) {
+                    $it->save();
+                }
+            }
+
+            if (! $summary) {
+                throw new OrderException('Tidak ada perubahan untuk disimpan.');
+            }
+            if ($keep < 1) {
+                throw new OrderException('Pesanan tidak boleh kosong. Untuk membatalkan seluruh pesanan, pakai tombol Batalkan pesanan.');
+            }
+
+            $reason = trim((string) $reason);
+            if ($reduced && $reason === '' && in_array($o->status, ['PREPARING', 'READY'], true)) {
+                throw new OrderException('Isi alasan pengurangan: pesanan ini sudah masuk dapur.');
+            }
+
+            // Stok: porsi bertambah -> kurangi stok; berkurang/dihapus -> kembalikan.
+            app(StockService::class)->adjustForEdit($o, $deltas);
+
+            $subtotal = (int) OrderItem::where('order_id', $o->id)->sum('line_total');
+            $discount = min((int) $o->discount, $subtotal);   // diskon manual tetap sebesar nominalnya
+            $totals   = PriceCalculator::totals(
+                $subtotal,
+                $discount,
+                (float) Setting::get('service_percent', 0),
+                (float) Setting::get('tax_percent', 0)
+            );
+
+            $from = $o->status;
+            $o->fill([
+                'subtotal'       => $totals['subtotal'],
+                'discount'       => $totals['discount'],
+                'tax'            => $totals['tax'],
+                'service_charge' => $totals['service_charge'],
+                'total'          => $totals['total'],
+            ]);
+            if ($increased && $from === 'READY') {
+                $o->status = 'PREPARING';   // dapur perlu tahu ada tambahan
+            }
+            $o->save();
+
+            $text = 'Ubah pesanan: ' . implode('; ', $summary) . ($reason !== '' ? ' — alasan: ' . $reason : '');
+            OrderStatusHistory::create([
+                'order_id'    => $o->id,
+                'from_status' => $from === $o->status ? null : $from,
+                'to_status'   => $o->status,
+                'reason'      => Str::limit($text, 250, '…'),
+                'user_id'     => $user->id,
+            ]);
+
+            return [$o->fresh(), $summary, $reduced];
+        });
+    }
+
+    /**
      * Langkah 8z: menyatukan 2 pesanan kasir atau lebih yang BELUM DIBAYAR menjadi satu.
      * Pesanan tujuan = yang paling lama (id terkecil). Semua item (beserta topping) pindah ke sana,
      * total dihitung ulang di server, pesanan sumber dibatalkan dengan alasan "Disatukan ke ...".

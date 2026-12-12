@@ -124,6 +124,58 @@ class StockService
         }
     }
 
+    /**
+     * Langkah 11: sesuaikan stok saat jumlah item pesanan DIEDIT.
+     * $deltas = [[product_id, selisihQty], ...]; selisih positif = porsi bertambah (stok dikurangi),
+     * negatif = porsi berkurang/dihapus (stok dikembalikan). Dicatat sebagai OUT_SALE (nilai positif bila kembali)
+     * agar HPP laporan (jumlah OUT_SALE + RETURN_SALE) dan pembatalan kelak tetap benar.
+     * @throws OrderException bila stok tidak cukup dan stok minus tidak diizinkan.
+     */
+    public function adjustForEdit(Order $order, array $deltas): void
+    {
+        $byProduct = [];
+        foreach ($deltas as [$productId, $d]) {
+            if ($productId && (int) $d !== 0) {
+                $byProduct[(int) $productId] = ($byProduct[(int) $productId] ?? 0) + (int) $d;
+            }
+        }
+        if (! $byProduct) {
+            return;
+        }
+
+        $recipes = RecipeItem::whereIn('product_id', array_keys($byProduct))->get()->groupBy('product_id');
+        $need = [];   // ingredient_id => jumlah bersih (positif = dipakai lagi, negatif = dikembalikan)
+        foreach ($byProduct as $pid => $d) {
+            foreach ($recipes->get($pid, collect()) as $ri) {
+                $need[$ri->ingredient_id] = ($need[$ri->ingredient_id] ?? 0) + (float) $ri->qty * $d;
+            }
+        }
+        $need = array_filter($need, fn ($v) => abs($v) > 0.0000001);
+        if (! $need) {
+            return;
+        }
+
+        $ingredients   = Ingredient::whereIn('id', array_keys($need))->lockForUpdate()->get()->keyBy('id');
+        $allowNegative = Setting::get('allow_negative_stock', '0') === '1';
+
+        foreach ($need as $id => $qty) {
+            $ing = $ingredients->get($id);
+            if ($ing && $qty > 0 && ! $allowNegative && (float) $ing->stock + 0.0005 < $qty) {
+                throw new OrderException(
+                    "Stok {$ing->name} tidak cukup (tersisa " . Fmt::qty($ing->stock) . " {$ing->unit}, dibutuhkan "
+                    . Fmt::qty($qty) . " {$ing->unit}). Isi stok di menu Stok, atau izinkan stok minus di Pengaturan."
+                );
+            }
+        }
+
+        foreach ($need as $id => $qty) {
+            $ing = $ingredients->get($id);
+            if ($ing) {
+                $this->move($ing, 'OUT_SALE', -$qty, (float) $ing->cost_per_unit, 'order', $order->id, 'Ubah pesanan ' . $order->order_number);
+            }
+        }
+    }
+
     /** Kembalikan stok yang pernah dikurangi untuk pesanan ini (saat dibatalkan). */
     public function returnForOrder(Order $order): void
     {
@@ -143,7 +195,9 @@ class StockService
         foreach ($outs as $m) {
             $ing = Ingredient::lockForUpdate()->find($m->ingredient_id);
             if ($ing) {
-                $this->move($ing, 'RETURN_SALE', abs((float) $m->qty_change), $m->unit_cost !== null ? (float) $m->unit_cost : null, 'order', $order->id, 'Pembatalan ' . $order->order_number);
+                // Langkah 11: bertanda (bukan abs). Pengurangan item saat edit dicatat OUT_SALE bernilai positif,
+                // jadi membatalkan pesanan yang sudah diedit tetap mengembalikan TEPAT stok bersihnya.
+                $this->move($ing, 'RETURN_SALE', -(float) $m->qty_change, $m->unit_cost !== null ? (float) $m->unit_cost : null, 'order', $order->id, 'Pembatalan ' . $order->order_number);
             }
         }
     }

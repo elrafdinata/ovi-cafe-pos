@@ -117,6 +117,9 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
         Route::post('/orders/{order}/status', [OrderController::class, 'status'])->name('orders.status');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
         Route::post('/orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
+        // Langkah 11: ubah isi pesanan (jumlah, hapus, catatan) selama belum dibayar
+        Route::get('/orders/{order}/edit', [OrderController::class, 'edit'])->name('orders.edit');
+        Route::post('/orders/{order}/edit', [OrderController::class, 'update'])->name('orders.update');
     });
 
     // Ukuran kertas (Owner)

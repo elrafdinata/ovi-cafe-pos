@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\PrintJob;
 use App\Models\Setting;
 use App\Services\EscPos;
+use App\Services\OrderService;
 use App\Services\OrderWorkflow;
 use App\Support\Audit;
 use App\Support\BusinessDay;
@@ -137,6 +138,64 @@ class OrderController extends Controller
 
         // Langkah 10: kembali ke detail pesanan dengan jendela "Pembayaran berhasil" (cetak struk / pesanan baru).
         return redirect()->route('orders.show', $order)->with('success', 'Pesanan ditandai lunas.')->with('paid_ok', true);
+    }
+
+    /** Langkah 11: boleh diubah? Belum dibayar, berjalan (Dikonfirmasi/Diproses/Siap), tanpa voucher. */
+    private function editProblem(Order $order): ?string
+    {
+        if ($order->payment_status !== 'UNPAID') {
+            return 'Pesanan ini sudah dibayar, jadi tidak bisa diubah. Batalkan lalu buat pesanan baru bila perlu.';
+        }
+        if (! in_array($order->status, ['CONFIRMED', 'PREPARING', 'READY'], true)) {
+            return 'Pesanan ini sudah selesai, dibatalkan, atau belum dikonfirmasi, jadi tidak bisa diubah.';
+        }
+        if ($order->voucher_id) {
+            return 'Pesanan ini memakai voucher, jadi tidak bisa diubah. Batalkan lalu buat pesanan baru.';
+        }
+
+        return null;
+    }
+
+    /** Langkah 11: halaman ubah pesanan (jumlah, hapus item, catatan). */
+    public function edit(Order $order)
+    {
+        if ($problem = $this->editProblem($order)) {
+            return redirect()->route('orders.show', $order)->with('error', $problem);
+        }
+
+        $order->load(['items.modifiers', 'table']);
+
+        return view('orders.edit', ['order' => $order]);
+    }
+
+    /** Langkah 11: simpan perubahan. Total dan stok dihitung ulang di server. */
+    public function update(Request $request, Order $order, OrderService $service)
+    {
+        $data = $request->validate([
+            'items'         => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.qty'   => ['required', 'integer', 'min:0', 'max:99'],
+            'items.*.notes' => ['nullable', 'string', 'max:150'],
+            'reason'        => ['nullable', 'string', 'max:150'],
+        ], Msg::messages(), ['items.*.qty' => 'Jumlah', 'items.*.notes' => 'Catatan', 'reason' => 'Alasan']);
+
+        $changes = [];
+        foreach ($data['items'] as $id => $row) {
+            $changes[(int) $id] = [
+                'qty'   => (int) $row['qty'],
+                'notes' => $row['notes'] ?? '',
+            ];
+        }
+
+        try {
+            [$o, $summary] = $service->updateItems($order, $changes, $data['reason'] ?? null, $request->user());
+        } catch (OrderException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        Audit::log('order.edited', 'Ubah pesanan ' . $o->order_number . ': ' . implode('; ', $summary) . ', total Rp ' . number_format((int) $o->total, 0, ',', '.'), $o);
+
+        return redirect()->route('orders.show', $o)
+            ->with('success', 'Pesanan diubah. Total baru Rp ' . number_format((int) $o->total, 0, ',', '.') . '. Beri tahu dapur bila ada pengurangan.');
     }
 
     /** Halaman cetak (struk / KOT / keduanya) — ukuran mengikuti pengaturan kertas. */
