@@ -19,7 +19,7 @@ function posApp(cfg) {
     modalOpen: false, cur: null, curVariant: null, curMods: {}, curQty: 1, curNotes: '',
 
     // jendela keranjang / pembayaran
-    cartOpen: false,
+    cartOpen: false, detailOpen: false,
     isWide: false, flash: '', _ft: null,
     serviceType: 'DINE_IN', tableId: '', customerName: '', customerPhone: '', address: '', orderNotes: '',
     discType: 'NOMINAL', discValue: '',
@@ -614,7 +614,7 @@ function posApp(cfg) {
 
     {{-- ===== Jendela keranjang & pembayaran ===== --}}
     <div x-show="cartOpen" class="fixed inset-0 z-50 bg-black/50 pos-cart-overlay" x-on:click.self="cartOpen = !isWide ? false : true">
-        <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[94vh] overflow-y-auto pos-cart-panel"
+        <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[94vh] pos-cart-panel"
              style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
 
             <div class="flex justify-between items-center mb-3">
@@ -622,6 +622,7 @@ function posApp(cfg) {
                 <button type="button" x-show="!isWide" class="text-2xl leading-none px-2" x-on:click="cartOpen = false">×</button>
             </div>
 
+            <div class="pos-cart-scroll">
             <div x-show="!addTo">
             {{-- Jenis layanan --}}
             <div class="grid grid-cols-3 gap-2 mb-3 text-sm">
@@ -645,13 +646,6 @@ function posApp(cfg) {
                 </select>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 mb-3">
-                <input type="text" x-model="customerName" maxlength="100" placeholder="Nama pelanggan (opsional)"
-                       class="rounded-lg border border-cream bg-white px-3 py-2">
-                <input type="text" x-model="customerPhone" maxlength="30" placeholder="No. HP (opsional)" inputmode="tel"
-                       class="rounded-lg border border-cream bg-white px-3 py-2">
-            </div>
-
             <div x-show="serviceType === 'DELIVERY'" class="mb-3">
                 <textarea x-model="address" rows="2" maxlength="300" placeholder="Alamat pengantaran *"
                           class="w-full rounded-lg border border-cream bg-white px-3 py-2"></textarea>
@@ -659,32 +653,25 @@ function posApp(cfg) {
 
             </div>
 
-            {{-- Isi keranjang --}}
-            <div x-show="!cart.length" class="text-center text-espresso/70 py-10 text-sm">
-                <div class="mx-auto w-14 h-14 rounded-2xl bg-cream text-espresso flex items-center justify-center mb-3">{!! \App\Support\Icon::svg('cart', 'w-7 h-7') !!}</div>
-                Keranjang masih kosong.<br>Ketuk produk untuk menambahkan.
-            </div>
-            <div x-show="cart.length" class="bg-white border border-cream rounded-xl divide-y divide-cream mb-3">
-                <template x-for="l in cart" x-bind:key="l.key">
-                    <div class="p-3 flex gap-3 items-center">
-                        <div class="flex-1 min-w-0">
-                            <div class="font-semibold text-sm" x-text="l.name"></div>
-                            <div class="text-xs text-espresso" x-show="l.variant_name" x-text="l.variant_name"></div>
-                            <div class="text-xs text-espresso" x-show="l.mods.length" x-text="'+ ' + l.mods.map(m => m.name).join(', ')"></div>
-                            <div class="text-xs italic text-espresso" x-show="l.notes" x-text="'“' + l.notes + '”'"></div>
-                            <div class="text-sm font-bold text-caramel" x-text="rp(l.unit * l.qty)"></div>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <button type="button" class="w-8 h-8 rounded-lg bg-cream" x-on:click="dec(l)">−</button>
-                            <span class="w-6 text-center text-sm font-semibold" x-text="l.qty"></span>
-                            <button type="button" class="w-8 h-8 rounded-lg bg-cream" x-on:click="inc(l)">+</button>
-                        </div>
-                        <button type="button" class="text-red-600 text-lg px-1" x-on:click="remove(l)">🗑</button>
-                    </div>
-                </template>
+            <div x-show="!addTo">
+            <button type="button" x-on:click="detailOpen = !detailOpen"
+                    class="w-full flex items-center justify-between gap-3 bg-cream text-espresso rounded-xl px-4 py-3 text-left mb-3">
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold">Detail pesanan</span>
+                    <span class="block text-xs text-espresso/70 truncate"
+                          x-text="[customerName.trim(), customerPhone.trim() ? 'HP' : '', orderNotes.trim() ? 'catatan' : '', voucherOk ? 'voucher' : '', (cfg.canDiscount && !voucherOk && Number(discValue) > 0) ? 'diskon' : ''].filter(Boolean).join(' · ') || 'Nama, HP, catatan, voucher, diskon'"></span>
+                </span>
+                <span class="shrink-0 text-lg leading-none" style="transition: transform .2s" x-bind:style="detailOpen ? 'transform: rotate(180deg)' : ''">⌄</span>
+            </button>
+
+            <div x-show="detailOpen">
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <input type="text" x-model="customerName" maxlength="100" placeholder="Nama pelanggan (opsional)"
+                       class="rounded-lg border border-cream bg-white px-3 py-2">
+                <input type="text" x-model="customerPhone" maxlength="30" placeholder="No. HP (opsional)" inputmode="tel"
+                       class="rounded-lg border border-cream bg-white px-3 py-2">
             </div>
 
-            <div x-show="!addTo">
             <input type="text" x-model="orderNotes" maxlength="300" placeholder="Catatan pesanan (opsional)"
                    class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-3">
 
@@ -710,8 +697,39 @@ function posApp(cfg) {
                 <input type="number" x-model="discValue" min="0" inputmode="numeric" placeholder="0"
                        class="flex-1 rounded-lg border border-cream bg-white px-3 py-2">
             </div>
+            </div>{{-- /detailOpen --}}
 
             </div>
+
+            {{-- Isi keranjang --}}
+            <div x-show="!cart.length" class="text-center text-espresso/70 py-10 text-sm">
+                <div class="mx-auto w-14 h-14 rounded-2xl bg-cream text-espresso flex items-center justify-center mb-3">{!! \App\Support\Icon::svg('cart', 'w-7 h-7') !!}</div>
+                Keranjang masih kosong.<br>Ketuk produk untuk menambahkan.
+            </div>
+            <div x-show="cart.length" class="bg-white border border-cream rounded-xl divide-y divide-cream mb-3">
+                <template x-for="l in cart" x-bind:key="l.key">
+                    <div class="p-3 flex gap-3 items-center">
+                        <div class="flex-1 min-w-0">
+                            <div class="font-semibold text-sm" x-text="l.name"></div>
+                            <div class="text-xs text-espresso" x-show="l.variant_name" x-text="l.variant_name"></div>
+                            <div class="text-xs text-espresso" x-show="l.mods.length" x-text="'+ ' + l.mods.map(m => m.name).join(', ')"></div>
+                            <div class="text-xs italic text-espresso" x-show="l.notes" x-text="'“' + l.notes + '”'"></div>
+                            <div class="text-sm font-bold text-caramel" x-text="rp(l.unit * l.qty)"></div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" class="w-10 h-10 rounded-lg bg-cream text-lg" x-on:click="dec(l)">−</button>
+                            <span class="w-6 text-center text-sm font-semibold" x-text="l.qty"></span>
+                            <button type="button" class="w-10 h-10 rounded-lg bg-cream text-lg" x-on:click="inc(l)">+</button>
+                        </div>
+                        <button type="button" class="text-red-600 text-lg px-1" x-on:click="remove(l)">🗑</button>
+                    </div>
+                </template>
+            </div>
+
+            </div>{{-- /pos-cart-scroll --}}
+
+            {{-- ===== Dasar keranjang: selalu terlihat (Langkah 13a) ===== --}}
+            <div class="pos-cart-foot">
 
             {{-- Ringkasan (tambah pesanan) --}}
             <div x-show="addTo" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
@@ -726,11 +744,11 @@ function posApp(cfg) {
 
             {{-- Ringkasan --}}
             <div x-show="!addTo" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
-                <div class="flex justify-between"><span>Subtotal</span><span x-text="rp(subtotal)"></span></div>
+                <div class="flex justify-between" x-show="discount > 0 || service > 0 || tax > 0"><span>Subtotal</span><span x-text="rp(subtotal)"></span></div>
                 <div class="flex justify-between" x-show="discount > 0"><span>Diskon</span><span x-text="'− ' + rp(discount)"></span></div>
                 <div class="flex justify-between" x-show="service > 0"><span>Service</span><span x-text="rp(service)"></span></div>
                 <div class="flex justify-between" x-show="tax > 0"><span>Pajak</span><span x-text="rp(tax)"></span></div>
-                <div class="flex justify-between text-lg font-bold pt-1 border-t border-white">
+                <div class="flex justify-between text-lg font-bold">
                     <span>Total</span><span x-text="rp(total)"></span>
                 </div>
             </div>
@@ -751,15 +769,15 @@ function posApp(cfg) {
 
             <div x-show="method === 'CASH'" class="mb-3">
                 <input type="number" x-model="received" min="0" inputmode="numeric" placeholder="Uang diterima"
-                       class="w-full rounded-lg border border-cream bg-white px-3 py-3 text-lg mb-2">
-                <div class="flex flex-wrap gap-2 mb-2">
+                       class="w-full rounded-lg border border-cream bg-white px-3 py-2 text-lg mb-1">
+                <div class="text-sm mb-2">Kembalian: <b x-text="rp(change)"></b></div>
+                <div class="flex gap-2 overflow-x-auto">
                     <template x-for="a in quickAmounts" x-bind:key="a">
                         <button type="button" x-on:click="received = a"
-                                class="bg-cream text-espresso text-sm px-3 py-2 rounded-lg"
+                                class="shrink-0 whitespace-nowrap bg-cream text-espresso text-sm px-3 py-2 rounded-lg"
                                 x-text="a === total ? 'Uang pas' : rp(a)"></button>
                     </template>
                 </div>
-                <div class="text-sm">Kembalian: <b x-text="rp(change)"></b></div>
             </div>
 
             <div x-show="method === 'QRIS'" class="mb-3 text-sm bg-cream rounded-lg p-3">
@@ -784,19 +802,20 @@ function posApp(cfg) {
             <button type="button" x-show="addTo" x-on:click="cancelAdd()"
                     class="w-full bg-cream text-espresso rounded-lg py-2 text-sm">Batal tambah pesanan</button>
 
-            <div x-show="!addTo">
+            <div x-show="!addTo" class="flex gap-2">
+            <button type="button" x-on:click="submit('LATER')" x-bind:disabled="!canLater"
+                    x-bind:class="canLater ? 'bg-espresso text-cream' : 'bg-gray-300 text-white'"
+                    class="shrink-0 rounded-lg px-4 py-3 text-sm font-semibold">
+                Bayar nanti
+            </button>
             <button type="button" x-on:click="submit('PAY')" x-bind:disabled="!canPay"
                     x-bind:class="canPay ? 'bg-caramel' : 'bg-gray-300'"
-                    class="w-full text-white font-semibold rounded-lg py-3 mb-2">
+                    class="flex-1 min-w-0 text-white font-semibold rounded-lg py-3">
                 <span x-show="!busy">Bayar &amp; simpan · <span x-text="rp(total)"></span></span>
                 <span x-show="busy">Menyimpan…</span>
             </button>
-            <button type="button" x-on:click="submit('LATER')" x-bind:disabled="!canLater"
-                    x-bind:class="canLater ? 'bg-espresso text-cream' : 'bg-gray-300 text-white'"
-                    class="w-full rounded-lg py-2 text-sm">
-                Simpan dulu, bayar nanti
-            </button>
             </div>
+            </div>{{-- /pos-cart-foot --}}
         </div>
     </div>
 
