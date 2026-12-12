@@ -848,7 +848,7 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
   .f13-left { min-width: 0; }
   /* Langkah 13f2: tinggi panel = layar - bilah atas - jarak atas (.5rem) - padding bawah <main> (2rem, md:pb-8).
      Sebelumnya hanya dikurangi 1.25rem sehingga di ujung bawah daftar panel "didorong naik" oleh kotak induknya dan bagian atasnya tertutup bilah atas. */
-  .f13-right { display: flex; flex-direction: column; position: sticky; top: calc(var(--topbar-h, 60px) + .5rem); height: calc(100vh - var(--topbar-h, 60px) - 2.5rem); height: calc(100dvh - var(--topbar-h, 60px) - 2.5rem); min-height: 18rem; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow-soft); overflow: hidden; }
+  .f13-right { display: flex; flex-direction: column; position: sticky; top: calc(var(--topbar-h, 60px) + 1.25rem); height: calc(100vh - var(--topbar-h, 60px) - 3.25rem); height: calc(100dvh - var(--topbar-h, 60px) - 3.25rem); min-height: 18rem; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow-soft); overflow: hidden; }
 }
 .f13-ph { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .75rem; border-bottom: 1px solid var(--line); background: var(--paper); font-size: .8125rem; }
 .f13-ph-t { color: rgba(75, 46, 32, .6); margin-right: .4rem; }
