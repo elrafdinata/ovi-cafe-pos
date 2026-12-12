@@ -62,6 +62,7 @@
 </div>
 
 <div class="d13-cols">
+<div class="d13-stack">
 <div class="bg-white border border-cream rounded-xl p-4 mb-4 text-sm space-y-1">
     <div class="font-medium mb-1">Rincian penjualan lunas</div>
     <div class="flex justify-between"><span>Subtotal</span><span>{{ $rp($r['paid_subtotal']) }}</span></div>
@@ -99,6 +100,9 @@
     @endforelse
 </div>
 
+</div>
+
+<div class="d13-stack">
 <div class="bg-white border border-cream rounded-xl p-4 mb-4 text-sm">
     <div class="font-medium mb-2">Produk terlaris (10 teratas)</div>
     @forelse ($r['top_products'] as $i => $p)
@@ -109,6 +113,7 @@
     @empty
         <div class="text-espresso text-xs">Belum ada penjualan.</div>
     @endforelse
+</div>
 </div>
 
 @if (! $same)
@@ -152,8 +157,9 @@
     // Batas atas sumbu: angka bulat (1, 2, 4, 6, 8 x 10^n) sehingga garis tengahnya juga bulat.
     $niceMax = 1;
     if ($maxVal > 0) {
-        $p = 10 ** (int) floor(log10($maxVal));
-        foreach ([1, 2, 4, 6, 8, 10] as $m) { if ($m * $p >= $maxVal) { $niceMax = $m * $p; break; } }
+        $target = $maxVal / 0.85; // batang tertinggi maks. 85% tinggi, sisanya ruang label
+        $p = 10 ** (int) floor(log10($target));
+        foreach ([1, 2, 4, 6, 8, 10] as $m) { if ($m * $p >= $target) { $niceMax = $m * $p; break; } }
     }
     $every = $weekly ? max(1, (int) ceil($nBars / 8)) : ($nBars <= 14 ? 1 : ($nBars <= 21 ? 2 : 3));
     $showVal = $nBars <= 10;
@@ -188,7 +194,7 @@
                     <div class="lc-bars">
                         @foreach ($bars as $i => $b)
                             @php $h = $b['total'] > 0 ? max(1.5, round($b['total'] / $niceMax * 100, 1)) : 0; @endphp
-                            <button type="button" class="lc-col {{ $i === $topIdx ? 'is-top' : '' }}"
+                            <button type="button" class="lc-col {{ $i === $topIdx ? 'is-top' : '' }} {{ $b['total'] > 0 ? '' : 'is-zero' }}"
                                     :class="{ 'is-sel': sel === {{ $i }} }"
                                     :aria-pressed="sel === {{ $i }} ? 'true' : 'false'"
                                     x-on:click="sel = (sel === {{ $i }}) ? null : {{ $i }}"
