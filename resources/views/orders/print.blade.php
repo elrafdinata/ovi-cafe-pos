@@ -29,26 +29,21 @@
         .lbig { font-size: 30px; line-height: 1.1; }
         .pb { page-break-after: always; break-after: page; }
         /* Label stiker minuman (Langkah 14b) */
-        .lbl { font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.25; padding: 3mm 2.5mm; }
-        .lbl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-weight: 700; letter-spacing: .08em; font-size: 11px; text-transform: uppercase; }
-        .lbl-num { margin: 2mm auto 1mm; width: max-content; min-width: 55%; text-align: center; background: #000; color: #fff; border-radius: 3mm; padding: 1.2mm 4mm; font-size: 34px; font-weight: 800; letter-spacing: .04em; line-height: 1.1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .lbl-no { text-align: center; font-size: 10px; color: #333; }
-        .lbl-cust { text-align: center; font-size: 20px; font-weight: 800; margin-top: 1mm; word-break: break-word; }
-        .lbl-sep2 { border-top: 3px double #000; margin: 2.5mm 0 2mm; }
-        .lbl-item { font-size: 21px; font-weight: 800; line-height: 1.15; word-break: break-word; }
-        .lbl-var { display: inline-block; margin: 1mm 0 .5mm; padding: .3mm 2.2mm; border: 1.5px solid #000; border-radius: 2mm; font-size: 13px; font-weight: 700; }
-        .lbl-mod { font-size: 12px; padding-left: 3mm; }
-        .lbl-note { margin-top: 1mm; font-size: 12px; font-weight: 800; }
-        .lbl-sep { border-top: 1.5px dashed #000; margin: 2.5mm 0 1.5mm; }
-        .lbl-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; }
-        .lbl-foot b { font-size: 17px; }
-        .lbl-ig { text-align: center; font-size: 10px; color: #333; margin-top: .8mm; }
-        .lbl-c { padding: 2mm 2.5mm; }
-        .lbl-c .lbl-top { font-size: 12px; }
-        .lbl-c .lbl-top b { font-size: 24px; letter-spacing: 0; }
-        .lbl-c .lbl-item { font-size: 19px; margin-top: .8mm; }
-        .lbl-c .lbl-sep { margin: 1.5mm 0 1mm; }
-        .lbl-c .lbl-extra { font-size: 12px; }
+        .lbl { font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.25; padding: 2.5mm; }
+        .lbl-logo { text-align: center; }
+        .lbl-logo img { width: 18mm; height: auto; }
+        .lbl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+        .lbl-head b { font-size: 34px; line-height: 1.1; font-weight: 800; }
+        .lbl-head span { font-size: 13px; }
+        .lbl-item { font-size: 19px; font-weight: 700; line-height: 1.15; word-break: break-word; }
+        .lbl-extra { font-size: 12px; }
+        .lbl-note { font-size: 12px; font-weight: 800; }
+        .lbl-sep { border-top: 1px solid #000; margin: 2mm 0 1.5mm; }
+        .lbl-cust { font-size: 20px; font-weight: 800; text-transform: uppercase; word-break: break-word; }
+        .lbl-foot { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; }
+        .lbl-ig { text-align: center; font-size: 10px; margin-top: .8mm; }
+        .lbl-c .lbl-logo img { width: 13mm; }
+        .lbl-c .lbl-head b { font-size: 26px; }
         @media print {
             body { background: #fff; }
             .bar { display: none; }
@@ -157,40 +152,22 @@
                 $maxMods = \App\Services\EscPos::LABEL_MAX_MODS;
                 $where   = $u['table'] !== '' ? 'Meja ' . $u['table'] : $u['service'];
                 $handle  = ! empty($store['social'][0]['handle']) ? $store['social'][0]['handle'] : '';
+                $extra   = [];
+                if ($u['variant'] !== '') { $extra[] = $u['variant']; }
+                foreach (array_slice($mods, 0, $maxMods) as $m) { $extra[] = $m; }
+                if (count($mods) > $maxMods) { $extra[] = '+' . (count($mods) - $maxMods) . ' lagi'; }
             @endphp
-            @if ($compact)
-                <div class="paper lbl lbl-c {{ $loop->last ? '' : 'pb' }}">
-                    <div class="lbl-top"><span>{{ $store['name'] }}</span><b>{{ $u['short'] }}</b></div>
-                    <div class="lbl-item">{{ $u['item'] }}</div>
-                    @php
-                        $extra = [];
-                        if ($u['variant'] !== '') { $extra[] = $u['variant']; }
-                        foreach (array_slice($mods, 0, $maxMods) as $m) { $extra[] = '+' . $m; }
-                        if (count($mods) > $maxMods) { $extra[] = '+' . (count($mods) - $maxMods) . ' lagi'; }
-                    @endphp
-                    @if ($extra) <div class="lbl-extra">{{ implode(', ', $extra) }}</div> @endif
-                    @if ($u['notes'] !== '') <div class="lbl-note">! {{ $u['notes'] }}</div> @endif
-                    <div class="lbl-sep"></div>
-                    <div class="lbl-foot">@if ($u['customer'] !== '')<b>{{ $u['customer'] }}</b>@else<span>{{ $u['order_no'] }}</span>@endif<b>{{ $u['idx'] }}/{{ $u['total'] }}</b></div>
-                    <div class="lbl-foot"><span>{{ $where }}</span><span>{{ $u['time'] }}</span></div>
-                </div>
-            @else
-                <div class="paper lbl {{ $loop->last ? '' : 'pb' }}">
-                    <div class="lbl-top"><span>{{ $store['name'] }}</span><span>{{ $u['time'] }}</span></div>
-                    <div class="lbl-num">{{ $u['short'] }}</div>
-                    <div class="lbl-no">{{ $u['order_no'] }}</div>
-                    @if ($u['customer'] !== '') <div class="lbl-cust">{{ $u['customer'] }}</div> @endif
-                    <div class="lbl-sep2"></div>
-                    <div class="lbl-item">{{ $u['item'] }}</div>
-                    @if ($u['variant'] !== '') <div class="lbl-var">{{ $u['variant'] }}</div> @endif
-                    @foreach (array_slice($mods, 0, $maxMods) as $m) <div class="lbl-mod">+ {{ $m }}</div> @endforeach
-                    @if (count($mods) > $maxMods) <div class="lbl-mod">+{{ count($mods) - $maxMods }} tambahan</div> @endif
-                    @if ($u['notes'] !== '') <div class="lbl-note">! {{ $u['notes'] }}</div> @endif
-                    <div class="lbl-sep"></div>
-                    <div class="lbl-foot"><span>{{ $u['service'] }}@if ($u['table'] !== '') · Meja {{ $u['table'] }}@endif</span><b>{{ $u['idx'] }}/{{ $u['total'] }}</b></div>
-                    @if ($handle !== '') <div class="lbl-ig">{{ $handle }}</div> @endif
-                </div>
-            @endif
+            <div class="paper lbl {{ $compact ? 'lbl-c' : '' }} {{ $loop->last ? '' : 'pb' }}">
+                <div class="lbl-logo"><img src="{{ asset('img/logo-hitam.png') }}" alt="ovi cafe"></div>
+                <div class="lbl-head"><b>{{ $u['short'] }}</b><span>{{ $u['idx'] }}/{{ $u['total'] }}</span></div>
+                <div class="lbl-item">{{ $u['item'] }}</div>
+                @if ($extra) <div class="lbl-extra">{{ implode(', ', $extra) }}</div> @endif
+                @if ($u['notes'] !== '') <div class="lbl-note">! {{ $u['notes'] }}</div> @endif
+                <div class="lbl-sep"></div>
+                @if ($u['customer'] !== '') <div class="lbl-cust">{{ $u['customer'] }}</div> @endif
+                <div class="lbl-foot"><span>{{ $u['time'] }}</span><span>{{ $where }}</span></div>
+                @if (! $compact && $handle !== '') <div class="lbl-ig">{{ $handle }}</div> @endif
+            </div>
         @empty
             <div class="paper"><div class="c b">Tidak ada minuman yang perlu label.</div>
             <div class="c">Centang “Cetak label stiker” pada kategori minuman di halaman Kategori (menu Produk &gt; Kategori).</div></div>

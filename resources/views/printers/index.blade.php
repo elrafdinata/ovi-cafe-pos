@@ -75,8 +75,8 @@ function printerPage(cfg) {
             <div class="w-full border-t border-cream pt-2 mt-1 flex flex-wrap items-center gap-2">
                 <label class="text-sm flex-1">Tampilan label
                     <select name="label_style" class="ml-2 rounded-lg border border-cream bg-white px-2 py-1">
-                        <option value="full" @selected($labelStyle === 'full')>Lengkap (±6 cm)</option>
-                        <option value="compact" @selected($labelStyle === 'compact')>Ringkas (±3 cm)</option>
+                        <option value="full" @selected($labelStyle === 'full')>Lengkap (±5 cm)</option>
+                        <option value="compact" @selected($labelStyle === 'compact')>Ringkas (±4 cm)</option>
                     </select>
                 </label>
                 <label class="text-sm flex-1">Jarak antar label
