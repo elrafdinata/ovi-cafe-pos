@@ -141,7 +141,7 @@
                 <b class="d13-num">{{ $o->order_number }}</b>
                 <b class="d13-amt">{{ $rp($o->total) }}</b>
             </span>
-            <span class="d13-where">{{ $o->table ? 'Meja ' . $o->table->label : \App\Support\Label::service($o->service_type) }}{{ $o->customer_name ? ' · ' . $o->customer_name : '' }}</span>
+            <span class="d13-where">{{ $o->table ? (str_starts_with(strtolower($o->table->label), 'meja') ? '' : 'Meja ') . $o->table->label : \App\Support\Label::service($o->service_type) }}{{ $o->customer_name ? ' · ' . $o->customer_name : '' }}</span>
             <span class="d13-chips">
                 <span class="d13-chip {{ \App\Support\Label::statusClass($o->status) }}">{{ \App\Support\Label::status($o->status) }}</span>
                 <span class="d13-chip {{ \App\Support\Label::paymentClass($o->payment_status) }}">{{ \App\Support\Label::payment($o->payment_status) }}</span>

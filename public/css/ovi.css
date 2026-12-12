@@ -778,13 +778,13 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 @media (min-width: 768px) {
   .d13-split:not(.is-solo) { align-items: stretch; }
   .d13-split:not(.is-solo) > .d13-panel:first-child { display: flex; flex-direction: column; }
-  .d13-split:not(.is-solo) .d13-chart { flex: 1 1 auto; height: auto; min-height: 11rem; max-height: 22rem; }
+  .d13-split:not(.is-solo) .d13-chart { flex: 1 1 auto; height: auto; min-height: 10rem; }
   .d13-split.is-solo .d13-chart { height: 13rem; }
 }
 
 .d13-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; margin-bottom: .35rem; }
 .d13-link { flex-shrink: 0; padding: .45rem .7rem; margin: -.3rem -.4rem 0 0; border-radius: .7rem; font-size: .8125rem; font-weight: 700; color: var(--gold-dark); }
-.d13-row { display: flex; flex-direction: column; gap: .25rem; min-width: 0; padding: .65rem 0; border-top: 1px solid var(--line); color: inherit; }
+.d13-row { display: flex; flex-direction: column; gap: .15rem; min-width: 0; padding: .5rem 0; border-top: 1px solid var(--line); color: inherit; }
 .d13-row:first-of-type { border-top: 0; }
 @media (hover: hover) { .d13-row:hover .d13-num { color: var(--gold-dark); } }
 .d13-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
@@ -792,9 +792,9 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 .d13-amt { font-size: .8125rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .d13-where { font-size: .75rem; color: rgba(75, 46, 32, .7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .d13-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
-.d13-chip { font-size: .68rem; font-weight: 700; padding: .12rem .55rem; border-radius: 999px; }
+.d13-chip { font-size: .66rem; font-weight: 700; padding: .08rem .5rem; border-radius: 999px; }
 .d13-empty { padding: 1.2rem .5rem; text-align: center; font-size: .85rem; color: rgba(75, 46, 32, .6); }
-.d13-more { display: block; padding: .6rem 0 .1rem; border-top: 1px solid var(--line); text-align: center; font-size: .8125rem; font-weight: 700; color: var(--gold-dark); }
+.d13-more { display: block; padding: .5rem 0 0; border-top: 1px solid var(--line); text-align: center; font-size: .8125rem; font-weight: 700; color: var(--gold-dark); }
 
 /* --- Kas & shift: ringkasan di kiri, catat kas / tutup shift di kanan --- */
 .d13-shift { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; margin-bottom: 1rem; }
