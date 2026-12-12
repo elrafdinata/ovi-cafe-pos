@@ -82,8 +82,10 @@ class OrderController extends Controller
         $order->load(['items.modifiers', 'payments', 'statusHistories.user', 'table', 'creator']);
 
         return view('orders.show', [
-            'order' => $order,
-            'next'  => $workflow->allowedNext($order),
+            'order'      => $order,
+            'next'       => $workflow->allowedNext($order),
+            'labelCount' => $this->labelCount($order),                                  // Langkah 14b: jumlah stiker pesanan ini
+            'labelCats'  => \App\Models\Category::where('print_label', true)->count(), // kategori yang bertanda label
         ]);
     }
 
@@ -263,6 +265,7 @@ class OrderController extends Controller
             'reprint' => $this->isReprint($order, request()->boolean('auto')),
             'dari'   => $dari,
             'labels' => $labels,
+            'labelStyle' => $this->labelStyle(),                      // Langkah 14b
         ]);
     }
 
@@ -286,7 +289,7 @@ class OrderController extends Controller
             }
 
             return response()->json(['ok' => true, 'jobs' => [
-                ['doc' => 'LABEL', 'data' => EscPos::label($units, $store, $this->labelPaper())],
+                ['doc' => 'LABEL', 'data' => EscPos::label($units, $store, $this->labelPaper(), $this->labelFeed(), $this->labelStyle())],
             ]]);
         }
 
@@ -323,6 +326,30 @@ class OrderController extends Controller
     private function labelPaper(): int
     {
         return Setting::get('label_paper_width', '58') === '80' ? 80 : 58;
+    }
+
+    /** Langkah 14b: jarak antar label (baris kosong) dan gaya label, dari Atur Printer. */
+    private function labelFeed(): int
+    {
+        return max(0, min(8, (int) Setting::get('label_feed', (string) EscPos::LABEL_FEED)));
+    }
+
+    private function labelStyle(): string
+    {
+        return Setting::get('label_style', 'full') === 'compact' ? 'compact' : 'full';
+    }
+
+    /** Langkah 14b: berapa stiker yang akan keluar untuk pesanan ini (0 = tidak ada minuman bertanda label). */
+    private function labelCount(Order $order): int
+    {
+        $fresh = Order::with([
+            'items.modifiers',
+            'items.product' => fn ($q) => $q->withTrashed(),
+            'items.product.category',
+            'table',
+        ])->find($order->id);
+
+        return $fresh ? count(EscPos::labelUnits($fresh)) : 0;
     }
 
     /** Produk yang sudah dihapus (soft delete) tetap dibaca agar label pesanan lama tetap bisa dicetak. */

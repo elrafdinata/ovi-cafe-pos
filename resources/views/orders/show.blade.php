@@ -17,6 +17,8 @@
         'logUrl'     => route('orders.print.log', $order),
         'printersUrl'=> route('printers'),
         'dari'       => max(0, (int) request()->query('dari', 0)),   // Langkah 8t: KOT tambahan
+        'label'      => request()->boolean('label') && ! $openDialog,   // Langkah 14b: dari Kasir, langsung cetak label
+        'labelCount' => (int) ($labelCount ?? 0),
     ];
 @endphp
 
@@ -25,6 +27,15 @@ function orderShow(cfg) {
     return {
         dlg: cfg.dlg, paid: cfg.paid, busy: false, msg: '', err: '',
         payMethod: 'CASH', received: '',
+
+        init() {
+            // Langkah 14b: tombol "Cetak label" di jendela sukses Kasir membuka halaman ini dengan ?label=1
+            if (cfg.label) {
+                this.dlg = true;
+                if (cfg.labelCount > 0) { this.go(['LABEL'], 'label'); }
+                else { this.err = 'Pesanan ini tidak berisi minuman berlabel, jadi tidak ada label yang dicetak.'; }
+            }
+        },
 
         async log(docs, result) {
             try {
@@ -226,6 +237,11 @@ function orderShow(cfg) {
             @endif
             <button type="button" x-on:click="paid = false; dlg = true"
                     class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4">🖨 Cetak struk / KOT</button>
+            {{-- Langkah 14b: label stiker minuman langsung dari jendela sukses --}}
+            @if (($labelCount ?? 0) > 0)
+                <button type="button" x-on:click="paid = false; dlg = true; go(['LABEL'], 'label')"
+                        class="block w-full bg-deep text-cream text-center font-semibold rounded-lg py-3 mt-2">🏷 Cetak label minuman ({{ $labelCount }})</button>
+            @endif
             @if (auth()->user()->can_do('pos.use'))
                 <a href="{{ route('pos') }}" target="_top" class="block w-full bg-caramel text-white text-center font-semibold rounded-lg py-3 mt-2">Pesanan baru</a>
             @endif
@@ -255,8 +271,15 @@ function orderShow(cfg) {
                         class="w-full bg-espresso text-cream font-semibold rounded-lg py-3">🍳 Cetak KOT (dapur)</button>
                 <button type="button" x-on:click="go(['RECEIPT','KOT'], 'both')" x-bind:disabled="busy"
                         class="w-full bg-cream text-espresso font-semibold rounded-lg py-3">Cetak keduanya</button>
-                <button type="button" x-on:click="go(['LABEL'], 'label')" x-bind:disabled="busy"
-                        class="w-full bg-deep text-cream font-semibold rounded-lg py-3">🏷 Cetak label minuman</button>
+                @if (($labelCount ?? 0) > 0)
+                    <button type="button" x-on:click="go(['LABEL'], 'label')" x-bind:disabled="busy"
+                            class="w-full bg-deep text-cream font-semibold rounded-lg py-3">🏷 Cetak label minuman ({{ $labelCount }})</button>
+                @elseif (($labelCats ?? 0) === 0)
+                    <a href="{{ route('categories') }}" target="_top" class="block text-sm bg-cream text-espresso rounded-lg p-3">
+                        🏷 <b>Label minuman belum aktif.</b> Centang “Cetak label stiker” pada kategori minuman di halaman <u>Kategori</u>.</a>
+                @else
+                    <div class="text-sm bg-cream text-espresso rounded-lg p-3">🏷 Pesanan ini tidak berisi minuman, jadi tidak ada label.</div>
+                @endif
                 <div x-show="busy" class="text-sm text-center text-espresso">Mengirim ke printer…</div>
                 <div x-show="msg" class="text-sm bg-green-100 text-green-800 rounded-lg p-2" x-text="msg"></div>
                 <div x-show="err" class="text-sm bg-red-100 text-red-800 rounded-lg p-2">

@@ -202,9 +202,9 @@ class EscPos
         return $e->base64();
     }
 
-    // ===================== Label stiker minuman (Langkah 14a) =====================
+    // ===================== Label stiker minuman (Langkah 14a, desain baru 14b) =====================
 
-    /** Jumlah baris kosong sesudah tiap label (agar label bisa disobek/keluar penuh). Naikkan bila label terpotong. */
+    /** Bawaan jumlah baris kosong sesudah tiap label. Bisa diubah Owner di Atur Printer (setting `label_feed`). */
     public const LABEL_FEED = 3;
 
     /** Maksimal tambahan (topping/modifier) yang dicetak per label; sisanya diringkas "+N tambahan". */
@@ -258,96 +258,216 @@ class EscPos
     }
 
     /** Semua label (satu per gelas) dalam satu data cetak. */
-    public static function label(array $units, array $store, int $paper = 58): string
+    public static function label(array $units, array $store, int $paper = 58, int $feed = self::LABEL_FEED, string $style = 'full'): string
     {
         $e = new self($paper);
         foreach ($units as $u) {
-            $e->drawLabel($u, $store);
+            $e->drawLabel($u, $store, max(0, min(8, $feed)), $style === 'compact');
         }
 
         return $e->base64();
     }
 
-    /** Contoh satu label untuk tombol Tes di Atur Printer. */
-    public static function labelTest(int $paper, array $store): string
+    /** Contoh label untuk tombol Tes di Atur Printer (dua gelas: satu lengkap, satu sederhana). */
+    public static function labelTest(int $paper, array $store, int $feed = self::LABEL_FEED, string $style = 'full'): string
     {
-        return self::label([[
-            'order_no' => 'OVI-261212-0005',
-            'short'    => '#0005',
-            'customer' => 'Contoh Nama',
-            'item'     => 'Kopi Susu',
-            'variant'  => 'Es',
-            'mods'     => ['Less ice', 'Extra shot'],
-            'notes'    => 'Tanpa gula',
-            'service'  => 'Makan di tempat',
-            'table'    => '3',
-            'time'     => date('d/m H:i'),
-            'idx'      => 1,
-            'total'    => 2,
-        ]], $store, $paper);
+        $now = date('d/m H:i');
+
+        return self::label([
+            [
+                'order_no' => 'OVI-261212-0005',
+                'short'    => '#0005',
+                'customer' => 'Dian',
+                'item'     => 'Kopi Susu',
+                'variant'  => 'Es',
+                'mods'     => ['Less ice', 'Extra shot'],
+                'notes'    => 'Tanpa gula',
+                'service'  => 'Makan di tempat',
+                'table'    => '3',
+                'time'     => $now,
+                'idx'      => 1,
+                'total'    => 2,
+            ],
+            [
+                'order_no' => 'OVI-261212-0005',
+                'short'    => '#0005',
+                'customer' => 'Dian',
+                'item'     => 'Caramel Machiatto',
+                'variant'  => '',
+                'mods'     => [],
+                'notes'    => '',
+                'service'  => 'Makan di tempat',
+                'table'    => '3',
+                'time'     => $now,
+                'idx'      => 2,
+                'total'    => 2,
+            ],
+        ], $store, $paper, $feed, $style);
     }
 
-    private function drawLabel(array $d, array $store): void
+    /**
+     * Desain label (urutan dari atas):
+     *   nama kafe (kecil) -> NOMOR ANTREAN (sangat besar) -> nomor pesanan (kecil) -> NAMA PELANGGAN (besar)
+     *   ==== garis ganda ====
+     *   NAMA MINUMAN (besar) -> varian -> tambahan (+) -> catatan (!)
+     *   ---- garis putus ----
+     *   layanan/meja (kiri) + urutan gelas "1/3" (kanan, tebal) -> jam + Instagram
+     * Huruf dibesarkan hanya bila muat satu baris; bila tidak, dipakai huruf tinggi (1x2) agar muat penuh.
+     */
+    private function drawLabel(array $d, array $store, int $feed, bool $compact = false): void
     {
         $this->init();
 
-        // Identitas kafe (teks saja, tanpa gambar: lebih cepat dan muat di stiker kecil)
-        $this->align('center');
-        $this->bold(true);
-        $this->wrap((string) ($store['name'] ?? 'OVI CAFE'));
+        if ($compact) {
+            $this->drawLabelCompact($d, $store, $feed);
 
-        // Nomor antrean besar
-        $this->size(2, 2);
-        $this->raw(substr($this->clean((string) $d['short']), 0, (int) floor($this->cols / 2)) . "\n");
+            return;
+        }
+
+        $this->align('center');
+
+        // Nama kafe
+        $this->bold(true);
+        $this->wrapScaled(strtoupper((string) ($store['name'] ?? 'OVI CAFE')), 1, 1);
+
+        // Nomor antrean: paling besar yang muat
+        $short = substr($this->clean((string) $d['short']), 0, $this->cols);
+        $w     = max(1, min(3, (int) floor($this->cols / max(1, strlen($short)))));
+        $this->size($w, 3, 3);
+        $this->raw($short . "\n");
         $this->size(1, 1);
         $this->bold(false);
         $this->raw($this->clean((string) $d['order_no']) . "\n");
+
+        // Nama pelanggan (untuk dipanggil)
         if ($d['customer'] !== '') {
             $this->bold(true);
-            $this->size(1, 2);
-            $this->wrap((string) $d['customer']);
-            $this->size(1, 1);
+            $this->bigText((string) $d['customer']);
             $this->bold(false);
         }
 
         $this->align('left');
-        $this->line();
+        $this->raw(str_repeat('=', $this->cols) . "\n");
 
-        // Minuman + varian + tambahan + catatan
+        // Minuman
         $this->bold(true);
-        $this->size(1, 2);
-        $this->wrap((string) $d['item']);
-        $this->size(1, 1);
+        $this->bigText((string) $d['item']);
         $this->bold(false);
         if ($d['variant'] !== '') {
-            $this->wrap((string) $d['variant'], 2);
+            $this->bold(true);
+            $this->wrapScaled('> ' . $d['variant'], 1, 2);
+            $this->bold(false);
         }
         $mods = $d['mods'];
         foreach (array_slice($mods, 0, self::LABEL_MAX_MODS) as $m) {
-            $this->wrap('+ ' . $m, 2);
+            $this->wrapScaled('+ ' . $m, 1, 1, 2);
         }
         if (count($mods) > self::LABEL_MAX_MODS) {
-            $this->wrap('+' . (count($mods) - self::LABEL_MAX_MODS) . ' tambahan', 2);
+            $this->wrapScaled('+' . (count($mods) - self::LABEL_MAX_MODS) . ' tambahan', 1, 1, 2);
         }
         if ($d['notes'] !== '') {
             $this->bold(true);
-            $this->wrap('Catatan: ' . $d['notes'], 2);
+            $this->wrapScaled('! ' . $d['notes'], 1, 1);
             $this->bold(false);
         }
 
         $this->line();
+
+        // Layanan/meja di kiri, urutan gelas di kanan (tebal)
+        $this->bold(true);
         $this->row(
             (string) $d['service'] . ($d['table'] !== '' ? ' - Meja ' . $d['table'] : ''),
             $d['idx'] . '/' . $d['total']
         );
+        $this->bold(false);
 
         $this->align('center');
         $foot = (string) $d['time'];
         if (! empty($store['social'][0]['handle'])) {
             $foot .= '  ' . $store['social'][0]['handle'];
         }
-        $this->wrap($foot);
-        $this->feed(self::LABEL_FEED);
+        $this->wrapScaled($foot, 1, 1);
+        $this->feed($feed);
+    }
+
+    /**
+     * Label RINGKAS (sekitar 9-11 baris = 3 cm) untuk stiker kecil:
+     *   KAFE ............ #0005   (huruf tinggi)
+     *   NAMA MINUMAN             (besar)
+     *   varian, tambahan         ! catatan
+     *   ---------------------
+     *   Nama pelanggan ....... 1/2
+     *   layanan - meja   tanggal-jam
+     */
+    private function drawLabelCompact(array $d, array $store, int $feed): void
+    {
+        $this->align('left');
+
+        $this->bold(true);
+        $this->size(1, 2);
+        $this->row(strtoupper((string) ($store['name'] ?? 'OVI CAFE')), (string) $d['short']);
+        $this->size(1, 1);
+
+        $this->bigText((string) $d['item']);
+        $this->bold(false);
+
+        $extra = [];
+        if ($d['variant'] !== '') {
+            $extra[] = (string) $d['variant'];
+        }
+        foreach (array_slice($d['mods'], 0, self::LABEL_MAX_MODS) as $m) {
+            $extra[] = '+' . $m;
+        }
+        if (count($d['mods']) > self::LABEL_MAX_MODS) {
+            $extra[] = '+' . (count($d['mods']) - self::LABEL_MAX_MODS) . ' lagi';
+        }
+        if ($extra) {
+            $this->wrapScaled(implode(', ', $extra), 1, 1);
+        }
+        if ($d['notes'] !== '') {
+            $this->bold(true);
+            $this->wrapScaled('! ' . $d['notes'], 1, 1);
+            $this->bold(false);
+        }
+
+        $this->line();
+        $this->bold(true);
+        $this->row($d['customer'] !== '' ? (string) $d['customer'] : (string) $d['order_no'], $d['idx'] . '/' . $d['total']);
+        $this->bold(false);
+        $this->row($d['table'] !== '' ? 'Meja ' . $d['table'] : (string) $d['service'], (string) $d['time']);
+        $this->feed($feed);
+    }
+
+    /**
+     * Teks besar: huruf 2x2 bila muat satu baris (setengah lebar kertas), kalau tidak huruf tinggi 1x2
+     * yang dipotong per kata. Dipakai untuk nama minuman dan nama pelanggan.
+     */
+    private function bigText(string $s): void
+    {
+        $s = $this->clean($s);
+        if ($s === '') {
+            return;
+        }
+        if (strlen($s) <= (int) floor($this->cols / 2)) {
+            $this->wrapScaled($s, 2, 2);
+        } else {
+            $this->wrapScaled($s, 1, 2);
+        }
+    }
+
+    /** Cetak teks dengan ukuran huruf $w x $h; lebar potong baris disesuaikan agar tidak melebihi kertas. */
+    private function wrapScaled(string $s, int $w, int $h, int $indent = 0): void
+    {
+        $s = $this->clean($s);
+        if ($s === '') {
+            return;
+        }
+        $width = max(4, (int) floor($this->cols / $w) - $indent);
+        $this->size($w, $h);
+        foreach (explode("\n", wordwrap($s, $width, "\n", true)) as $l) {
+            $this->raw(str_repeat(' ', $indent) . $l . "\n");
+        }
+        $this->size(1, 1);
     }
 
     public static function test(int $paper = 58, string $title = 'TES CETAK'): string
@@ -412,11 +532,11 @@ class EscPos
         $this->raw("\x1B\x45" . chr($on ? 1 : 0));
     }
 
-    /** Ukuran huruf: lebar 1-2, tinggi 1-2. */
-    private function size(int $w, int $h): void
+    /** Ukuran huruf: lebar dan tinggi 1 sampai $max (bawaan 2; nomor antrean di label memakai sampai 3). */
+    private function size(int $w, int $h, int $max = 2): void
     {
-        $w = max(1, min(2, $w));
-        $h = max(1, min(2, $h));
+        $w = max(1, min($max, $w));
+        $h = max(1, min($max, $h));
         $this->raw("\x1D\x21" . chr((($w - 1) << 4) | ($h - 1)));
     }
 

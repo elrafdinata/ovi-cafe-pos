@@ -960,6 +960,10 @@ function posApp(cfg) {
             <a x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?print=1' + (done.appended ? '&dari=' + done.first_new_item : '')) : '#'"
                class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4"
                x-text="done && done.appended ? '🖨 Cetak KOT tambahan' : '🖨 Cetak struk / KOT'">🖨 Cetak struk / KOT</a>
+            {{-- label-14b: tombol label stiker minuman di jendela sukses --}}
+            <a x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?label=1' + (done.appended ? '&dari=' + done.first_new_item : '')) : '#'"
+               class="block w-full bg-deep text-cream text-center font-semibold rounded-lg py-3 mt-2"
+               x-text="done && done.appended ? '🏷 Cetak label tambahan' : '🏷 Cetak label minuman'">🏷 Cetak label minuman</a>
             <a x-show="done && done.appended" x-bind:href="done ? (cfg.ordersUrl + '/' + done.id) : '#'"
                class="block w-full bg-cream text-espresso text-center font-semibold rounded-lg py-3 mt-2">Buka pesanan (untuk membayar)</a>
             <button type="button" x-on:click="done = null"

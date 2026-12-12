@@ -57,7 +57,7 @@ function printerPage(cfg) {
 
     {{-- Ukuran kertas (Owner) --}}
     @if (auth()->user()->isOwner())
-        <form method="POST" action="{{ route('printers.paper') }}" class="bg-white border border-cream rounded-xl p-3 mb-4 flex items-center gap-2">
+        <form method="POST" action="{{ route('printers.paper') }}" class="bg-white border border-cream rounded-xl p-3 mb-4 flex flex-wrap items-center gap-2">
             @csrf
             <label class="text-sm flex-1">Ukuran kertas printer
                 <select name="paper" class="ml-2 rounded-lg border border-cream bg-white px-2 py-1">
@@ -71,7 +71,24 @@ function printerPage(cfg) {
                     <option value="80" @selected($labelPaper === 80)>80 mm</option>
                 </select>
             </label>
-            <button class="bg-espresso text-cream text-sm px-3 py-2 rounded-lg">Simpan</button>
+            {{-- Langkah 14b: tampilan dan jarak label stiker --}}
+            <div class="w-full border-t border-cream pt-2 mt-1 flex flex-wrap items-center gap-2">
+                <label class="text-sm flex-1">Tampilan label
+                    <select name="label_style" class="ml-2 rounded-lg border border-cream bg-white px-2 py-1">
+                        <option value="full" @selected($labelStyle === 'full')>Lengkap (±6 cm)</option>
+                        <option value="compact" @selected($labelStyle === 'compact')>Ringkas (±3 cm)</option>
+                    </select>
+                </label>
+                <label class="text-sm flex-1">Jarak antar label
+                    <select name="label_feed" class="ml-2 rounded-lg border border-cream bg-white px-2 py-1">
+                        @foreach (range(0, 8) as $n)
+                            <option value="{{ $n }}" @selected($labelFeed === $n)>{{ $n }} baris</option>
+                        @endforeach
+                    </select>
+                </label>
+                <button class="bg-espresso text-cream text-sm px-3 py-2 rounded-lg">Simpan</button>
+            </div>
+            <p class="w-full text-xs text-espresso">Stiker kecil: pilih <b>Ringkas</b>. Bila label keluar terpotong atau meleset dari stiker, ubah <b>Jarak antar label</b> (naikkan/turunkan 1 baris), lalu tekan <b>Tes label</b>.</p>
         </form>
     @else
         <p class="text-sm text-espresso mb-4">Ukuran kertas saat ini: struk <b>{{ $paper }} mm</b>, label <b>{{ $labelPaper }} mm</b> (diatur Owner).</p>
