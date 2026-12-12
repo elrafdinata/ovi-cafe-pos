@@ -7,22 +7,22 @@
 <h2 class="text-xl font-bold mb-1">Keuangan</h2>
 <p class="text-xs text-espresso mb-3">Ringkasan bulan {{ now()->translatedFormat('F Y') }} (hanya Owner)</p>
 
-<div class="grid grid-cols-2 gap-3 mb-4">
-    <div class="bg-cream rounded-xl p-4">
-        <div class="text-xs text-espresso">Penjualan bersih</div>
-        <div class="text-lg font-bold text-espresso">{{ $rp($r['net_sales']) }}</div>
+<div class="d13-kpis">
+    <div class="d13-kpi">
+        <div class="k-l">Penjualan bersih</div>
+        <div class="k-v">{{ $rp($r['net_sales']) }}</div>
     </div>
-    <div class="bg-cream rounded-xl p-4">
-        <div class="text-xs text-espresso">Laba kotor</div>
-        <div class="text-lg font-bold text-espresso">{{ $rp($r['gross']) }}</div>
+    <div class="d13-kpi">
+        <div class="k-l">Laba kotor</div>
+        <div class="k-v">{{ $rp($r['gross']) }}</div>
     </div>
-    <div class="bg-cream rounded-xl p-4">
-        <div class="text-xs text-espresso">Biaya operasional</div>
-        <div class="text-lg font-bold text-espresso">{{ $rp($r['opex']) }}</div>
+    <div class="d13-kpi">
+        <div class="k-l">Biaya operasional</div>
+        <div class="k-v">{{ $rp($r['opex']) }}</div>
     </div>
-    <div class="rounded-xl p-4 {{ $r['net_profit'] < 0 ? 'bg-red-100' : 'bg-green-100' }}">
-        <div class="text-xs text-espresso">Laba bersih</div>
-        <div class="text-lg font-bold {{ $r['net_profit'] < 0 ? 'text-red-700' : 'text-green-800' }}">{{ $rp($r['net_profit']) }}</div>
+    <div class="d13-kpi is-main {{ $r['net_profit'] < 0 ? 'is-bad' : 'is-good' }}">
+        <div class="k-l">Laba bersih</div>
+        <div class="k-v">{{ $rp($r['net_profit']) }}</div>
     </div>
 </div>
 
@@ -35,7 +35,7 @@
         ['purchases',        ['status' => 'DEBT'],  'stock',   'Utang ke supplier',       null],
     ];
 @endphp
-<div class="space-y-2">
+<div class="d13-menu">
     @foreach ($menu as [$rt, $prm, $ic, $judul, $ket])
         <a href="{{ route($rt, $prm) }}" class="flex items-center gap-3 bg-white border border-cream rounded-xl p-4">
             <span class="shrink-0 w-10 h-10 rounded-xl bg-cream text-espresso flex items-center justify-center">{!! \App\Support\Icon::svg($ic, 'w-5 h-5') !!}</span>

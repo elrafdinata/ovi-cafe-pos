@@ -9,67 +9,59 @@
     $same = $from->isSameDay($to);
 @endphp
 
-<h2 class="text-xl font-bold mb-1">Laporan penjualan</h2>
-<p class="text-xs text-espresso/70 mb-3">Satu hari = pukul {{ $dayStart }} sampai {{ $dayStart }} esok harinya. Penjualan lewat tengah malam masuk ke hari buka.</p>
-
-<div class="flex gap-2 overflow-x-auto mb-3 text-sm">
-    @foreach ($quick as $label => [$f, $t])
-        <a href="{{ route('reports', ['from' => $f, 'to' => $t]) }}"
-           class="px-4 py-2 rounded-full whitespace-nowrap {{ ($from->toDateString() === $f && $to->toDateString() === $t) ? 'bg-espresso text-cream' : 'bg-cream text-espresso' }}">{{ $label }}</a>
-    @endforeach
+<div class="d13-head">
+    <div class="min-w-0">
+        <h2 class="text-xl font-bold mb-1">Laporan penjualan</h2>
+        <p class="text-xs text-espresso/70">Satu hari = pukul {{ $dayStart }} sampai {{ $dayStart }} esok harinya. Penjualan lewat tengah malam masuk ke hari buka.</p>
+    </div>
+    <div class="d13-export" title="Excel berisi ringkasan, produk, per hari, dan daftar semua pesanan. File tersimpan di folder Unduhan HP.">
+        <a href="{{ $xlsxUrl }}" class="d13-btn"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg> Excel</a>
+        <a href="{{ $pdfUrl }}" class="d13-btn"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg> PDF</a>
+    </div>
 </div>
 
-<form method="GET" action="{{ route('reports') }}" class="flex gap-2 items-center mb-4 text-sm">
-    <input type="date" name="from" value="{{ $from->toDateString() }}" class="flex-1 min-w-0 rounded-lg border border-cream bg-white px-2 py-2">
-    <span>s/d</span>
-    <input type="date" name="to" value="{{ $to->toDateString() }}" class="flex-1 min-w-0 rounded-lg border border-cream bg-white px-2 py-2">
-    <button class="bg-espresso text-cream px-4 py-2 rounded-lg">Tampilkan</button>
-</form>
-
-<div class="bg-white border border-cream rounded-2xl p-3 mb-4">
-    <div class="text-xs text-espresso mb-2">Unduh laporan periode ini</div>
-    <div class="grid grid-cols-2 gap-2">
-        <a href="{{ $xlsxUrl }}" class="h-11 flex items-center justify-center gap-2 rounded-xl bg-green-700 text-white text-sm font-semibold">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
-            Excel (.xlsx)
-        </a>
-        <a href="{{ $pdfUrl }}" class="h-11 flex items-center justify-center gap-2 rounded-xl bg-red-700 text-white text-sm font-semibold">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
-            PDF
-        </a>
+<div class="d13-filter">
+    <div class="flex gap-2 overflow-x-auto text-sm">
+        @foreach ($quick as $label => [$f, $t])
+            <a href="{{ route('reports', ['from' => $f, 'to' => $t]) }}"
+               class="px-4 py-2 rounded-full whitespace-nowrap {{ ($from->toDateString() === $f && $to->toDateString() === $t) ? 'bg-espresso text-cream' : 'bg-cream text-espresso' }}">{{ $label }}</a>
+        @endforeach
     </div>
-    <p class="text-[11px] text-espresso/70 mt-2">Excel berisi ringkasan, produk, per hari, dan daftar semua pesanan. File tersimpan di folder Unduhan HP.</p>
+    <form method="GET" action="{{ route('reports') }}" class="d13-dates flex gap-2 items-center text-sm">
+        <input type="date" name="from" value="{{ $from->toDateString() }}" class="flex-1 min-w-0 rounded-lg border border-cream bg-white px-2 py-2">
+        <span>s/d</span>
+        <input type="date" name="to" value="{{ $to->toDateString() }}" class="flex-1 min-w-0 rounded-lg border border-cream bg-white px-2 py-2">
+        <button class="bg-espresso text-cream px-4 py-2 rounded-lg">Tampilkan</button>
+    </form>
 </div>
 
 <p class="text-xs text-espresso mb-3">
     Periode: <b>{{ $from->format('d/m/Y') }}{{ $same ? '' : ' – ' . $to->format('d/m/Y') }}</b>.
     Penjualan = pesanan <b>lunas</b> yang tidak dibatalkan, dihitung menurut tanggal pesanan.
+    @if ($r['cancelled_count'] > 0) Dibatalkan: <b>{{ $r['cancelled_count'] }} pesanan</b>. @endif
 </p>
 
-<div class="grid grid-cols-2 gap-3 mb-4">
-    <div class="bg-cream rounded-xl p-4 col-span-2">
-        <div class="text-xs text-espresso">Total penjualan (lunas)</div>
-        <div class="text-2xl font-bold text-espresso">{{ $rp($r['paid_total']) }}</div>
+<div class="d13-kpis">
+    <div class="d13-kpi is-main">
+        <div class="k-l">Total penjualan (lunas)</div>
+        <div class="k-v">{{ $rp($r['paid_total']) }}</div>
     </div>
-    <div class="bg-cream rounded-xl p-4">
-        <div class="text-xs text-espresso">Pesanan lunas</div>
-        <div class="text-2xl font-bold text-espresso">{{ $r['paid_count'] }}</div>
+    <div class="d13-kpi">
+        <div class="k-l">Pesanan lunas</div>
+        <div class="k-v">{{ $r['paid_count'] }}</div>
     </div>
-    <div class="bg-cream rounded-xl p-4">
-        <div class="text-xs text-espresso">Rata-rata per pesanan</div>
-        <div class="text-lg font-bold text-espresso">{{ $rp($r['average']) }}</div>
+    <div class="d13-kpi">
+        <div class="k-l">Rata-rata per pesanan</div>
+        <div class="k-v">{{ $rp($r['average']) }}</div>
     </div>
-    <div class="bg-white border border-cream rounded-xl p-4">
-        <div class="text-xs text-espresso">Belum dibayar</div>
-        <div class="font-bold text-espresso">{{ $rp($r['unpaid_total']) }}</div>
-        <div class="text-xs text-espresso">{{ $r['unpaid_count'] }} pesanan</div>
-    </div>
-    <div class="bg-white border border-cream rounded-xl p-4">
-        <div class="text-xs text-espresso">Dibatalkan</div>
-        <div class="font-bold text-espresso">{{ $r['cancelled_count'] }} pesanan</div>
+    <div class="d13-kpi">
+        <div class="k-l">Belum dibayar</div>
+        <div class="k-v">{{ $rp($r['unpaid_total']) }}</div>
+        <div class="k-s">{{ $r['unpaid_count'] }} pesanan</div>
     </div>
 </div>
 
+<div class="d13-cols">
 <div class="bg-white border border-cream rounded-xl p-4 mb-4 text-sm space-y-1">
     <div class="font-medium mb-1">Rincian penjualan lunas</div>
     <div class="flex justify-between"><span>Subtotal</span><span>{{ $rp($r['paid_subtotal']) }}</span></div>
@@ -120,7 +112,7 @@
 </div>
 
 @if (! $same)
-    <div class="bg-white border border-cream rounded-xl p-4 mb-4 text-sm">
+    <div class="d13-wide bg-white border border-cream rounded-xl p-4 mb-4 text-sm">
         <div class="font-medium mb-2">Per hari</div>
         @php $dayMax = max(1, (int) $r['by_day']->max('total')); @endphp
         @forelse ($r['by_day'] as $d)
@@ -136,4 +128,5 @@
         @endforelse
     </div>
 @endif
+</div>
 @endsection

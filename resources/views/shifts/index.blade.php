@@ -11,6 +11,8 @@
 <h2 class="text-xl font-bold mb-3">Kas &amp; shift</h2>
 
 @if ($current)
+<div class="d13-shift">
+<div class="d13-shift-col">
     <div class="bg-green-100 text-green-900 rounded-xl p-4 mb-3">
         <div class="font-bold">Shift terbuka</div>
         <div class="text-sm">Sejak {{ $current->opened_at->format('d/m/Y H:i') }}@if ($current->opener) · dibuka oleh {{ $current->opener->name }} @endif</div>
@@ -29,6 +31,9 @@
         </div>
     </div>
 
+    <a href="{{ route('shifts.show', $current) }}" class="block text-center bg-cream text-espresso rounded-lg py-2 text-sm mb-3">Lihat rincian shift</a>
+</div>
+<div class="d13-shift-col">
     <form method="POST" action="{{ route('shifts.movement', $current) }}" class="bg-cream rounded-xl p-3 mb-3 space-y-2">
         @csrf
         <div class="font-medium">Catat kas masuk / keluar</div>
@@ -43,8 +48,6 @@
         <button class="w-full bg-espresso text-cream rounded-lg py-2 text-sm">Simpan</button>
     </form>
 
-    <a href="{{ route('shifts.show', $current) }}" class="block text-center bg-cream text-espresso rounded-lg py-2 text-sm mb-3">Lihat rincian shift</a>
-
     @if ($canClose)
         <form method="POST" action="{{ route('shifts.close', $current) }}" class="bg-white border border-cream rounded-xl p-3 mb-4 space-y-2"
               onsubmit="return confirm('Tutup shift sekarang?')">
@@ -56,8 +59,10 @@
             <button class="w-full bg-caramel text-white font-semibold rounded-lg py-3">Tutup shift</button>
         </form>
     @endif
+</div>
+</div>
 @else
-    <form method="POST" action="{{ route('shifts.open') }}" class="bg-cream rounded-xl p-4 mb-4 space-y-2">
+    <form method="POST" action="{{ route('shifts.open') }}" class="d13-narrow bg-cream rounded-xl p-4 mb-4 space-y-2">
         @csrf
         <div class="font-medium">Buka shift</div>
         <p class="text-xs text-espresso">Hitung uang modal di laci sebelum mulai berjualan, lalu isi di bawah.</p>
@@ -67,6 +72,7 @@
 @endif
 
 <div class="font-medium mb-2 text-sm">Riwayat shift</div>
+<div class="d13-hist">
 @forelse ($history as $h)
     <a href="{{ route('shifts.show', $h) }}" class="block bg-white border border-cream rounded-xl p-3 mb-2 text-sm">
         <div class="flex justify-between">
@@ -81,4 +87,5 @@
 @empty
     <div class="bg-cream rounded-xl p-4 text-center text-sm text-espresso">Belum ada shift yang selesai.</div>
 @endforelse
+</div>
 @endsection

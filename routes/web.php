@@ -77,6 +77,7 @@ Route::middleware(['auth', ForcePasswordChange::class])->prefix('app')->group(fu
             'ordersToday'  => $sum['paid_count'] + $sum['unpaid_count'],
             'unpaidToday'  => $sum['unpaid_total'],
             'activeOrders' => Order::whereIn('status', ['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])->count(),
+            'activeList'   => Order::with('table')->whereIn('status', ['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])->orderByDesc('id')->limit(6)->get(),
             'pendingCount' => Order::where('status', 'PENDING')->count(),
             'shift'        => CashShift::where('status', 'OPEN')->latest('id')->first(),
             'lastBackup'   => $user->isOwner() ? BackupRecord::latest('id')->first() : null,

@@ -704,3 +704,103 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 .tbl-status button.is-on { background: #4B2E20; color: #F5EBDD; }
 .tbl-manage-btn { display: flex; align-items: center; justify-content: center; gap: .35rem; width: 100%; padding: .35rem; border-radius: .6rem; font-size: .8125rem; font-weight: 600; color: #4B2E20; background: transparent; border: 1px dashed #D9C7A8; }
 .tbl-manage { display: flex; flex-direction: column; gap: .5rem; padding-top: .25rem; border-top: 1px solid var(--line, #EADFCB); }
+
+/* =====================================================================
+   Beranda, Laporan, Keuangan, Kas & shift untuk tablet (Langkah 13d)
+   Murni CSS + kelas berawalan d13-. HP tetap satu kolom / 2x2.
+   ===================================================================== */
+
+/* --- Kartu angka (KPI): HP 2x2, tablet 4 berjajar, satu kartu menonjol --- */
+.d13-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+.d13-kpi { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 1rem; padding: .85rem 1rem; box-shadow: var(--shadow-soft); }
+.d13-kpi .k-l { font-size: .75rem; font-weight: 600; color: rgba(75, 46, 32, .72); }
+.d13-kpi .k-v { margin-top: .2rem; font-size: .98rem; font-weight: 800; line-height: 1.25; color: var(--deep); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.d13-kpi .k-s { margin-top: .1rem; font-size: .72rem; color: rgba(75, 46, 32, .6); }
+.d13-kpi.is-main { background: linear-gradient(145deg, #4B2E20, #2A1810); border-color: transparent; }
+.d13-kpi.is-main .k-l { color: rgba(245, 235, 221, .75); }
+.d13-kpi.is-main .k-v { color: #FFF6E6; }
+/* Laba bersih: warna status (merah/hijau) hanya untuk status */
+.d13-kpi.is-main.is-bad { background: #FDECEA; border-color: #F3C5BF; }
+.d13-kpi.is-main.is-bad .k-l { color: rgba(143, 42, 34, .8); }
+.d13-kpi.is-main.is-bad .k-v { color: #B3372E; }
+.d13-kpi.is-main.is-good { background: #E8F6EC; border-color: #BFE3CB; }
+.d13-kpi.is-main.is-good .k-l { color: rgba(31, 107, 58, .85); }
+.d13-kpi.is-main.is-good .k-v { color: #1F6B3A; }
+@media (min-width: 768px) {
+  .d13-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+  .d13-kpi { padding: .8rem .85rem; }
+  .d13-kpi .k-v { font-size: .95rem; white-space: nowrap; overflow-wrap: normal; }
+  .d13-kpi.is-main .k-v { font-size: 1.05rem; }
+}
+@media (min-width: 1024px) {
+  .d13-kpi { padding: 1rem 1.1rem; }
+  .d13-kpi .k-v { font-size: 1.25rem; }
+  .d13-kpi.is-main .k-v { font-size: 1.45rem; }
+}
+@media (min-width: 1280px) and (max-width: 1365px) { .d13-kpi .k-v { font-size: 1.15rem; } .d13-kpi.is-main .k-v { font-size: 1.3rem; } }
+
+/* --- Kepala halaman Laporan: judul di kiri, Excel/PDF di kanan (tombol sekunder warna merek) --- */
+.d13-head { display: flex; flex-direction: column; gap: .6rem; margin-bottom: .9rem; }
+.d13-export { display: flex; gap: .5rem; flex-shrink: 0; }
+.d13-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: 1; min-height: 44px; padding: 0 1rem; border-radius: .8rem; font-size: .875rem; font-weight: 700; color: var(--brand); background: #fff; border: 1.5px solid var(--brand); }
+@media (hover: hover) { .d13-btn:hover { background: var(--cream); } }
+.d13-btn:active { background: var(--cream); }
+@media (min-width: 768px) {
+  .d13-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+  .d13-btn { flex: none; }
+}
+
+/* --- Pilihan periode + tanggal: satu baris di tablet --- */
+.d13-filter { display: flex; flex-direction: column; gap: .6rem; margin-bottom: .9rem; }
+@media (min-width: 768px) {
+  .d13-filter { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; }
+  .d13-filter .d13-dates { flex: 0 1 31rem; }
+}
+
+/* --- Kartu rincian Laporan: 2 kolom di tablet --- */
+.d13-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; }
+.d13-cols > * { margin-bottom: 0 !important; }
+.d13-wide { grid-column: 1 / -1; }
+@media (min-width: 768px) { .d13-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; } }
+
+/* --- Menu Keuangan: 2 kolom di tablet --- */
+.d13-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.d13-menu > a { margin: 0 !important; }
+@media (min-width: 768px) { .d13-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } }
+
+/* --- Beranda: grafik 7 hari + Pesanan aktif berdampingan (panel pendukung: 50/50 sedang, 70/30 lebar) --- */
+.d13-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; align-items: start; }
+@media (min-width: 768px) { .d13-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .d13-split { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); } }
+.d13-split.is-solo { grid-template-columns: minmax(0, 1fr); }
+.d13-panel { background: #fff; border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; box-shadow: var(--shadow-soft); min-width: 0; }
+.d13-chart { height: 9rem; }
+@media (min-width: 768px) {
+  .d13-split:not(.is-solo) { align-items: stretch; }
+  .d13-split:not(.is-solo) > .d13-panel:first-child { display: flex; flex-direction: column; }
+  .d13-split:not(.is-solo) .d13-chart { flex: 1 1 auto; height: auto; min-height: 11rem; max-height: 22rem; }
+  .d13-split.is-solo .d13-chart { height: 13rem; }
+}
+
+.d13-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; margin-bottom: .35rem; }
+.d13-link { flex-shrink: 0; padding: .45rem .7rem; margin: -.3rem -.4rem 0 0; border-radius: .7rem; font-size: .8125rem; font-weight: 700; color: var(--gold-dark); }
+.d13-row { display: flex; flex-direction: column; gap: .25rem; min-width: 0; padding: .65rem 0; border-top: 1px solid var(--line); color: inherit; }
+.d13-row:first-of-type { border-top: 0; }
+@media (hover: hover) { .d13-row:hover .d13-num { color: var(--gold-dark); } }
+.d13-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.d13-num { font-size: .8125rem; letter-spacing: .01em; white-space: nowrap; }
+.d13-amt { font-size: .8125rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.d13-where { font-size: .75rem; color: rgba(75, 46, 32, .7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d13-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.d13-chip { font-size: .68rem; font-weight: 700; padding: .12rem .55rem; border-radius: 999px; }
+.d13-empty { padding: 1.2rem .5rem; text-align: center; font-size: .85rem; color: rgba(75, 46, 32, .6); }
+.d13-more { display: block; padding: .6rem 0 .1rem; border-top: 1px solid var(--line); text-align: center; font-size: .8125rem; font-weight: 700; color: var(--gold-dark); }
+
+/* --- Kas & shift: ringkasan di kiri, catat kas / tutup shift di kanan --- */
+.d13-shift { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: start; margin-bottom: 1rem; }
+.d13-shift-col { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.d13-shift-col > * { margin-bottom: 0 !important; }
+@media (min-width: 768px) { .d13-shift { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; } }
+.d13-narrow { max-width: 34rem; }
+.d13-hist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 .75rem; }
+@media (min-width: 1024px) { .d13-hist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

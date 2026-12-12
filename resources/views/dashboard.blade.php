@@ -99,15 +99,17 @@
     </section>
 @endif
 
-{{-- Grafik 7 hari --}}
-<section class="bg-white border border-cream rounded-2xl p-4 shadow-sm">
+{{-- Grafik 7 hari + Pesanan aktif berdampingan (Langkah 13d) --}}
+@php $showActive = $user->can_do('orders.view') && Route::has('orders'); @endphp
+<div class="d13-split {{ $showActive ? '' : 'is-solo' }}">
+<section class="d13-panel">
     <div class="flex items-end justify-between mb-4">
         <div>
             <div class="font-bold">Penjualan 7 hari terakhir</div>
             <div class="text-xs text-espresso/60">Pesanan lunas · total {{ $rp($weekTotal) }}</div>
         </div>
     </div>
-    <div class="flex items-end justify-between gap-2 h-36">
+    <div class="d13-chart flex items-end justify-between gap-2">
         @foreach ($week as $d)
             @php $pct = $d['total'] > 0 ? max(8, round($d['total'] / $max * 100)) : 3; @endphp
             <div class="flex-1 flex flex-col items-center justify-end h-full gap-1 min-w-0">
@@ -123,4 +125,35 @@
         @endforeach
     </div>
 </section>
+
+@if ($showActive)
+<section class="d13-panel">
+    <div class="d13-panel-head">
+        <div>
+            <div class="font-bold">Pesanan aktif</div>
+            <div class="text-xs text-espresso/60">{{ $activeOrders }} pesanan berjalan</div>
+        </div>
+        <a href="{{ route('orders') }}" class="d13-link">Semua</a>
+    </div>
+    @forelse ($activeList as $o)
+        <a href="{{ route('orders.show', $o) }}" class="d13-row">
+            <span class="d13-row-top">
+                <b class="d13-num">{{ $o->order_number }}</b>
+                <b class="d13-amt">{{ $rp($o->total) }}</b>
+            </span>
+            <span class="d13-where">{{ $o->table ? 'Meja ' . $o->table->label : \App\Support\Label::service($o->service_type) }}{{ $o->customer_name ? ' · ' . $o->customer_name : '' }}</span>
+            <span class="d13-chips">
+                <span class="d13-chip {{ \App\Support\Label::statusClass($o->status) }}">{{ \App\Support\Label::status($o->status) }}</span>
+                <span class="d13-chip {{ \App\Support\Label::paymentClass($o->payment_status) }}">{{ \App\Support\Label::payment($o->payment_status) }}</span>
+            </span>
+        </a>
+    @empty
+        <div class="d13-empty">Tidak ada pesanan aktif.</div>
+    @endforelse
+    @if ($activeOrders > $activeList->count())
+        <a href="{{ route('orders') }}" class="d13-more">+ {{ $activeOrders - $activeList->count() }} pesanan lainnya</a>
+    @endif
+</section>
+@endif
+</div>
 @endsection
