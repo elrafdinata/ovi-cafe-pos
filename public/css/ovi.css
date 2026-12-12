@@ -651,3 +651,34 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 @media (min-width: 768px) {
   .ovi-back.ovi-back-top { display: none; }
 }
+
+/* =====================================================================
+   Halaman Meja (Langkah 13c): petak berwarna status, pengelolaan dilipat
+   ===================================================================== */
+.tbl-summary { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tbl-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .8rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; background: #fff; border: 1px solid var(--line, #EADFCB); }
+.tbl-chip i { width: .6rem; height: .6rem; border-radius: 999px; background: currentColor; }
+.tbl-chip b { font-weight: 800; }
+.tbl-chip.is-free, .tbl-card.is-free { --tc: #2F8F55; --tb: #E8F6EC; }
+.tbl-chip.is-busy, .tbl-card.is-busy { --tc: #D2432F; --tb: #FDECE9; }
+.tbl-chip.is-clean, .tbl-card.is-clean { --tc: #B7861A; --tb: #FFF4D6; }
+.tbl-chip { color: var(--tc); }
+.tbl-chip b { color: #2A1810; }
+
+.tbl-grid { display: grid; align-items: start; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.tbl-card {
+  background: #fff; border: 1px solid var(--line, #EADFCB); border-left: 6px solid var(--tc, #C9B79C);
+  border-radius: 1rem; padding: .8rem .85rem; display: flex; flex-direction: column; gap: .55rem;
+  background-image: linear-gradient(180deg, var(--tb, #fff) 0, #fff 70%);
+}
+.tbl-card.is-off { opacity: .6; }
+.tbl-name { font-weight: 800; font-size: 1.25rem; line-height: 1.15; }
+.tbl-pill { flex-shrink: 0; font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; color: #fff; background: var(--tc, #8A7A66); }
+.tbl-orders { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 1.6rem; align-items: center; }
+.tbl-order { font-size: .75rem; font-weight: 600; padding: .3rem .6rem; border-radius: .6rem; background: #fff; border: 1px solid var(--line, #EADFCB); color: #4B2E20; }
+.tbl-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
+.tbl-status form { display: contents; }
+.tbl-status button { width: 100%; border-radius: .6rem; padding: .5rem .15rem; font-size: .75rem; font-weight: 600; background: #F5EBDD; color: #4B2E20; }
+.tbl-status button.is-on { background: #4B2E20; color: #F5EBDD; }
+.tbl-manage-btn { display: flex; align-items: center; justify-content: center; gap: .35rem; width: 100%; padding: .35rem; border-radius: .6rem; font-size: .8125rem; font-weight: 600; color: #4B2E20; background: transparent; border: 1px dashed #D9C7A8; }
+.tbl-manage { display: flex; flex-direction: column; gap: .5rem; padding-top: .25rem; border-top: 1px solid var(--line, #EADFCB); }
