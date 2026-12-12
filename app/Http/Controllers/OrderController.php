@@ -176,7 +176,8 @@ class OrderController extends Controller
             'items.*.qty'   => ['required', 'integer', 'min:0', 'max:99'],
             'items.*.notes' => ['nullable', 'string', 'max:150'],
             'reason'        => ['nullable', 'string', 'max:150'],
-        ], Msg::messages(), ['items.*.qty' => 'Jumlah', 'items.*.notes' => 'Catatan', 'reason' => 'Alasan']);
+            'customer_name' => ['nullable', 'string', 'max:100'],
+        ], Msg::messages(), ['items.*.qty' => 'Jumlah', 'items.*.notes' => 'Catatan', 'reason' => 'Alasan', 'customer_name' => 'Nama pelanggan']);
 
         $changes = [];
         foreach ($data['items'] as $id => $row) {
@@ -187,7 +188,7 @@ class OrderController extends Controller
         }
 
         try {
-            [$o, $summary] = $service->updateItems($order, $changes, $data['reason'] ?? null, $request->user());
+            [$o, $summary] = $service->updateItems($order, $changes, $data['reason'] ?? null, $request->user(), (string) ($data['customer_name'] ?? ''));
         } catch (OrderException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

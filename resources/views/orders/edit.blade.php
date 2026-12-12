@@ -24,13 +24,15 @@
         'total0'   => (int) $order->total,
         'kitchen'  => $inKitchen,
         'reason'   => (string) old('reason', ''),
+        'name0'    => (string) ($order->customer_name ?? ''),
+        'name'     => (string) old('customer_name', $order->customer_name ?? ''),
     ];
 @endphp
 
 <script>
 function orderEdit(cfg) {
     return {
-        rows: cfg.rows, reason: cfg.reason, total0: cfg.total0, busy: false,
+        rows: cfg.rows, reason: cfg.reason, total0: cfg.total0, name: cfg.name, name0: cfg.name0, busy: false,
 
         rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
         step(id, d) {
@@ -50,14 +52,15 @@ function orderEdit(cfg) {
             return base + service + tax;
         },
         get changed() {
-            return Object.values(this.rows).some(r => Number(r.qty) !== r.qty0) || this.notesChanged;
+            return Object.values(this.rows).some(r => Number(r.qty) !== r.qty0) || this.notesChanged || this.nameChanged;
         },
+        get nameChanged() { return (this.name || '').trim() !== (this.name0 || '').trim(); },
         get notesChanged() { return Object.values(this.rows).some(r => (r.notes || '').trim() !== (r.notes0 || '').trim()); },
         get reduced() { return Object.values(this.rows).some(r => Number(r.qty) < r.qty0); },
         get needReason() { return cfg.kitchen && this.reduced; },
         get canSave() { return this.changed && this.remaining > 0 && !this.busy && (!this.needReason || this.reason.trim() !== ''); },
         get hint() {
-            if (!this.changed) return 'Ubah jumlah, hapus item, atau isi catatan.';
+            if (!this.changed) return 'Ubah jumlah, hapus item, isi catatan, atau ubah nama.';
             if (this.remaining < 1) return 'Pesanan tidak boleh kosong. Untuk membatalkan semuanya, pakai Batalkan pesanan.';
             if (this.needReason && this.reason.trim() === '') return 'Isi alasan pengurangan (pesanan sudah masuk dapur).';
             return '';
@@ -84,6 +87,12 @@ function orderEdit(cfg) {
 
     <form method="POST" action="{{ route('orders.update', $order) }}" x-on:submit="busy = true">
         @csrf
+
+        <div class="mb-3">
+            <label for="customer_name" class="block text-sm font-medium mb-1">Nama pelanggan <span class="text-espresso font-normal">(opsional)</span></label>
+            <input id="customer_name" type="text" name="customer_name" x-model="name" maxlength="100" autocomplete="off"
+                   placeholder="Mis. Budi / Meja dekat jendela" class="{{ $input }}">
+        </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:.6rem;align-items:start">
         @foreach ($order->items as $it)

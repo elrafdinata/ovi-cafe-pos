@@ -222,13 +222,13 @@ class OrderService
      * Mengembalikan [pesanan, daftar ringkasan perubahan, ada pengurangan?].
      * @throws OrderException
      */
-    public function updateItems(Order $order, array $changes, ?string $reason, User $user): array
+    public function updateItems(Order $order, array $changes, ?string $reason, User $user, ?string $customerName = null): array
     {
         if (! CashShift::where('status', 'OPEN')->exists()) {
             throw new OrderException('Shift kasir belum dibuka. Buka shift dulu (menu Kas & shift) sebelum mengubah pesanan.');
         }
 
-        return DB::transaction(function () use ($order, $changes, $reason, $user) {
+        return DB::transaction(function () use ($order, $changes, $reason, $user, $customerName) {
             $o = Order::lockForUpdate()->findOrFail($order->id);
 
             if ($o->payment_status !== 'UNPAID') {
@@ -291,6 +291,19 @@ class OrderService
                 }
                 if ($dirty) {
                     $it->save();
+                }
+            }
+
+            // Nama pelanggan (opsional; kosong = hapus nama). null = tidak dikirim, tidak diubah.
+            if ($customerName !== null) {
+                $newName = trim($customerName);
+                $newName = $newName === '' ? null : mb_substr($newName, 0, 100);
+                $oldName = $o->customer_name === '' ? null : $o->customer_name;
+                if ($newName !== $oldName) {
+                    $summary[] = $newName === null
+                        ? 'nama pelanggan dihapus (' . $oldName . ')'
+                        : 'nama pelanggan ' . ($oldName !== null ? $oldName . '→' : '') . $newName;
+                    $o->customer_name = $newName;
                 }
             }
 
