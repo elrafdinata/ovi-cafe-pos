@@ -159,5 +159,19 @@
   }
   scan();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan);
-  try { new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  // Langkah 15: hanya bila ada simpul baru yang memuat pola confirm (tidak memindai halaman tiap perubahan)
+  try {
+    new MutationObserver(function (recs) {
+      var i, j, n, nodes;
+      for (i = 0; i < recs.length; i++) {
+        nodes = recs[i].addedNodes;
+        for (j = 0; j < nodes.length; j++) {
+          n = nodes[j];
+          if (n.nodeType !== 1) continue;
+          if ((n.matches && n.matches('[onsubmit*="confirm"],[onclick*="confirm"]')) ||
+              (n.querySelector && n.querySelector('[onsubmit*="confirm"],[onclick*="confirm"]'))) { queue(); return; }
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
 })();

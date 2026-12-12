@@ -450,9 +450,23 @@
     addCss();
     scan(document);
     var pend = false;
-    new MutationObserver(function () {
-      if (pend) return; pend = true;
-      requestAnimationFrame(function () { pend = false; scan(document); });
+    // Langkah 15: pengamat hanya memeriksa simpul BARU (bukan memindai seluruh halaman tiap perubahan)
+    var SEL = 'select,input[type=date],input[type=month]';
+    new MutationObserver(function (recs) {
+      if (pend) return;
+      var i, j, n, nodes;
+      for (i = 0; i < recs.length; i++) {
+        nodes = recs[i].addedNodes;
+        for (j = 0; j < nodes.length; j++) {
+          n = nodes[j];
+          if (n.nodeType !== 1) continue;
+          if ((n.matches && n.matches(SEL)) || (n.querySelector && n.querySelector(SEL))) {
+            pend = true;
+            requestAnimationFrame(function () { pend = false; scan(document); });
+            return;
+          }
+        }
+      }
     }).observe(document.body, { childList: true, subtree: true });
     setInterval(tick, 600);
     document.addEventListener('submit', function () { closeSheet(false); }, true);

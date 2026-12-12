@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Header keamanan untuk semua halaman web.
@@ -14,8 +15,15 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next)
     {
+        // Langkah 15: ukur waktu server dan jumlah query (terlihat di DevTools > Network > Timing > Server Timing).
+        $t0 = defined('LARAVEL_START') ? LARAVEL_START : microtime(true);
+        $q  = 0;
+        $qm = 0.0;
+        DB::listen(function ($e) use (&$q, &$qm) { $q++; $qm += $e->time; });
+
         $response = $next($request);
         $h = $response->headers;
+        $h->set('Server-Timing', sprintf('app;dur=%.0f, db;dur=%.0f;desc="%d query"', (microtime(true) - $t0) * 1000, $qm, $q));
 
         $h->set('X-Frame-Options', 'SAMEORIGIN');
         $h->set('X-Content-Type-Options', 'nosniff');
