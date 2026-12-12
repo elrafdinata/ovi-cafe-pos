@@ -120,21 +120,6 @@
         @endforeach
     </nav>
 
-    <div class="shrink-0 border-t border-white/10 p-2 xl:p-3">
-        <a href="{{ route('account') }}" title="Akun saya" class="ovi-navlink flex items-center justify-center xl:justify-start gap-3 rounded-xl px-2 py-2 text-cream/80">
-            <span class="w-9 h-9 rounded-full bg-caramel/90 text-deep font-bold flex items-center justify-center shrink-0">{{ $initial }}</span>
-            <span class="hidden xl:block min-w-0 text-left">
-                <span class="block text-sm font-semibold truncate text-cream">{{ $user->name }}</span>
-                <span class="block text-[11px] text-cream/50">{{ $user->isOwner() ? 'Owner' : 'Karyawan' }}</span>
-            </span>
-        </a>
-        <form method="POST" action="{{ route('logout') }}" class="mt-1">
-            @csrf
-            <button title="Keluar" class="ovi-plain w-full flex items-center justify-center xl:justify-start gap-3 rounded-xl px-3 py-2.5 text-sm text-cream/60 hover:text-cream hover:bg-white/5">
-                {!! $icon('logout', 'w-5 h-5 shrink-0') !!}<span class="ovi-navtext hidden xl:inline">Keluar</span>
-            </button>
-        </form>
-    </div>
 </aside>
 
 <div class="md:pl-20 xl:pl-64 min-h-screen flex flex-col">

@@ -631,13 +631,11 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
    - Tombol Kembali disembunyikan di tablet/laptop pada halaman tingkat atas (halaman bertingkat tetap punya).
    ===================================================================== */
 @media (min-width: 768px) and (max-width: 1279.98px) {
-  .ovi-sidebar .ovi-navlink,
-  .ovi-sidebar form button.ovi-plain {
+  .ovi-sidebar .ovi-navlink {
     flex-direction: column; justify-content: center; gap: 2px;
     padding: 4px 2px; min-height: 0; line-height: 1.1; text-align: center;
   }
-  .ovi-sidebar .ovi-navlink .ovi-navtext,
-  .ovi-sidebar form button .ovi-navtext {
+  .ovi-sidebar .ovi-navlink .ovi-navtext {
     display: block !important; font-size: 10.5px; font-weight: 600; letter-spacing: .01em;
     max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
@@ -645,8 +643,6 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
   .ovi-sidebar .ovi-sidenav { padding-top: .5rem; padding-bottom: .5rem; }
   .ovi-sidebar .ovi-sidenav > div + div { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid rgba(245, 235, 221, .08); }
   .ovi-sidebar .ovi-sidenav .space-y-1 > * + * { margin-top: 2px; }
-  .ovi-sidebar > div:last-child { padding-top: .35rem; padding-bottom: .35rem; }
-  .ovi-sidebar > div:last-child a.ovi-navlink > span:first-child { width: 2rem; height: 2rem; }
 }
 @media (min-width: 768px) {
   .ovi-back.ovi-back-top { display: none; }
