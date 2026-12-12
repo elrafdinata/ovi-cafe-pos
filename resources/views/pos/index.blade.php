@@ -637,14 +637,8 @@ function posApp(cfg) {
                         class="rounded-lg py-2">Antar</button>
             </div>
 
-            <div x-show="serviceType === 'DINE_IN'" class="mb-3">
-                <select x-model="tableId" class="w-full rounded-lg border border-cream bg-white px-3 py-2">
-                    <option value="">Meja (opsional)</option>
-                    <template x-for="t in tables" x-bind:key="t.id">
-                        <option x-bind:value="t.id" x-text="t.label + (t.status === 'OCCUPIED' ? ' (terisi)' : '')"></option>
-                    </template>
-                </select>
-            </div>
+            <input type="text" x-model="customerName" maxlength="100" placeholder="Nama pelanggan (opsional)"
+                   class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-3">
 
             <div x-show="serviceType === 'DELIVERY'" class="mb-3">
                 <textarea x-model="address" rows="2" maxlength="300" placeholder="Alamat pengantaran *"
@@ -659,18 +653,23 @@ function posApp(cfg) {
                 <span class="min-w-0">
                     <span class="block text-sm font-semibold">Detail pesanan</span>
                     <span class="block text-xs text-espresso/70 truncate"
-                          x-text="[customerName.trim(), customerPhone.trim() ? 'HP' : '', orderNotes.trim() ? 'catatan' : '', voucherOk ? 'voucher' : '', (cfg.canDiscount && !voucherOk && Number(discValue) > 0) ? 'diskon' : ''].filter(Boolean).join(' · ') || 'Nama, HP, catatan, voucher, diskon'"></span>
+                          x-text="[(serviceType === 'DINE_IN' && tableId) ? (tables.find(t => String(t.id) === String(tableId)) || {}).label : '', customerPhone.trim() ? 'HP' : '', orderNotes.trim() ? 'catatan' : '', voucherOk ? 'voucher' : '', (cfg.canDiscount && !voucherOk && Number(discValue) > 0) ? 'diskon' : ''].filter(Boolean).join(' · ') || 'Meja, HP, catatan, voucher, diskon'"></span>
                 </span>
                 <span class="shrink-0 text-lg leading-none" style="transition: transform .2s" x-bind:style="detailOpen ? 'transform: rotate(180deg)' : ''">⌄</span>
             </button>
 
             <div x-show="detailOpen">
-            <div class="grid grid-cols-2 gap-2 mb-3">
-                <input type="text" x-model="customerName" maxlength="100" placeholder="Nama pelanggan (opsional)"
-                       class="rounded-lg border border-cream bg-white px-3 py-2">
-                <input type="text" x-model="customerPhone" maxlength="30" placeholder="No. HP (opsional)" inputmode="tel"
-                       class="rounded-lg border border-cream bg-white px-3 py-2">
+            <div x-show="serviceType === 'DINE_IN'" class="mb-3">
+                <select x-model="tableId" class="w-full rounded-lg border border-cream bg-white px-3 py-2">
+                    <option value="">Meja (opsional)</option>
+                    <template x-for="t in tables" x-bind:key="t.id">
+                        <option x-bind:value="t.id" x-text="t.label + (t.status === 'OCCUPIED' ? ' (terisi)' : '')"></option>
+                    </template>
+                </select>
             </div>
+
+            <input type="text" x-model="customerPhone" maxlength="30" placeholder="No. HP (opsional)" inputmode="tel"
+                   class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-3">
 
             <input type="text" x-model="orderNotes" maxlength="300" placeholder="Catatan pesanan (opsional)"
                    class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-3">
