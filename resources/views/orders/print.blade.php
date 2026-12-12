@@ -157,7 +157,8 @@
                 foreach (array_slice($mods, 0, $maxMods) as $m) { $extra[] = $m; }
                 if (count($mods) > $maxMods) { $extra[] = '+' . (count($mods) - $maxMods) . ' lagi'; }
             @endphp
-            <div class="paper lbl {{ $compact ? 'lbl-c' : '' }} {{ $loop->last ? '' : 'pb' }}">
+            @if ($compact)
+            <div class="paper lbl lbl-c {{ $loop->last ? '' : 'pb' }}">
                 <div class="lbl-logo"><img src="{{ asset('img/logo-hitam.png') }}" alt="ovi cafe"></div>
                 <div class="lbl-head"><b>{{ $u['short'] }}</b><span>{{ $u['idx'] }}/{{ $u['total'] }}</span></div>
                 <div class="lbl-item">{{ $u['item'] }}</div>
@@ -166,8 +167,33 @@
                 <div class="lbl-sep"></div>
                 @if ($u['customer'] !== '') <div class="lbl-cust">{{ $u['customer'] }}</div> @endif
                 <div class="lbl-foot"><span>{{ $u['time'] }}</span><span>{{ $where }}</span></div>
-                @if (! $compact && $handle !== '') <div class="lbl-ig">{{ $handle }}</div> @endif
             </div>
+            @else
+            {{-- Langkah 14d: gaya "Seperti struk" (mengikuti foto contoh Owner), sama dengan label thermal di APK --}}
+            <div class="paper {{ $loop->last ? '' : 'pb' }}">
+                <div class="c"><img class="logo" src="{{ asset('img/logo-struk.png') }}" alt="ovi cafe"></div>
+                <div class="c b">{{ $store['name'] }}</div>
+                @if ($store['address']) <div class="c">{{ $store['address'] }}</div> @endif
+                @if ($store['phone']) <div class="c">{{ $store['phone'] }}</div> @endif
+                <div class="gap"></div>
+                <div class="row"><span>Waktu Penjualan</span><span>Kasir</span></div>
+                <div class="row"><span>{{ $u['datetime'] }}</span><span>{{ $u['cashier'] }}</span></div>
+                <div class="gap"></div>
+                <div class="row"><span>{{ $u['order_no'] }}</span><span>Gelas {{ $u['idx'] }}/{{ $u['total'] }}</span></div>
+                @if ($u['customer'] !== '') <div class="row"><span>Pelanggan</span><span>{{ $u['customer'] }}</span></div> @endif
+                <div class="row"><span>Layanan</span><span>{{ $u['service'] }}@if ($u['table'] !== '') (Meja {{ $u['table'] }})@endif</span></div>
+                <div class="line"></div>
+                <div class="row"><span>Item</span><span>Jumlah</span></div>
+                <div class="line"></div>
+                <div class="b">{{ $u['item'] }}</div>
+                @if ($u['variant'] !== '') <div class="ind">{{ $u['variant'] }}</div> @endif
+                @foreach (array_slice($mods, 0, $maxMods) as $m) <div class="ind">+ {{ $m }}</div> @endforeach
+                @if (count($mods) > $maxMods) <div class="ind">+{{ count($mods) - $maxMods }} tambahan lagi</div> @endif
+                @if ($u['notes'] !== '') <div class="ind">“{{ $u['notes'] }}”</div> @endif
+                <div class="row"><span></span><span>1</span></div>
+                <div class="line"></div>
+            </div>
+            @endif
         @empty
             <div class="paper"><div class="c b">Tidak ada minuman yang perlu label.</div>
             <div class="c">Centang “Cetak label stiker” pada kategori minuman di halaman Kategori (menu Produk &gt; Kategori).</div></div>

@@ -75,8 +75,8 @@ function printerPage(cfg) {
             <div class="w-full border-t border-cream pt-2 mt-1 flex flex-wrap items-center gap-2">
                 <label class="text-sm flex-1">Tampilan label
                     <select name="label_style" class="ml-2 rounded-lg border border-cream bg-white px-2 py-1">
-                        <option value="full" @selected($labelStyle === 'full')>Lengkap (±5 cm)</option>
-                        <option value="compact" @selected($labelStyle === 'compact')>Ringkas (±4 cm)</option>
+                        <option value="full" @selected($labelStyle === 'full')>Seperti struk (contoh Owner)</option>
+                        <option value="compact" @selected($labelStyle === 'compact')>Ringkas (stiker kecil)</option>
                     </select>
                 </label>
                 <label class="text-sm flex-1">Jarak antar label
@@ -88,7 +88,7 @@ function printerPage(cfg) {
                 </label>
                 <button class="bg-espresso text-cream text-sm px-3 py-2 rounded-lg">Simpan</button>
             </div>
-            <p class="w-full text-xs text-espresso">Stiker kecil: pilih <b>Ringkas</b>. Bila label keluar terpotong atau meleset dari stiker, ubah <b>Jarak antar label</b> (naikkan/turunkan 1 baris), lalu tekan <b>Tes label</b>.</p>
+            <p class="w-full text-xs text-espresso">Label <b>Seperti struk</b> panjang (logo, alamat, kasir, item). Untuk stiker kecil pilih <b>Ringkas</b>. Bila label keluar terpotong atau meleset dari stiker, ubah <b>Jarak antar label</b> (naikkan/turunkan 1 baris), lalu tekan <b>Tes label</b>.</p>
         </form>
     @else
         <p class="text-sm text-espresso mb-4">Ukuran kertas saat ini: struk <b>{{ $paper }} mm</b>, label <b>{{ $labelPaper }} mm</b> (diatur Owner).</p>

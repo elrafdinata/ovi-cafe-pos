@@ -243,6 +243,8 @@ class EscPos
                     'service'  => Label::service((string) $order->service_type),
                     'table'    => $order->table ? trim((string) preg_replace('/^meja\s*/i', '', (string) $order->table->label)) : '',
                     'time'     => $order->created_at->format('d/m H:i'),
+                    'datetime' => StrukFormat::waktu($order->created_at),      // Langkah 14d: "07 Des 2026 00:23" seperti struk
+                    'cashier'  => (string) ($order->creator->name ?? '-'),
                 ];
             }
         }
@@ -285,6 +287,8 @@ class EscPos
                 'service'  => 'Makan di tempat',
                 'table'    => '3',
                 'time'     => $now,
+                'datetime' => StrukFormat::waktu(now()),
+                'cashier'  => 'Ovi Cafe',
                 'idx'      => 1,
                 'total'    => 2,
             ],
@@ -299,10 +303,73 @@ class EscPos
                 'service'  => 'Makan di tempat',
                 'table'    => '3',
                 'time'     => $now,
+                'datetime' => StrukFormat::waktu(now()),
+                'cashier'  => 'Ovi Cafe',
                 'idx'      => 2,
                 'total'    => 2,
             ],
         ], $store, $paper, $feed, $style);
+    }
+
+    /**
+     * Desain label "Seperti struk" (Langkah 14d, mengikuti foto contoh Owner; gaya Lengkap):
+     *   LOGO besar (sama dengan struk), nama kafe, alamat, telepon
+     *   Waktu Penjualan ... Kasir / tanggal-jam ... nama kasir
+     *   nomor pesanan ... Gelas 1/3, Pelanggan, Meja/Layanan
+     *   ---- Item ... Jumlah ----
+     *   NAMA MINUMAN (tebal), varian, tambahan, catatan ... 1
+     *   ----
+     * Gaya Ringkas (Langkah 14c) tetap ada untuk stiker pendek: logo kecil, nomor antrean besar.
+     */
+    private function drawLabelStruk(array $d, array $store, int $feed): void
+    {
+        $this->init();
+
+        $this->align('center');
+        $this->logo();
+        $this->bold(true);
+        $this->wrap((string) ($store['name'] ?? 'OVI CAFE'));
+        $this->bold(false);
+        if (! empty($store['address'])) {
+            $this->wrap((string) $store['address']);
+        }
+        if (! empty($store['phone'])) {
+            $this->wrap((string) $store['phone']);
+        }
+        $this->raw("\n");
+
+        $this->align('left');
+        $this->row('Waktu Penjualan', 'Kasir');
+        $this->row((string) ($d['datetime'] ?? $d['time']), (string) ($d['cashier'] ?? '-'));
+        $this->raw("\n");
+        $this->row((string) $d['order_no'], 'Gelas ' . $d['idx'] . '/' . $d['total']);
+        if ($d['customer'] !== '') {
+            $this->row('Pelanggan', (string) $d['customer']);
+        }
+        $this->row('Layanan', $d['table'] !== '' ? $d['service'] . ' (Meja ' . $d['table'] . ')' : (string) $d['service']);
+        $this->line();
+        $this->row('Item', 'Jumlah');
+        $this->line();
+
+        $this->bold(true);
+        $this->wrap((string) $d['item']);
+        $this->bold(false);
+        if ($d['variant'] !== '') {
+            $this->wrap((string) $d['variant'], 2);
+        }
+        foreach (array_slice($d['mods'], 0, self::LABEL_MAX_MODS) as $m) {
+            $this->wrap('+ ' . $m, 2);
+        }
+        if (count($d['mods']) > self::LABEL_MAX_MODS) {
+            $this->wrap('+' . (count($d['mods']) - self::LABEL_MAX_MODS) . ' tambahan lagi', 2);
+        }
+        if ($d['notes'] !== '') {
+            $this->wrap('"' . $d['notes'] . '"', 2);
+        }
+        $this->row('', '1');
+        $this->line();
+
+        $this->feed($feed);
     }
 
     /**
@@ -317,6 +384,12 @@ class EscPos
      */
     private function drawLabel(array $d, array $store, int $feed, bool $compact = false): void
     {
+        if (! $compact) {
+            $this->drawLabelStruk($d, $store, $feed);
+
+            return;
+        }
+
         $this->init();
 
         $this->align('center');
