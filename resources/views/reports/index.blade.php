@@ -112,20 +112,113 @@
 </div>
 
 @if (! $same)
-    <div class="d13-wide bg-white border border-cream rounded-xl p-4 mb-4 text-sm">
-        <div class="font-medium mb-2">Per hari</div>
-        @php $dayMax = max(1, (int) $r['by_day']->max('total')); @endphp
-        @forelse ($r['by_day'] as $d)
-            <div class="py-1.5">
-                <div class="flex justify-between">
-                    <span>{{ \Carbon\Carbon::parse($d->d)->format('d/m/Y') }} <span class="text-xs text-espresso">({{ $d->n }}×)</span></span>
-                    <span class="font-semibold">{{ $rp($d->total) }}</span>
-                </div>
-                <div class="h-1.5 rounded-full bg-cream mt-1 overflow-hidden"><div class="h-full rounded-full bg-caramel" style="width: {{ round(((int) $d->total / $dayMax) * 100) }}%"></div></div>
+@php
+    // ---- Grafik penjualan per hari (Langkah 13e) ----
+    $hariNama = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    $short = function (int $n): string {
+        if ($n >= 1000000) { $v = $n / 1000000; $t = number_format($v, $v < 10 ? 1 : 0, ',', '.'); $u = ' jt'; }
+        elseif ($n >= 1000) { $v = $n / 1000; $t = number_format($v, $v < 10 ? 1 : 0, ',', '.'); $u = ' rb'; }
+        else { return (string) $n; }
+        if (str_contains($t, ',')) { $t = rtrim(rtrim($t, '0'), ','); }
+        return $t . $u;
+    };
+
+    $perHari = [];
+    foreach ($r['by_day'] as $d) {
+        $perHari[\Carbon\Carbon::parse($d->d)->toDateString()] = ['n' => (int) $d->n, 'total' => (int) $d->total];
+    }
+    $days = [];
+    $cur = $from->copy()->startOfDay();
+    $end = $to->copy()->startOfDay();
+    while ($cur->lte($end)) {
+        $k = $cur->toDateString();
+        $days[] = ['a' => $cur->copy(), 'b' => $cur->copy(), 'n' => $perHari[$k]['n'] ?? 0, 'total' => $perHari[$k]['total'] ?? 0];
+        $cur->addDay();
+    }
+    $weekly = count($days) > 31;
+    $bars = [];
+    if ($weekly) {
+        foreach (array_chunk($days, 7) as $ch) {
+            $bars[] = ['a' => $ch[0]['a'], 'b' => end($ch)['b'], 'n' => array_sum(array_column($ch, 'n')), 'total' => array_sum(array_column($ch, 'total'))];
+        }
+    } else {
+        $bars = $days;
+    }
+    $nBars = count($bars);
+    $dayCount = max(1, count($days));
+    $maxVal = 0; $topIdx = 0;
+    foreach ($bars as $i => $b) { if ($b['total'] > $maxVal) { $maxVal = $b['total']; $topIdx = $i; } }
+
+    // Batas atas sumbu: angka bulat (1, 2, 4, 6, 8 x 10^n) sehingga garis tengahnya juga bulat.
+    $niceMax = 1;
+    if ($maxVal > 0) {
+        $p = 10 ** (int) floor(log10($maxVal));
+        foreach ([1, 2, 4, 6, 8, 10] as $m) { if ($m * $p >= $maxVal) { $niceMax = $m * $p; break; } }
+    }
+    $every = $weekly ? max(1, (int) ceil($nBars / 8)) : ($nBars <= 14 ? 1 : ($nBars <= 21 ? 2 : 3));
+    $showVal = $nBars <= 10;
+    $gap = $nBars <= 10 ? '.6rem' : ($nBars <= 21 ? '.3rem' : '2px');
+    $rangeText = function (array $b) use ($hariNama, $weekly) {
+        if ($weekly) {
+            return $b['a']->format('d/m') . ' – ' . $b['b']->format('d/m/Y');
+        }
+        return $hariNama[$b['a']->dayOfWeek] . ', ' . $b['a']->format('d/m/Y');
+    };
+@endphp
+    <div class="d13-wide lc-card bg-white border border-cream rounded-xl p-4 mb-4 text-sm" x-data="{ sel: null }">
+        <div class="font-medium">Penjualan per {{ $weekly ? 'minggu' : 'hari' }}</div>
+
+        @if ($maxVal > 0)
+            <div class="lc-sum" aria-live="polite">
+                <p x-show="sel === null">
+                    Tertinggi <b>{{ $rangeText($bars[$topIdx]) }}</b> ({{ $rp($maxVal) }}). Rata-rata <b>{{ $rp((int) round($r['paid_total'] / $dayCount)) }}</b> per hari.
+                </p>
+                @foreach ($bars as $i => $b)
+                    <p x-show="sel === {{ $i }}" style="display:none">
+                        <b>{{ $rangeText($b) }}</b> · {{ $b['n'] }} pesanan · {{ $b['total'] > 0 ? $rp($b['total']) : 'tidak ada penjualan' }}
+                    </p>
+                @endforeach
             </div>
-        @empty
-            <div class="text-espresso text-xs">Belum ada data.</div>
-        @endforelse
+
+            <div class="lc-plot" data-many="{{ $nBars > 7 ? 1 : 0 }}" style="--gap: {{ $gap }}" role="group" aria-label="Grafik penjualan per {{ $weekly ? 'minggu' : 'hari' }}">
+                <div class="lc-area">
+                    <div class="lc-grid is-top"><span>{{ $short($niceMax) }}</span></div>
+                    <div class="lc-grid is-mid"><span>{{ $short((int) ($niceMax / 2)) }}</span></div>
+                    <div class="lc-grid is-base"><span>0</span></div>
+                    <div class="lc-bars">
+                        @foreach ($bars as $i => $b)
+                            @php $h = $b['total'] > 0 ? max(1.5, round($b['total'] / $niceMax * 100, 1)) : 0; @endphp
+                            <button type="button" class="lc-col {{ $i === $topIdx ? 'is-top' : '' }}"
+                                    :class="{ 'is-sel': sel === {{ $i }} }"
+                                    :aria-pressed="sel === {{ $i }} ? 'true' : 'false'"
+                                    x-on:click="sel = (sel === {{ $i }}) ? null : {{ $i }}"
+                                    aria-label="{{ $rangeText($b) }}: {{ $b['n'] }} pesanan, {{ $rp($b['total']) }}"
+                                    style="--h: {{ $h }}%">
+                                @if ($b['total'] > 0 && ($showVal || $i === $topIdx))
+                                    <span class="lc-val {{ $i === $topIdx ? 'is-topval' : '' }}">{{ $short($b['total']) }}</span>
+                                @endif
+                                <span class="lc-bar"></span>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="lc-x">
+                    @foreach ($bars as $i => $b)
+                        <div class="lc-xl {{ $i % $every === 0 ? '' : 'is-skip' }}">
+                            @if ($weekly)
+                                <span>{{ $b['a']->format('d/m') }}</span>
+                            @else
+                                @if ($nBars <= 14)<small>{{ mb_substr($hariNama[$b['a']->dayOfWeek], 0, 3) }}</small>@endif
+                                <span>{{ $b['a']->format('d') }}</span>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            <p class="lc-hint">Ketuk batang untuk melihat rincian. Angka lengkap per hari ada di Excel dan PDF.</p>
+        @else
+            <div class="d13-empty">Belum ada penjualan pada periode ini.</div>
+        @endif
     </div>
 @endif
 </div>
