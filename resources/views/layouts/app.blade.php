@@ -84,6 +84,8 @@
     $more = $visible->reject(fn ($i) => in_array($i[0], $primaryKeys, true))->values();
     $groups = $visible->groupBy(3);
     $isActive = fn ($r) => request()->routeIs($r, $r . '.*');
+    // Langkah 13b: di tablet/laptop (ada menu samping) tombol Kembali disembunyikan HANYA di halaman tingkat atas
+    $isTopLevel = $visible->contains(fn ($i) => request()->routeIs($i[0]));
     $initial = mb_strtoupper(mb_substr($user->name, 0, 1));
     $icon = fn ($n, $c = 'w-5 h-5') => \App\Support\Icon::svg($n, $c);
 @endphp
@@ -98,7 +100,7 @@
         </div>
     </div>
 
-    <nav class="flex-1 overflow-y-auto py-4 px-2 xl:px-3 space-y-5">
+    <nav class="ovi-sidenav flex-1 overflow-y-auto py-4 px-2 xl:px-3 space-y-5">
         @foreach ($groups as $gname => $list)
             <div>
                 <div class="hidden xl:block px-3 mb-1.5 text-[10px] uppercase tracking-[.2em] text-cream/40">{{ $gname }}</div>
@@ -107,7 +109,7 @@
                         <a href="{{ route($route) }}" title="{{ $label }}"
                            class="ovi-navlink {{ $isActive($route) ? 'is-active' : 'text-cream/75' }} relative flex items-center justify-center xl:justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-medium">
                             {!! $icon($ico, 'w-5 h-5 shrink-0') !!}
-                            <span class="hidden xl:inline">{{ $label }}</span>
+                            <span class="ovi-navtext hidden xl:inline">{{ $label }}</span>
                             @if ($route === 'orders' && $pendingBadge > 0)
                                 <span class="ovi-badge absolute top-1 right-2 xl:static xl:ml-auto bg-red-500 text-white font-bold rounded-full text-center">{{ $pendingBadge }}</span>
                             @endif
@@ -129,7 +131,7 @@
         <form method="POST" action="{{ route('logout') }}" class="mt-1">
             @csrf
             <button title="Keluar" class="ovi-plain w-full flex items-center justify-center xl:justify-start gap-3 rounded-xl px-3 py-2.5 text-sm text-cream/60 hover:text-cream hover:bg-white/5">
-                {!! $icon('logout', 'w-5 h-5 shrink-0') !!}<span class="hidden xl:inline">Keluar</span>
+                {!! $icon('logout', 'w-5 h-5 shrink-0') !!}<span class="ovi-navtext hidden xl:inline">Keluar</span>
             </button>
         </form>
     </div>
@@ -142,7 +144,7 @@
         @if (request()->routeIs('dashboard'))
             <img src="{{ asset('img/logo-hitam.png') }}" alt="{{ $storeName }}" class="md:hidden w-10 h-10 shrink-0">
         @else
-            <a href="{{ route('dashboard') }}" onclick="return window.oviBack ? window.oviBack() : true;" class="ovi-back" aria-label="Kembali">{!! $icon('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
+            <a href="{{ route('dashboard') }}" onclick="return window.oviBack ? window.oviBack() : true;" class="ovi-back {{ $isTopLevel ? 'ovi-back-top' : '' }}" aria-label="Kembali">{!! $icon('back', 'w-5 h-5') !!}<span class="ovi-back-text">Kembali</span></a>
         @endif
         <div class="min-w-0 flex-1">
             <div class="font-bold leading-tight truncate md:hidden">{{ $storeName }}</div>
