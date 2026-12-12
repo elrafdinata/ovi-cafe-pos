@@ -10,6 +10,7 @@
     $input      = 'w-full rounded-lg border border-cream bg-white px-3 py-2';
     $cfg = [
         'dlg'        => $openDialog,
+        'paid'       => (bool) session('paid_ok') && ! $openDialog,   // Langkah 10: jendela "Pembayaran berhasil"
         'escposUrl'  => url('/app/orders/' . $order->id . '/escpos') . '/',
         'printUrl'   => url('/app/orders/' . $order->id . '/print') . '/',
         'logUrl'     => route('orders.print.log', $order),
@@ -21,7 +22,7 @@
 <script>
 function orderShow(cfg) {
     return {
-        dlg: cfg.dlg, busy: false, msg: '', err: '',
+        dlg: cfg.dlg, paid: cfg.paid, busy: false, msg: '', err: '',
         payMethod: 'CASH', received: '',
 
         async log(docs, result) {
@@ -201,6 +202,27 @@ function orderShow(cfg) {
                 @if ($h->reason) · “{{ $h->reason }}” @endif
             </div>
         @endforeach
+    </div>
+
+    {{-- Pembayaran berhasil (Langkah 10): sama seperti jendela sukses di Kasir --}}
+    <div x-show="paid" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-warm rounded-2xl p-6 w-full max-w-sm text-center">
+            <div class="text-5xl mb-2">✅</div>
+            <div class="text-lg font-bold">Pembayaran berhasil</div>
+            <div class="text-2xl font-bold text-caramel my-1">{{ $order->order_number }}</div>
+            <div class="text-sm">Total Rp {{ number_format($order->total, 0, ',', '.') }}</div>
+            <div class="text-sm">Status: <b>Lunas</b>@if ($payment) · {{ \App\Support\Label::method($payment->method) }}@endif</div>
+            @if ($payment && $payment->change_amount > 0)
+                <div class="text-lg mt-2">Kembalian: <b>Rp {{ number_format($payment->change_amount, 0, ',', '.') }}</b></div>
+            @endif
+            <button type="button" x-on:click="paid = false; dlg = true"
+                    class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4">🖨 Cetak struk / KOT</button>
+            @if (auth()->user()->can_do('pos.use'))
+                <a href="{{ route('pos') }}" class="block w-full bg-caramel text-white text-center font-semibold rounded-lg py-3 mt-2">Pesanan baru</a>
+            @endif
+            <button type="button" x-on:click="paid = false" class="block w-full text-sm text-espresso underline mt-3">Tutup</button>
+            <a href="{{ route('orders') }}" class="block text-sm text-espresso underline mt-2">Lihat daftar pesanan</a>
+        </div>
     </div>
 
     {{-- Dialog cetak --}}

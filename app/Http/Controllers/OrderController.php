@@ -135,7 +135,8 @@ class OrderController extends Controller
 
         Audit::log('order.paid', 'Tandai lunas ' . $order->order_number . ' via ' . $data['method'], $order);
 
-        return back()->with('success', 'Pesanan ditandai lunas.');
+        // Langkah 10: kembali ke detail pesanan dengan jendela "Pembayaran berhasil" (cetak struk / pesanan baru).
+        return redirect()->route('orders.show', $order)->with('success', 'Pesanan ditandai lunas.')->with('paid_ok', true);
     }
 
     /** Halaman cetak (struk / KOT / keduanya) — ukuran mengikuti pengaturan kertas. */
