@@ -471,7 +471,7 @@ function posApp(cfg) {
     <div class="flex gap-2 mb-2">
         <div class="relative flex-1 min-w-0">
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso/45 pointer-events-none">{!! \App\Support\Icon::svg('search', 'w-5 h-5') !!}</span>
-            <input type="text" x-model="q" placeholder="Cari produk…"
+            <input type="text" x-model.debounce.150ms="q" placeholder="Cari produk…"
                    class="w-full rounded-xl border border-cream bg-white pl-11 pr-3 py-3">
         </div>
         <button type="button" x-on:click="openUnpaid()"
@@ -516,7 +516,7 @@ function posApp(cfg) {
                 <span x-show="inCart(p) > 0" class="absolute top-3 right-3 z-10 min-w-[24px] h-6 px-1.5 rounded-full bg-caramel text-white text-xs font-bold flex items-center justify-center shadow"
                       x-text="inCart(p)"></span>
                 <div class="prod-img aspect-square rounded-xl flex items-center justify-center overflow-hidden text-4xl mb-2">
-                    <img x-show="p.image_url" x-bind:src="p.image_url" alt="" class="w-full h-full object-cover">
+                    <img x-show="p.image_url" x-bind:src="p.image_url" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">
                     <span x-show="!p.image_url">☕</span>
                 </div>
                 <div class="text-sm font-semibold leading-tight line-clamp-2 min-h-[2.4em]" x-text="p.name"></div>

@@ -37,6 +37,11 @@ const String kPrefKey = 'server_url';
 /// Harus persis sama dengan alamat situs (bila situs dialihkan ke www, pakai https://www.ovicafe.biz.id).
 const String kDefaultServer = 'https://ovicafe.biz.id';
 
+/// Langkah 16: false = Flutter TIDAK mengecilkan WebView saat keyboard muncul (itu yang membuat lag: halaman
+/// disusun ulang di setiap frame animasi keyboard). WebView Android 139+ menggeser tampilannya sendiri.
+/// Bila di HP tertentu keyboard menutupi kolom isian, ubah ke true lalu build ulang APK.
+const bool kResizeForKeyboard = false;
+
 /// Penanda bahwa alamat bawaan di atas sudah diterapkan pada HP ini. Bila kDefaultServer diganti di rilis
 /// berikutnya, alamat tersimpan otomatis diperbarui sekali; setelah itu ubahan manual pengguna dihormati.
 const String kPrefDefaultApplied = 'server_default_applied';
@@ -646,6 +651,7 @@ class _WebPageState extends State<WebPage> {
         }
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: kResizeForKeyboard,
         body: SafeArea(
           child: Stack(
             children: [
