@@ -2,6 +2,8 @@
 @section('title', 'Pesanan — OVI CAFE POS')
 
 @section('content')
+{{-- Langkah 13f: bila halaman ini terbuka DI DALAM panel detail (mis. setelah Pisah bill), keluar ke layar penuh --}}
+<script>if (window.top !== window.self) { try { window.top.location.replace(window.location.href); } catch (e) {} }</script>
 @php
     $tabs = ['active' => 'Aktif', 'today' => 'Per tanggal', 'done' => 'Selesai', 'cancelled' => 'Dibatalkan'];
     $pays = ['all' => 'Semua', 'unpaid' => 'Belum dibayar', 'paid' => 'Sudah dibayar'];
@@ -44,8 +46,21 @@
 function ordersMerge(items, auto) {
   return {
     items: items, auto: auto, mode: auto, sel: [], confirm: false, busy: false, err: '', ok: '',
+    // Langkah 13f: panel detail di sebelah daftar (tablet >= 1024 px)
+    split: false, openId: null, openNum: '', paneFull: '', paneLoading: false, paneFirst: false, listBusy: false,
 
     init() {
+      try {
+        const mq = window.matchMedia('(min-width: 1024px)');
+        this.split = mq.matches;
+        const onMq = () => { this.split = mq.matches; if (!this.split) this.closePane(); };
+        if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+        // Selama panel terbuka, pembaruan otomatis seluruh halaman (ovi-fast.js) dijeda; daftar diperbarui sendiri tiap 10 detik.
+        const tick = setInterval(() => {
+          if (!this.$el.isConnected) { clearInterval(tick); return; }
+          if (this.openId) this.refreshList();
+        }, 10000);
+      } catch (e) {}
       try {
         const m = sessionStorage.getItem('ovi_merge_ok');
         if (m) {
@@ -102,12 +117,59 @@ function ordersMerge(items, auto) {
 
     // Mode "Pilih" manual: mengetuk kartu = memilih. Mode otomatis (filter Belum dibayar): hanya kotak yang memilih, kartu tetap membuka detail.
     tap(ev, id) {
-      if (!this.mode || this.auto) return;
-      ev.preventDefault();
-      this.toggle(id);
+      if (this.mode && !this.auto) { ev.preventDefault(); this.toggle(id); return; }
+      // Tablet: ketuk kartu membuka detail di panel kanan (Ctrl/Cmd/Shift = perilaku tautan biasa)
+      if (this.split && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.defaultPrevented) {
+        ev.preventDefault();
+        const a = ev.currentTarget;
+        this.openPane(id, a.getAttribute('href'), a.getAttribute('data-num') || '');
+      }
+    },
+
+    openPane(id, href, num) {
+      const u = new URL(href, location.href);
+      this.paneFull = u.pathname + u.search;
+      u.searchParams.set('embed', '1');
+      this.openId = id; this.openNum = num; this.paneLoading = true; this.paneFirst = true;
+      const fr = this.$refs.pane;
+      if (fr) fr.src = u.pathname + u.search;
+    },
+    closePane() {
+      this.openId = null; this.paneLoading = false;
+      const fr = this.$refs.pane;
+      if (fr) fr.src = 'about:blank';
+    },
+    // Setiap selesai memuat halaman di panel: sembunyikan bilah menu di dalamnya; muatan ke-2 dst. (mis. sesudah ganti status/bayar) = daftar diperbarui.
+    paneLoaded() {
+      if (!this.openId) return;
+      this.paneLoading = false;
+      try {
+        const d = this.$refs.pane.contentDocument;
+        if (d && d.documentElement) d.documentElement.classList.add('ovi-embed');
+      } catch (e) {}
+      if (this.paneFirst) { this.paneFirst = false; } else { this.refreshList(); }
+    },
+    async refreshList() {
+      if (this.listBusy || document.hidden) return;
+      if (this.mode && (!this.auto || this.sel.length > 0 || this.confirm)) return;
+      const a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      this.listBusy = true;
+      try {
+        const r = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!r.ok || /\/login/.test(r.url)) return;
+        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+        let n = 0;
+        document.querySelectorAll('[data-live-target]').forEach(t => {
+          const nt = doc.querySelector('[data-live-target="' + t.getAttribute('data-live-target') + '"]');
+          if (nt && t.innerHTML !== nt.innerHTML) { t.innerHTML = nt.innerHTML; n++; }
+        });
+        if (n) this.onLive({ detail: { doc: doc } });
+      } catch (e) {} finally { this.listBusy = false; }
     },
 
     cardClass(id) {
+      if (this.split && this.openId === id && !this.mode) return 'border-espresso';
       if (this.mode && this.sel.includes(id)) return 'border-caramel';
       if (this.mode && !this.can(id)) return 'border-cream opacity-60';
       return 'border-cream';
@@ -157,6 +219,9 @@ function ordersMerge(items, auto) {
      x-on:ovi-live.document="onLive($event)"
      data-merge="{{ json_encode($mergeItems) }}" data-auto="{{ $autoSelect ? '1' : '0' }}">
 
+<div class="f13-wrap">
+<div class="f13-left">
+
 <div data-live-target="title" class="flex items-center justify-between mb-3">
     <h2 class="text-xl font-bold">Pesanan</h2>
     @if ($showMerge && ! $autoSelect)
@@ -173,6 +238,8 @@ function ordersMerge(items, auto) {
 
 {{-- Penanda: selama ada pilihan, pembaruan otomatis daftar dijeda (ovi-fast.js melewati halaman yang punya jendela terbuka) --}}
 <template x-if="mode && (!auto || sel.length > 0 || confirm)"><div class="fixed inset-0 z-50" style="display:none;pointer-events:none"></div></template>
+{{-- Langkah 13f: selama panel detail terbuka, pembaruan otomatis seluruh halaman dijeda (panel tidak boleh hilang) --}}
+<template x-if="openId"><div class="fixed inset-0 z-50" style="display:none;pointer-events:none"></div></template>
 
 <div data-live-target="filters">
 <div class="flex gap-2 overflow-x-auto mb-3 text-sm">
@@ -239,7 +306,7 @@ function ordersMerge(items, auto) {
         @php $due = $o->payment_status === 'UNPAID' && $o->status !== 'CANCELLED'; @endphp
         <div class="bg-white border-2 rounded-xl overflow-hidden" x-bind:class="cardClass({{ $o->id }})"
              @if ($due) style="border-left-width:6px;border-left-color:#dc2626" @endif>
-            <a href="{{ route('orders.show', $o) }}" class="block p-3" x-on:click="tap($event, {{ $o->id }})">
+            <a href="{{ route('orders.show', $o) }}" data-num="{{ $o->order_number }}" class="block p-3" x-on:click="tap($event, {{ $o->id }})">
                 <div class="flex items-start gap-3">
                     @if ($showMerge)
                         {{-- Area ketuk dibuat besar (nyaman di tablet); di mode otomatis hanya kotak ini yang memilih --}}
@@ -340,6 +407,26 @@ function ordersMerge(items, auto) {
         </div>
     </div>
 </div>
+
+</div>{{-- /f13-left --}}
+
+{{-- Langkah 13f: panel detail (hanya tampil di layar >= 1024 px) --}}
+<aside class="f13-right" aria-label="Detail pesanan">
+    <div class="f13-ph" x-show="openId" style="display:none">
+        <div class="min-w-0"><span class="f13-ph-t">Detail</span><b x-text="openNum"></b></div>
+        <div class="f13-ph-a">
+            <a x-bind:href="paneFull" target="_top" class="f13-btn">Layar penuh</a>
+            <button type="button" class="ovi-plain f13-btn" x-on:click="closePane()">Tutup</button>
+        </div>
+    </div>
+    <div class="f13-empty" x-show="!openId">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16"/><path d="M9 12h6M9 16h4"/></svg>
+        <div>Pilih pesanan di daftar untuk melihat detail,<br>mengubah status, atau menerima pembayaran.</div>
+    </div>
+    <div class="f13-load" x-show="openId && paneLoading" style="display:none">Memuat…</div>
+    <iframe x-ref="pane" class="f13-frame" title="Detail pesanan" x-show="openId" style="display:none" x-on:load="paneLoaded()"></iframe>
+</aside>
+</div>{{-- /f13-wrap --}}
 
 </div>
 

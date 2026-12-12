@@ -2,6 +2,7 @@
 @section('title', $order->order_number . ' — OVI CAFE POS')
 
 @section('content')
+<script>if (window.top !== window.self) { document.documentElement.classList.add('ovi-embed'); }</script>
 @php
     $canManage  = auth()->user()->can_do('orders.manage');
     $isActive   = in_array($order->status, \App\Services\OrderWorkflow::ACTIVE, true);
@@ -77,10 +78,10 @@ function orderShow(cfg) {
 
     <div class="flex items-center justify-end gap-2 mb-2">
         @if ($canManage && $order->payment_status === 'UNPAID' && in_array($order->status, ['CONFIRMED', 'PREPARING', 'READY'], true) && ! $order->voucher_id)
-            <a href="{{ route('orders.edit', $order) }}" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
+            <a href="{{ route('orders.edit', $order) }}" target="_top" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
                style="border:2px solid currentColor">✏️ Ubah pesanan</a>
             @if ((int) $order->items->sum('qty') >= 2)
-                <a href="{{ route('orders.split', $order) }}" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
+                <a href="{{ route('orders.split', $order) }}" target="_top" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
                    style="border:2px solid currentColor">✂️ Pisah bill</a>
             @endif
         @endif
@@ -226,13 +227,13 @@ function orderShow(cfg) {
             <button type="button" x-on:click="paid = false; dlg = true"
                     class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4">🖨 Cetak struk / KOT</button>
             @if (auth()->user()->can_do('pos.use'))
-                <a href="{{ route('pos') }}" class="block w-full bg-caramel text-white text-center font-semibold rounded-lg py-3 mt-2">Pesanan baru</a>
+                <a href="{{ route('pos') }}" target="_top" class="block w-full bg-caramel text-white text-center font-semibold rounded-lg py-3 mt-2">Pesanan baru</a>
             @endif
             {{-- Tombol outline (gaya inline agar tidak bergantung tw.css; serasi dengan tombol Kasir 8x/8y) --}}
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem">
                 <button type="button" x-on:click="paid = false" class="text-espresso font-semibold text-center"
                         style="border:2px solid currentColor;background:transparent;border-radius:.75rem;padding:.8rem .5rem;font-size:.95rem">Tutup</button>
-                <a href="{{ route('orders') }}" class="text-espresso font-semibold text-center"
+                <a href="{{ route('orders') }}" target="_top" class="text-espresso font-semibold text-center"
                    style="display:block;border:2px solid currentColor;background:transparent;border-radius:.75rem;padding:.8rem .5rem;font-size:.95rem">Daftar pesanan</a>
             </div>
         </div>
@@ -259,7 +260,7 @@ function orderShow(cfg) {
                 <div x-show="err" class="text-sm bg-red-100 text-red-800 rounded-lg p-2">
                     <span x-text="err"></span>
                 </div>
-                <a href="{{ route('printers') }}" class="block text-center text-sm text-espresso underline">Atur printer</a>
+                <a href="{{ route('printers') }}" target="_top" class="block text-center text-sm text-espresso underline">Atur printer</a>
                 <button type="button" x-on:click="dlg = false"
                         class="w-full text-espresso rounded-lg py-2 text-sm">Batal</button>
             </div>

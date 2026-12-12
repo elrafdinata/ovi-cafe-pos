@@ -17,6 +17,8 @@
  */
 (function () {
   'use strict';
+  // Langkah 13f: di dalam panel detail (iframe) catatan riwayat induk TIDAK boleh disentuh.
+  if (window.self !== window.top) { window.oviBack = function () { return true; }; return; }
   var KEY = 'ovi_nav_v1', ACT = 'ovi_nav_act', MAX = 40;
 
   function store() { try { return window.sessionStorage; } catch (e) { return null; } }

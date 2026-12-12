@@ -839,3 +839,26 @@ header.pub-header.ovi-topbar { height: var(--topbar-h); background: #FFFBF5 !imp
 .d13-stack { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
 .d13-stack > * { margin-bottom: 0 !important; }
 @media (min-width: 768px) { .d13-stack { gap: .9rem; } }
+
+/* ===== Langkah 13f: Pesanan daftar + detail berdampingan (tablet >= 1024 px) ===== */
+.f13-wrap { display: block; }
+.f13-right { display: none; }
+@media (min-width: 1024px) {
+  .f13-wrap { display: grid; grid-template-columns: minmax(19.5rem, 24rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .f13-left { min-width: 0; }
+  .f13-right { display: flex; flex-direction: column; position: sticky; top: calc(var(--topbar-h, 60px) + .5rem); height: calc(100vh - var(--topbar-h, 60px) - 1.25rem); min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow-soft); overflow: hidden; }
+}
+.f13-ph { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .75rem; border-bottom: 1px solid var(--line); background: var(--paper); font-size: .8125rem; }
+.f13-ph-t { color: rgba(75, 46, 32, .6); margin-right: .4rem; }
+.f13-ph-a { display: flex; gap: .4rem; flex-shrink: 0; }
+.f13-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 .85rem; border-radius: .65rem; font-size: .8125rem; font-weight: 700; color: var(--brand); border: 1.5px solid var(--brand); background: #fff; cursor: pointer; }
+@media (hover: hover) { .f13-btn:hover { background: var(--cream); } }
+.f13-frame { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: var(--paper); }
+.f13-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem; padding: 2rem; text-align: center; font-size: .875rem; line-height: 1.5; color: rgba(75, 46, 32, .6); }
+.f13-empty svg { width: 2.6rem; height: 2.6rem; opacity: .55; }
+.f13-load { position: absolute; inset: 2.9rem 0 0 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: rgba(255, 251, 245, .88); font-size: .8125rem; color: rgba(75, 46, 32, .7); }
+
+/* Halaman yang dimuat di dalam panel (kelas dipasang oleh skrip di orders/show dan oleh panel): tanpa menu samping/bilah atas/menu bawah */
+html.ovi-embed aside.ovi-sidebar, html.ovi-embed .ovi-topbar, html.ovi-embed .ovi-bottomnav { display: none !important; }
+html.ovi-embed body > div[class*="min-h-screen"] { padding-left: 0 !important; min-height: 0 !important; }
+html.ovi-embed main { max-width: none !important; padding: .75rem .75rem 1.25rem !important; }
