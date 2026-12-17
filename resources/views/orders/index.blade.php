@@ -61,6 +61,14 @@ function ordersMerge(items, auto) {
           if (this.openId) this.refreshList();
         }, 10000);
       } catch (e) {}
+      // Langkah 29: dari Kasir ("Lihat daftar pesanan") pesanan baru langsung terbuka di panel kanan (tablet/laptop >= 1024 px)
+      try {
+        const qp = new URLSearchParams(location.search);
+        const bid = parseInt(qp.get('buka') || '0', 10);
+        if (bid > 0 && this.split) {
+          this.$nextTick(() => this.openPane(bid, @js(url('/app/orders')) + '/' + bid, qp.get('nomor') || ''));
+        }
+      } catch (e) {}
       try {
         const m = sessionStorage.getItem('ovi_merge_ok');
         if (m) {

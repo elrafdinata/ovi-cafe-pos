@@ -1035,7 +1035,7 @@ function posApp(cfg) {
                class="block w-full bg-cream text-espresso text-center font-semibold rounded-lg py-3 mt-2">Buka pesanan (untuk membayar)</a>
             <button type="button" x-on:click="done = null"
                     class="w-full bg-caramel text-white font-semibold rounded-lg py-3 mt-2">Pesanan baru</button>
-            <a x-bind:href="cfg.ordersUrl" class="block w-full text-espresso text-center font-semibold rounded-lg py-3 mt-2" style="border:2px solid currentColor;background:transparent">Lihat daftar pesanan</a>
+            <a x-bind:href="done ? (cfg.ordersUrl + '?buka=' + done.id + '&nomor=' + encodeURIComponent(done.number || '') + (done.payment_status === 'PAID' ? '&tab=done' : '')) : cfg.ordersUrl" class="block w-full text-espresso text-center font-semibold rounded-lg py-3 mt-2" style="border:2px solid currentColor;background:transparent">Lihat daftar pesanan</a>
         </div>
     </div>
 </div>
