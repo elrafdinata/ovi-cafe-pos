@@ -2,6 +2,69 @@
 @section('title', 'Kasir — OVI CAFE POS')
 
 @section('content')
+<style>
+/* Langkah 18/18b: (1) area gulir panel pesanan TIDAK boleh bergoyang; (2) kotak bawah (Total + pembayaran) dipadatkan
+   di layar lebar supaya daftar pesanan lebih luas; (3) tepi bawah daftar diberi pudar halus agar tidak tampak "terpotong".
+   Murni tampilan, tidak mengubah hitungan atau alur bayar.
+   Catatan: ovi.css memasang tinggi minimum global pada tombol (40-44px) dan isian (44-48px) di tablet; karena itu
+   aturan padat di bawah memakai !important pada min-height. */
+.pos-cart-panel .pos-cart-scroll {
+  overflow-x: hidden !important;               /* tidak boleh bergeser ke samping sedikit pun */
+  overflow-y: auto !important;
+  overscroll-behavior: none !important;        /* tanpa efek memantul/meregang di ujung gulir */
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.pos-cart-panel .pos-cart-scroll > * { max-width: 100%; }
+.pos-cart-panel .pos-cart-scroll input, .pos-cart-panel .pos-cart-scroll select, .pos-cart-panel .pos-cart-scroll textarea { max-width: 100%; box-sizing: border-box; }
+
+/* Langkah 18c: area produk (tengah) pas dengan ruangnya. (1) Baris kategori menggulir penuh sampai tepi bilah (tidak lagi
+   terpotong keras di dalam kotak isi); chip pertama tetap rata dengan kolom pencarian. (2) Di layar lebar, jarak kolom produk
+   ke panel Pesanan disamakan dengan jarak kirinya (16px, tadinya 32px), sehingga kartu produk melebar mengisi ruang. */
+.pos-sticky .oc-chips { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; scroll-padding-left: 16px; scroll-padding-right: 16px; }
+@media (min-width: 1024px) {
+  .pos-root { margin-right: var(--panel-w); }
+}
+/* Langkah 18d: bilah pencarian + kategori punya posisi/ukuran yang SAMA saat belum digulir dan saat menempel di atas.
+   Sebelumnya: belum digulir = 60 (bilah atas) + 20 (padding main) - 4 = 76px dari atas halaman, menempel = 60px, jadi isinya
+   melompat 16px ke atas saat digulir. Kini margin-atas -20px meniadakan padding main sehingga keduanya 60px. */
+.pos-sticky { margin-top: -20px; padding-top: 12px; }
+
+@media (min-width: 1024px) {
+  /* ruang di ujung bawah daftar + pudar halus tepat di atas kotak bawah (penanda "masih bisa digulir") */
+  .pos-cart-panel .pos-cart-scroll { padding-bottom: 1.5rem !important; }
+  .pos-cart-panel .pos-cart-foot { position: relative; }
+  .pos-cart-panel .pos-cart-foot::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -1.5rem; height: 1.5rem; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(255, 251, 245, 0), var(--paper, #FFFBF5));
+  }
+
+  /* bagian atas lebih rapat */
+  .pos-cart-panel .oc-head { margin-bottom: .25rem; }
+  .pos-cart-panel .oc-svc { gap: .35rem; margin-bottom: .35rem; }
+  .pos-cart-panel .oc-svc button { padding-top: .25rem; padding-bottom: .25rem; font-size: .8125rem; min-height: 36px !important; }
+  .pos-cart-panel .oc-name { padding-top: .25rem; padding-bottom: .25rem; margin-bottom: .35rem; min-height: 38px !important; }
+  .pos-cart-panel .oc-detailbtn { padding: .3rem .85rem; margin-bottom: .35rem; min-height: 40px !important; }
+
+  /* baris item lebih ramping */
+  .pos-cart-panel .oc-row { padding: .45rem .65rem; gap: .5rem; }
+  .pos-cart-panel .oc-row button { width: 2.25rem; height: 2.25rem; min-height: 0 !important; font-size: 1rem; }
+
+  /* kotak bawah dipadatkan */
+  .pos-cart-panel .pos-cart-foot { padding-top: .4rem; }
+  .pos-cart-panel .oc-sum { padding: .3rem .7rem; margin-bottom: .35rem; }
+  .pos-cart-panel .oc-sum .text-lg { font-size: 1.05rem; line-height: 1.35; }
+  .pos-cart-panel .oc-methods { gap: .35rem; margin-bottom: .35rem; }
+  .pos-cart-panel .oc-methods button { padding-top: .2rem; padding-bottom: .2rem; font-size: .8125rem; min-height: 36px !important; }
+  .pos-cart-panel .oc-cash { margin-bottom: .35rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .6rem; row-gap: .3rem; align-items: center; }
+  .pos-cart-panel .oc-cash-in { padding: .2rem .7rem; font-size: 1rem; margin-bottom: 0; min-height: 38px !important; }
+  .pos-cart-panel .oc-change { margin: 0; font-size: .8125rem; white-space: nowrap; }
+  .pos-cart-panel .oc-quick { grid-column: 1 / -1; gap: .3rem; }
+  .pos-cart-panel .oc-qbtn { padding: .15rem .6rem; font-size: .75rem; min-height: 30px !important; }
+  .pos-cart-panel .oc-note { margin-bottom: .35rem; padding: .4rem .7rem; }
+  .pos-cart-panel .oc-actions button { padding-top: .3rem; padding-bottom: .3rem; min-height: 42px !important; }
+}
+</style>
 <script>
 window.POS_CFG = @json($cfg);
 
@@ -494,7 +557,7 @@ function posApp(cfg) {
         <button type="button" class="shrink-0 text-red-700 font-semibold" x-on:click="cancelAdd()">Batal</button>
     </div>
 
-    <div class="flex gap-2 overflow-x-auto pb-1">
+    <div class="flex gap-2 overflow-x-auto pb-1 oc-chips">
         <button type="button" x-on:click="catId = null"
                 x-bind:class="catId === null ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                 class="px-4 py-2 rounded-full text-sm whitespace-nowrap">Semua</button>
@@ -617,7 +680,7 @@ function posApp(cfg) {
         <div class="absolute bottom-0 inset-x-0 bg-warm rounded-t-2xl p-4 max-h-[94vh] pos-cart-panel"
              style="padding-bottom: calc(1rem + env(safe-area-inset-bottom))">
 
-            <div class="flex justify-between items-center mb-3">
+            <div class="flex justify-between items-center mb-3 oc-head">
                 <div class="text-lg font-bold" x-text="addTo ? 'Tambah ke ' + addTo.number : 'Pesanan'">Pesanan</div>
                 <button type="button" x-show="!isWide" class="text-2xl leading-none px-2" x-on:click="cartOpen = false">×</button>
             </div>
@@ -625,7 +688,7 @@ function posApp(cfg) {
             <div class="pos-cart-scroll">
             <div x-show="!addTo">
             {{-- Jenis layanan --}}
-            <div class="grid grid-cols-3 gap-2 mb-3 text-sm">
+            <div class="grid grid-cols-3 gap-2 mb-3 text-sm oc-svc">
                 <button type="button" x-on:click="serviceType = 'DINE_IN'"
                         x-bind:class="serviceType === 'DINE_IN' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                         class="rounded-lg py-2">Makan di tempat</button>
@@ -638,7 +701,7 @@ function posApp(cfg) {
             </div>
 
             <input type="text" x-model="customerName" maxlength="100" placeholder="Nama pelanggan (opsional)"
-                   class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-3">
+                   class="w-full rounded-lg border border-cream bg-white px-3 py-2 mb-3 oc-name">
 
             <div x-show="serviceType === 'DELIVERY'" class="mb-3">
                 <textarea x-model="address" rows="2" maxlength="300" placeholder="Alamat pengantaran *"
@@ -649,7 +712,7 @@ function posApp(cfg) {
 
             <div x-show="!addTo">
             <button type="button" x-on:click="detailOpen = !detailOpen"
-                    class="w-full flex items-center justify-between gap-3 bg-cream text-espresso rounded-xl px-4 py-3 text-left mb-3">
+                    class="w-full flex items-center justify-between gap-3 bg-cream text-espresso rounded-xl px-4 py-3 text-left mb-3 oc-detailbtn">
                 <span class="min-w-0">
                     <span class="block text-sm font-semibold">Detail pesanan</span>
                     <span class="block text-xs text-espresso/70 truncate"
@@ -707,7 +770,7 @@ function posApp(cfg) {
             </div>
             <div x-show="cart.length" class="bg-white border border-cream rounded-xl divide-y divide-cream mb-3">
                 <template x-for="l in cart" x-bind:key="l.key">
-                    <div class="p-3 flex gap-3 items-center">
+                    <div class="p-3 flex gap-3 items-center oc-row">
                         <div class="flex-1 min-w-0">
                             <div class="font-semibold text-sm" x-text="l.name"></div>
                             <div class="text-xs text-espresso" x-show="l.variant_name" x-text="l.variant_name"></div>
@@ -731,7 +794,7 @@ function posApp(cfg) {
             <div class="pos-cart-foot">
 
             {{-- Ringkasan (tambah pesanan) --}}
-            <div x-show="addTo" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
+            <div x-show="addTo" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3 oc-sum">
                 <div class="flex justify-between"><span>Total pesanan sekarang</span><span x-text="addTo ? rp(addTo.total) : ''"></span></div>
                 <div class="flex justify-between"><span>Item tambahan</span><span x-text="rp(subtotal)"></span></div>
                 <div class="flex justify-between text-lg font-bold pt-1 border-t border-white">
@@ -742,7 +805,7 @@ function posApp(cfg) {
             </div>
 
             {{-- Ringkasan --}}
-            <div x-show="!addTo" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3">
+            <div x-show="!addTo" class="bg-cream rounded-xl p-3 text-sm space-y-1 mb-3 oc-sum">
                 <div class="flex justify-between" x-show="discount > 0 || service > 0 || tax > 0"><span>Subtotal</span><span x-text="rp(subtotal)"></span></div>
                 <div class="flex justify-between" x-show="discount > 0"><span>Diskon</span><span x-text="'− ' + rp(discount)"></span></div>
                 <div class="flex justify-between" x-show="service > 0"><span>Service</span><span x-text="rp(service)"></span></div>
@@ -754,7 +817,7 @@ function posApp(cfg) {
 
             <div x-show="!addTo">
             {{-- Pembayaran --}}
-            <div class="grid grid-cols-3 gap-2 mb-3 text-sm">
+            <div class="grid grid-cols-3 gap-2 mb-3 text-sm oc-methods">
                 <button type="button" x-on:click="method = 'CASH'"
                         x-bind:class="method === 'CASH' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'"
                         class="rounded-lg py-2">Tunai</button>
@@ -766,24 +829,24 @@ function posApp(cfg) {
                         class="rounded-lg py-2">Transfer</button>
             </div>
 
-            <div x-show="method === 'CASH'" class="mb-3">
+            <div x-show="method === 'CASH'" class="mb-3 oc-cash">
                 <input type="number" x-model="received" min="0" inputmode="numeric" placeholder="Uang diterima"
-                       class="w-full rounded-lg border border-cream bg-white px-3 py-2 text-lg mb-1">
-                <div class="text-sm mb-2">Kembalian: <b x-text="rp(change)"></b></div>
-                <div class="flex gap-2 overflow-x-auto">
+                       class="w-full rounded-lg border border-cream bg-white px-3 py-2 text-lg mb-1 oc-cash-in">
+                <div class="text-sm mb-2 oc-change">Kembalian: <b x-text="rp(change)"></b></div>
+                <div class="flex gap-2 overflow-x-auto oc-quick">
                     <template x-for="a in quickAmounts" x-bind:key="a">
                         <button type="button" x-on:click="received = a"
-                                class="shrink-0 whitespace-nowrap bg-cream text-espresso text-sm px-3 py-2 rounded-lg"
+                                class="shrink-0 whitespace-nowrap bg-cream text-espresso text-sm px-3 py-2 rounded-lg oc-qbtn"
                                 x-text="a === total ? 'Uang pas' : rp(a)"></button>
                     </template>
                 </div>
             </div>
 
-            <div x-show="method === 'QRIS'" class="mb-3 text-sm bg-cream rounded-lg p-3">
+            <div x-show="method === 'QRIS'" class="mb-3 text-sm bg-cream rounded-lg p-3 oc-note">
                 <div x-text="cfg.qrisNote || 'Minta pelanggan membayar via QRIS, lalu pastikan pembayaran sudah masuk.'"></div>
                 <div class="text-xs text-espresso mt-1">Tekan "Bayar &amp; simpan" setelah pembayaran terkonfirmasi.</div>
             </div>
-            <div x-show="method === 'TRANSFER'" class="mb-3 text-sm bg-cream rounded-lg p-3">
+            <div x-show="method === 'TRANSFER'" class="mb-3 text-sm bg-cream rounded-lg p-3 oc-note">
                 <div x-text="cfg.transferNote || 'Minta pelanggan transfer, lalu pastikan dana sudah masuk.'"></div>
                 <div class="text-xs text-espresso mt-1">Tekan "Bayar &amp; simpan" setelah pembayaran terkonfirmasi.</div>
             </div>
@@ -801,7 +864,7 @@ function posApp(cfg) {
             <button type="button" x-show="addTo" x-on:click="cancelAdd()"
                     class="w-full bg-cream text-espresso rounded-lg py-2 text-sm">Batal tambah pesanan</button>
 
-            <div x-show="!addTo" class="flex gap-2">
+            <div x-show="!addTo" class="flex gap-2 oc-actions">
             <button type="button" x-on:click="submit('LATER')" x-bind:disabled="!canLater"
                     x-bind:class="canLater ? 'bg-espresso text-cream' : 'bg-gray-300 text-white'"
                     class="shrink-0 rounded-lg px-4 py-3 text-sm font-semibold">
