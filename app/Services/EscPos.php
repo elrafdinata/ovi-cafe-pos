@@ -266,6 +266,7 @@ class EscPos
                     'table'    => $order->table ? trim((string) preg_replace('/^meja\s*/i', '', (string) $order->table->label)) : '',
                     'time'     => $order->created_at->format('d/m H:i'),
                     'datetime' => $order->created_at->format('d.m.Y H:i'),
+                    'tgl'      => self::tglLabel($order->created_at),
                     'cashier'  => (string) ($order->creator->name ?? '-'),
                 ];
             }
@@ -310,6 +311,7 @@ class EscPos
                 'table'    => '3',
                 'time'     => $now,
                 'datetime' => now()->format('d.m.Y H:i'),
+                'tgl'      => self::tglLabel(now()),
                 'rows'     => [['Size', 'Large'], ['Sugar', 'Normal'], ['Ice', 'Less ice'], ['Milk', 'Fresh milk'], ['Topping', 'Caramel']],
                 'cashier'  => 'Ovi Cafe',
                 'idx'      => 1,
@@ -327,6 +329,7 @@ class EscPos
                 'table'    => '3',
                 'time'     => $now,
                 'datetime' => now()->format('d.m.Y H:i'),
+                'tgl'      => self::tglLabel(now()),
                 'rows'     => [],
                 'cashier'  => 'Ovi Cafe',
                 'idx'      => 2,
@@ -338,75 +341,76 @@ class EscPos
     /** Maksimal baris "Kunci : Nilai" di label; sisanya diringkas "Lainnya : +N". */
     public const LABEL_MAX_ROWS = 7;
 
+    /** Tanggal-jam singkat untuk label, mis. "17 Des 2026 20:03" (bulan Indonesia, tidak bergantung locale Carbon). */
+    public static function tglLabel($dt): string
+    {
+        $bln = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        return $dt->format('j') . ' ' . $bln[(int) $dt->format('n')] . ' ' . $dt->format('Y H:i');
+    }
+
     /**
-     * Desain label (Langkah 14e, mengikuti foto stiker contoh Owner):
-     *   LOGO ovi cafe (tengah)
-     *   ----------------
-     *   ICED CARAMEL LATTE
-     *   Order #0125 .............. 1/3
-     *   ----------------
-     *   Size    : LARGE
-     *   Sugar   : NORMAL
-     *   Ice     : LESS ICE   ... (kunci = nama grup topping, nilai = pilihan)
-     *   ----------------
-     *   CUSTOMER : RAHEL
-     *        28.12.2026 14:32
-     * Gaya Ringkas memakai logo yang lebih kecil.
+     * Desain label SEDERHANA (Langkah 26, mengikuti foto stiker contoh Owner; tanpa logo):
+     *   #0004 (besar) ................ 1/3
+     *   Americano
+     *   Normal Ice, Normal Sugar
+     *   --------------------------------
+     *   JENNIE
+     *   17 Des 2026 20:03 ........ Meja 3
+     * Varian/topping/catatan hanya NILAI-nya, digabung koma (maks. 3 baris). Gaya Ringkas = sama.
      */
     private function drawLabel(array $d, array $store, int $feed, bool $compact = false): void
     {
         $this->init();
-
-        $this->align('center');
-        if (! $this->labelLogo($compact)) {
-            $this->bold(true);
-            $this->wrapScaled((string) ($store['name'] ?? 'OVI CAFE'), 1, 2);
-            $this->bold(false);
-        }
         $this->align('left');
-        $this->line();
 
-        // Nama minuman (huruf besar) dan nomor pesanan
+        // Baris 1: nomor pesanan besar di kiri, urutan gelas di kanan (hanya bila gelas > 1)
+        $short = substr($this->clean((string) ($d['short'] ?? '')), 0, $this->cols);
+        $idx   = ((int) ($d['total'] ?? 1)) > 1 ? ($d['idx'] . '/' . $d['total']) : '';
+        $w     = max(1, min(2, (int) floor(($this->cols - strlen($idx) - 1) / max(1, strlen($short)))));
+        $gap   = max(1, $this->cols - strlen($short) * $w - strlen($idx));
+
         $this->bold(true);
-        $this->bigText(strtoupper($this->clean((string) $d['item'])));
-        $this->bold(false);
-        $idx = ((int) $d['total']) > 1 ? $d['idx'] . '/' . $d['total'] : '';
-        $this->size(1, 2);
-        $this->raw($this->twoCols('Order ' . $this->clean((string) $d['short']), $idx));
+        $this->size($w, 2);
+        $this->raw($short);
         $this->size(1, 1);
+        $this->raw(($idx === '' ? '' : str_repeat(' ', $gap) . $idx) . "\n");
+
+        // Baris 2: nama minuman
+        $this->wrapScaled((string) ($d['item'] ?? ''), 1, 2);
+        $this->bold(false);
+
+        // Baris 3: nilai varian/topping/catatan, digabung koma
+        $vals = [];
+        foreach (($d['rows'] ?? []) as $r) {
+            $v = trim((string) ($r[1] ?? ''));
+            if ($v !== '') {
+                $vals[] = $v;
+            }
+        }
+        if ($vals) {
+            $lines = explode("\n", wordwrap($this->clean(implode(', ', $vals)), $this->cols, "\n", true));
+            if (count($lines) > 3) {
+                $lines    = array_slice($lines, 0, 3);
+                $lines[2] = substr($lines[2], 0, max(0, $this->cols - 3)) . '...';
+            }
+            foreach ($lines as $l) {
+                $this->raw($l . "\n");
+            }
+        }
+
         $this->line();
 
-        // Rincian
-        $rows = array_values($d['rows'] ?? []);
-        if (count($rows) > self::LABEL_MAX_ROWS) {
-            $more = count($rows) - (self::LABEL_MAX_ROWS - 1);
-            $rows = array_slice($rows, 0, self::LABEL_MAX_ROWS - 1);
-            $rows[] = ['Lainnya', '+' . $more];
-        }
-        if ($d['table'] !== '') {
-            $rows[] = ['Meja', (string) $d['table']];
-        }
-        if ($rows) {
-            $kw = 0;
-            foreach ($rows as $r) {
-                $kw = max($kw, strlen($this->clean((string) $r[0])));
-            }
-            $kw = min(9, $kw);
-            foreach ($rows as $r) {
-                $this->kv((string) $r[0], strtoupper($this->clean((string) $r[1])), $kw);
-            }
-            $this->line();
-        }
-
-        // Pelanggan dan waktu
-        if ($d['customer'] !== '') {
+        // Nama pelanggan lalu tanggal-jam (+ meja bila ada)
+        $cust = trim((string) ($d['customer'] ?? ''));
+        if ($cust !== '') {
             $this->bold(true);
-            $this->wrap('CUSTOMER : ' . strtoupper($this->clean((string) $d['customer'])));
+            $this->wrapScaled(strtoupper($cust), 1, 2);
             $this->bold(false);
         }
-        $this->align('center');
-        $this->raw($this->clean((string) ($d['datetime'] ?? $d['time'])) . "\n");
-        $this->align('left');
+        $when  = $this->clean((string) ($d['tgl'] ?? $d['datetime'] ?? $d['time'] ?? ''));
+        $where = ((string) ($d['table'] ?? '')) !== '' ? 'Meja ' . $this->clean((string) $d['table']) : '';
+        $this->raw($this->twoCols($when, $where));
 
         $this->feed($feed);
     }
