@@ -79,7 +79,7 @@ class OrderWorkflow
         DB::transaction(function () use ($order, $reason, $user) {
             $o = Order::lockForUpdate()->findOrFail($order->id);
 
-            if (! in_array($o->status, self::ACTIVE, true)) {
+            if (! in_array($o->status, self::ACTIVE, true) && ! $o->canVoid()) {
                 throw new OrderException('Pesanan ini tidak dapat dibatalkan.');
             }
 

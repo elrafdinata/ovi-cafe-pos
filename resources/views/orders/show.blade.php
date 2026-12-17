@@ -173,9 +173,9 @@ function orderShow(cfg) {
 
     @if ($canManage)
         {{-- Pindah status --}}
-        @if (count($next))
+        @if (in_array('CONFIRMED', $next, true))
             <div class="space-y-2 mb-3">
-                @foreach ($next as $to)
+                @foreach (['CONFIRMED'] as $to)
                     <form method="POST" action="{{ route('orders.status', $order) }}">
                         @csrf
                         <input type="hidden" name="to" value="{{ $to }}">
@@ -200,7 +200,7 @@ function orderShow(cfg) {
         @endif
 
         {{-- Batalkan --}}
-        @if ($isActive)
+        @if ($isActive || $order->canVoid())
             <form method="POST" action="{{ route('orders.cancel', $order) }}" class="bg-white border border-cream rounded-xl p-3 mb-3 space-y-2"
                   onsubmit="return confirm('Batalkan pesanan ini?{{ $order->payment_status === 'PAID' ? ' Pesanan sudah dibayar: kembalikan uang ke pelanggan.' : '' }}')">
                 @csrf
@@ -269,8 +269,6 @@ function orderShow(cfg) {
                         class="w-full bg-caramel text-white font-semibold rounded-lg py-3">🧾 Cetak struk</button>
                 <button type="button" x-on:click="go(['KOT'], 'kot')" x-bind:disabled="busy"
                         class="w-full bg-espresso text-cream font-semibold rounded-lg py-3">🍳 Cetak KOT (dapur)</button>
-                <button type="button" x-on:click="go(['RECEIPT','KOT'], 'both')" x-bind:disabled="busy"
-                        class="w-full bg-cream text-espresso font-semibold rounded-lg py-3">Cetak keduanya</button>
                 @if (($labelCount ?? 0) > 0)
                     <button type="button" x-on:click="go(['LABEL'], 'label')" x-bind:disabled="busy"
                             class="w-full bg-deep text-cream font-semibold rounded-lg py-3">🏷 Cetak label minuman ({{ $labelCount }})</button>
@@ -285,9 +283,18 @@ function orderShow(cfg) {
                 <div x-show="err" class="text-sm bg-red-100 text-red-800 rounded-lg p-2">
                     <span x-text="err"></span>
                 </div>
-                <a href="{{ route('printers') }}" target="_top" class="block text-center text-sm text-espresso underline">Atur printer</a>
-                <button type="button" x-on:click="dlg = false"
-                        class="w-full text-espresso rounded-lg py-2 text-sm">Batal</button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.75rem;padding-top:.75rem;border-top:1px solid rgba(75,46,32,.14)">
+                    <a href="{{ route('printers') }}" target="_top"
+                       style="display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:46px;border-radius:.75rem;background:#F3E9DC;color:#4B2E20;font-weight:700;font-size:.875rem">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+                        Atur printer
+                    </a>
+                    <button type="button" x-on:click="dlg = false" class="ovi-plain"
+                            style="display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:46px;border-radius:.75rem;border:1.5px solid #4B2E20;background:#fff;color:#4B2E20;font-weight:700;font-size:.875rem">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        Batal
+                    </button>
+                </div>
             </div>
         </div>
     </div>
