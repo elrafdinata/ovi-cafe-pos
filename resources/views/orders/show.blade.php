@@ -89,10 +89,10 @@ function orderShow(cfg) {
 
     <div class="flex items-center justify-end gap-2 mb-2">
         @if ($canManage && $order->payment_status === 'UNPAID' && in_array($order->status, ['CONFIRMED', 'PREPARING', 'READY'], true) && ! $order->voucher_id)
-            <a href="{{ route('orders.edit', $order) }}" target="_top" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
+            <a href="{{ route('orders.edit', $order) }}" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
                style="border:2px solid currentColor">✏️ Ubah pesanan</a>
             @if ((int) $order->items->sum('qty') >= 2)
-                <a href="{{ route('orders.split', $order) }}" target="_top" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
+                <a href="{{ route('orders.split', $order) }}" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
                    style="border:2px solid currentColor">✂️ Pisah bill</a>
             @endif
         @endif

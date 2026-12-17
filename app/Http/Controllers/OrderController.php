@@ -238,6 +238,11 @@ class OrderController extends Controller
         Audit::log('order.split', 'Pisah bill ' . $o->order_number . ' → ' . $new->order_number . ': ' . $qty . ' porsi dipindah (Rp '
             . number_format((int) $o->total, 0, ',', '.') . ' dan Rp ' . number_format((int) $new->total, 0, ',', '.') . ')', $o);
 
+        if ($request->boolean('di_panel')) {
+            return redirect()->route('orders.show', $o)
+                ->with('success', 'Bill dipisah. Bill baru: ' . $new->order_number . '. Keduanya belum dibayar.');
+        }
+
         return redirect()->route('orders', ['pay' => 'unpaid'])
             ->with('success', 'Bill dipisah: ' . $o->order_number . ' (Rp ' . number_format((int) $o->total, 0, ',', '.') . ') dan '
                 . $new->order_number . ' (Rp ' . number_format((int) $new->total, 0, ',', '.') . '). Keduanya belum dibayar.');

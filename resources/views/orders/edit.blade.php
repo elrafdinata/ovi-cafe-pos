@@ -2,6 +2,7 @@
 @section('title', 'Ubah ' . $order->order_number . ' — OVI CAFE POS')
 
 @section('content')
+<script>if (window.top !== window.self) { document.documentElement.classList.add('ovi-embed'); }</script>
 @php
     // Langkah 11: ubah isi pesanan yang BELUM DIBAYAR. Server menghitung ulang total dan stok; angka di layar hanya pratinjau.
     $input = 'w-full rounded-lg border border-cream bg-white px-3 py-2';
@@ -177,7 +178,7 @@ function orderEdit(cfg) {
 
         @if (auth()->user()->can_do('pos.use'))
             <div class="bg-cream text-espresso text-xs rounded-lg p-3 mt-3">
-                Mau menambah item baru? Buka <a href="{{ route('pos') }}" class="underline font-semibold">Kasir</a>, ketuk
+                Mau menambah item baru? Buka <a href="{{ route('pos') }}" target="_top" class="underline font-semibold">Kasir</a>, ketuk
                 <b>Belum dibayar</b>, lalu <b>Tambah pesanan</b> pada {{ $order->order_number }}.
             </div>
         @endif

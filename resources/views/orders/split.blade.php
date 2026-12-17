@@ -2,6 +2,7 @@
 @section('title', 'Pisah bill ' . $order->order_number . ' — OVI CAFE POS')
 
 @section('content')
+<script>if (window.top !== window.self) { document.documentElement.classList.add('ovi-embed'); }</script>
 @php
     // Langkah 12: pisah bill pesanan yang BELUM DIBAYAR. Angka di layar hanya pratinjau; server menghitung ulang.
     $rows = [];
@@ -86,6 +87,8 @@ function orderSplit(cfg) {
     </div>
 
     <form method="POST" action="{{ route('orders.split.store', $order) }}" x-on:submit="busy = true">
+        <input type="hidden" name="di_panel" id="di-panel" value="0">
+        <script>if (window.top !== window.self) { document.getElementById('di-panel').value = '1'; }</script>
         @csrf
         <div class="split-wrap">
 
