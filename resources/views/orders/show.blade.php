@@ -87,8 +87,13 @@ function orderShow(cfg) {
 
 <div x-data="orderShow(@js($cfg))" x-cloak>
 
-    <div class="flex items-center justify-end gap-2 mb-2">
+    <div class="flex items-center justify-end gap-2 mb-2" style="flex-wrap:wrap">
         @if ($canManage && $order->payment_status === 'UNPAID' && in_array($order->status, ['CONFIRMED', 'PREPARING', 'READY'], true) && ! $order->voucher_id)
+            {{-- tambah-24 --}}
+            @if (auth()->user()->can_do('pos.use'))
+                <a href="{{ route('pos') }}?tambah={{ $order->id }}" target="_top" class="bg-caramel text-white font-semibold text-sm px-4 py-2 rounded-lg"
+                   style="border:2px solid transparent">➕ Tambah pesanan</a>
+            @endif
             <a href="{{ route('orders.edit', $order) }}" class="bg-cream text-espresso font-semibold text-sm px-4 py-2 rounded-lg"
                style="border:2px solid currentColor">✏️ Ubah pesanan</a>
             @if ((int) $order->items->sum('qty') >= 2)

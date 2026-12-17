@@ -1037,4 +1037,25 @@ function posApp(cfg) {
 </div>
 {{-- kasir-print-19: cetak struk/KOT/label tanpa pindah halaman --}}
 <script src="{{ asset('js/ovi-kasir-print.js') }}?v={{ @filemtime(public_path('js/ovi-kasir-print.js')) }}"></script>
+{{-- tambah-24: /app/pos?tambah=ID langsung memilih pesanan yang mau ditambah --}}
+<script>
+(function () {
+    var id = Number(new URLSearchParams(location.search).get('tambah'));
+    if (!id) return;
+    var coba = 0;
+    var tunggu = setInterval(function () {
+        var el = document.querySelector('.pos-root');
+        if (++coba > 100) { clearInterval(tunggu); return; }
+        if (!window.Alpine || !el || !el._x_dataStack) return;
+        clearInterval(tunggu);
+        setTimeout(function () {
+            var d = window.Alpine.$data(el);
+            var o = d.unpaid.find(function (x) { return x.id === id; });
+            if (o && o.can_add) { d.startAdd(o); }
+            else { d.error = 'Pesanan itu tidak bisa ditambah. Buka tombol "Belum dibayar" untuk memilih.'; }
+            history.replaceState(null, '', location.pathname);
+        }, 50);
+    }, 100);
+})();
+</script>
 @endsection
