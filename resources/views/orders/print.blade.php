@@ -45,6 +45,16 @@
             .bar { display: none; }
             .paper { margin: 0; }
         }
+            /* Label sederhana (Langkah 26) */
+        .l26 { font-family: Arial, Helvetica, sans-serif; padding: 2.5mm; line-height: 1.25; }
+        .l26-head { display: flex; justify-content: space-between; align-items: baseline; }
+        .l26-head b { font-size: 32px; font-weight: 800; }
+        .l26-head span { font-size: 13px; }
+        .l26-item { font-size: 19px; font-weight: 700; word-break: break-word; }
+        .l26-vals { font-size: 13px; word-break: break-word; }
+        .l26-sep { border-top: 1px solid #000; margin: 2mm 0 1.5mm; }
+        .l26-cust { font-size: 18px; font-weight: 800; text-transform: uppercase; word-break: break-word; }
+        .l26-foot { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; }
     </style>
 </head>
 <body>
@@ -141,32 +151,23 @@
 
     {{-- Langkah 14a/14b: label stiker minuman (satu label per gelas). Desain sama dengan label thermal di APK. --}}
     @if ($doc === 'label')
+        {{-- Langkah 26: label sederhana (tanpa logo), mengikuti foto stiker contoh Owner --}}
         @forelse ($labels as $u)
             @php
-                $compact = ($labelStyle ?? 'full') === 'compact';
-                $rows    = array_values($u['rows'] ?? []);
-                $maxRows = \App\Services\EscPos::LABEL_MAX_ROWS;
-                if (count($rows) > $maxRows) {
-                    $more = count($rows) - ($maxRows - 1);
-                    $rows = array_slice($rows, 0, $maxRows - 1);
-                    $rows[] = ['Lainnya', '+' . $more];
+                $vals = [];
+                foreach (($u['rows'] ?? []) as $r) {
+                    if (trim((string) ($r[1] ?? '')) !== '') { $vals[] = (string) $r[1]; }
                 }
-                if ($u['table'] !== '') { $rows[] = ['Meja', $u['table']]; }
+                $when  = $u['tgl'] ?? ($u['datetime'] ?? $u['time']);
+                $where = ($u['table'] ?? '') !== '' ? 'Meja ' . $u['table'] : '';
             @endphp
-            <div class="paper lbl {{ $compact ? 'lbl-c' : '' }} {{ $loop->last ? '' : 'pb' }}">
-                <div class="lbl-logo"><img src="{{ asset('img/logo-hitam.png') }}" alt="ovi cafe"></div>
-                <div class="lbl-sep"></div>
-                <div class="lbl-item">{{ $u['item'] }}</div>
-                <div class="lbl-order"><span>Order {{ $u['short'] }}</span>@if ($u['total'] > 1)<span>{{ $u['idx'] }}/{{ $u['total'] }}</span>@endif</div>
-                <div class="lbl-sep"></div>
-                @if ($rows)
-                    @foreach ($rows as $r)
-                        <div class="lbl-kv"><span class="k">{{ $r[0] }}</span><span>: {{ $r[1] }}</span></div>
-                    @endforeach
-                    <div class="lbl-sep"></div>
-                @endif
-                @if ($u['customer'] !== '') <div class="lbl-cust">Customer : {{ $u['customer'] }}</div> @endif
-                <div class="lbl-time">{{ $u['datetime'] }}</div>
+            <div class="paper l26 {{ $loop->last ? '' : 'pb' }}">
+                <div class="l26-head"><b>{{ $u['short'] }}</b>@if ($u['total'] > 1)<span>{{ $u['idx'] }}/{{ $u['total'] }}</span>@endif</div>
+                <div class="l26-item">{{ $u['item'] }}</div>
+                @if ($vals) <div class="l26-vals">{{ implode(', ', $vals) }}</div> @endif
+                <div class="l26-sep"></div>
+                @if (($u['customer'] ?? '') !== '') <div class="l26-cust">{{ $u['customer'] }}</div> @endif
+                <div class="l26-foot"><span>{{ $when }}</span>@if ($where !== '')<span>{{ $where }}</span>@endif</div>
             </div>
         @empty
             <div class="paper"><div class="c b">Tidak ada minuman yang perlu label.</div>
