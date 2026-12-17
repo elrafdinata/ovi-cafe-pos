@@ -1020,9 +1020,13 @@ function posApp(cfg) {
             <div class="text-sm" x-show="done && done.payment_status === 'PAID'">Status: <b>Lunas</b></div>
             <div class="text-sm" x-show="done && done.payment_status !== 'PAID'">Status: <b>Belum dibayar</b></div>
             <div class="text-lg mt-2" x-show="done && done.change > 0">Kembalian: <b x-text="done ? rp(done.change) : ''"></b></div>
-            <a x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?print=1' + (done.appended ? '&dari=' + done.first_new_item : '')) : '#'"
-               class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4"
-               x-text="done && done.appended ? '🖨 Cetak KOT tambahan' : '🖨 Cetak struk / KOT'">🖨 Cetak struk / KOT</a>
+            {{-- langkah 28: tiga tombol cetak terpisah (struk, KOT, label); jendela TIDAK ditutup (dicegat ovi-kasir-print.js) --}}
+            <a x-show="!(done && done.appended)" x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?print=1&doc=receipt') : '#'"
+               class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3 mt-4">🧾 Cetak struk</a>
+            <a x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?print=1&doc=kot' + (done.appended ? '&dari=' + done.first_new_item : '')) : '#'"
+               x-bind:class="done && done.appended ? 'mt-4' : 'mt-2'"
+               class="block w-full bg-espresso text-cream text-center font-semibold rounded-lg py-3"
+               x-text="done && done.appended ? '🍳 Cetak KOT tambahan' : '🍳 Cetak KOT'">🍳 Cetak KOT</a>
             {{-- label-14b: tombol label stiker minuman di jendela sukses --}}
             <a x-bind:href="done ? (cfg.ordersUrl + '/' + done.id + '?label=1' + (done.appended ? '&dari=' + done.first_new_item : '')) : '#'"
                class="block w-full bg-deep text-cream text-center font-semibold rounded-lg py-3 mt-2"

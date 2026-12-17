@@ -101,6 +101,8 @@
     var page, docs, nama;
     if (wantLabel) { page = 'label'; docs = ['LABEL']; nama = 'label'; }
     else if (dari) { page = 'kot'; docs = ['KOT']; nama = 'KOT tambahan'; }
+    else if (u.searchParams.get('doc') === 'receipt') { page = 'receipt'; docs = ['RECEIPT']; nama = 'struk'; }
+    else if (u.searchParams.get('doc') === 'kot') { page = 'kot'; docs = ['KOT']; nama = 'KOT'; }
     else { page = 'both'; docs = ['RECEIPT', 'KOT']; nama = 'struk dan KOT'; }
 
     busy = true;
