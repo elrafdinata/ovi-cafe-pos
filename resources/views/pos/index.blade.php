@@ -1035,4 +1035,6 @@ function posApp(cfg) {
         </div>
     </div>
 </div>
+{{-- kasir-print-19: cetak struk/KOT/label tanpa pindah halaman --}}
+<script src="{{ asset('js/ovi-kasir-print.js') }}?v={{ @filemtime(public_path('js/ovi-kasir-print.js')) }}"></script>
 @endsection
