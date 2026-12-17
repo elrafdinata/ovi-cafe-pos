@@ -241,28 +241,32 @@ function ordersMerge(items, auto) {
 {{-- Langkah 13f: selama panel detail terbuka, pembaruan otomatis seluruh halaman dijeda (panel tidak boleh hilang) --}}
 <template x-if="openId"><div class="fixed inset-0 z-50" style="display:none;pointer-events:none"></div></template>
 
+{{-- filter-25 --}}
+<style>
+.of-bar{display:flex;gap:.4rem;overflow-x:auto;margin-bottom:.75rem;padding:.25rem;background:#F5EBDD;border-radius:9999px;scrollbar-width:none}
+.of-bar::-webkit-scrollbar{display:none}
+.of-pill{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;white-space:nowrap;
+  padding:.5rem .8rem;border-radius:9999px;font-size:.8125rem;font-weight:600;color:#4B2E20;text-decoration:none;min-height:40px;transition:background .15s,color .15s}
+.of-pill.is-on{background:#4B2E20;color:#fff;box-shadow:0 1px 3px rgba(42,24,16,.3)}
+.of-badge{min-width:20px;height:20px;padding:0 5px;border-radius:9999px;background:#dc2626;color:#fff;font-size:.72rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+</style>
+@php
+    $of_belum = \App\Models\Order::whereIn('status', \App\Services\OrderWorkflow::ACTIVE)->where('payment_status', 'UNPAID')->count();
+    $of_cari  = $q !== '';
+    $of_pills = [
+        ['Aktif',        route('orders'),                                          ! $of_cari && $tab === 'active' && $pay !== 'unpaid', 0],
+        ['Belum bayar',  route('orders', ['tab' => 'active', 'pay' => 'unpaid']),  ! $of_cari && $tab === 'active' && $pay === 'unpaid', $of_belum],
+        ['Selesai',      route('orders', ['tab' => 'done', 'date' => $date]),      ! $of_cari && $tab === 'done', 0],
+        ['Dibatalkan',   route('orders', ['tab' => 'cancelled', 'date' => $date]), ! $of_cari && $tab === 'cancelled', 0],
+    ];
+@endphp
 <div data-live-target="filters">
-<div class="flex gap-2 overflow-x-auto mb-3 text-sm">
-    @foreach ($tabs as $key => $label)
-        <a href="{{ route('orders', ['tab' => $key] + $keep) }}"
-           class="px-4 py-2 rounded-full whitespace-nowrap {{ ($tab === $key && $q === '') ? 'bg-espresso text-cream' : 'bg-cream text-espresso' }}">{{ $label }}</a>
-    @endforeach
-</div>
-
-{{-- Saring pembayaran --}}
-<div class="flex gap-2 overflow-x-auto mb-3 text-sm">
-    @foreach ($pays as $key => $label)
-        <a href="{{ route('orders', ['tab' => $tab, 'date' => $date, 'q' => $q !== '' ? $q : null, 'pay' => $key === 'all' ? null : $key]) }}"
-           class="px-4 py-2 rounded-full whitespace-nowrap inline-flex items-center gap-1.5 border-2 {{ $pay === $key ? 'border-caramel bg-white text-espresso font-semibold' : 'border-transparent bg-cream text-espresso' }}">
-            {{ $label }}
-            @if ($key === 'unpaid' && $unpaidCount > 0)
-                <span class="min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-xs font-bold inline-flex items-center justify-center">{{ $unpaidCount }}</span>
-            @endif
-        </a>
+<div class="of-bar" role="tablist">
+    @foreach ($of_pills as [$of_label, $of_url, $of_on, $of_n])
+        <a href="{{ $of_url }}" class="of-pill {{ $of_on ? 'is-on' : '' }}">{{ $of_label }}@if ($of_n > 0)<span class="of-badge">{{ $of_n }}</span>@endif</a>
     @endforeach
 </div>
 </div>
-
 <form method="GET" action="{{ route('orders') }}" data-live class="flex gap-2 mb-4">
     <input type="hidden" name="tab" value="{{ $tab }}">
     @if ($pay !== 'all') <input type="hidden" name="pay" value="{{ $pay }}"> @endif
