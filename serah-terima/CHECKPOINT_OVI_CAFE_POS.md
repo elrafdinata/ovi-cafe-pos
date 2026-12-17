@@ -1,6 +1,6 @@
 # CHECKPOINT OVI CAFE POS
 
-Diperbarui: 2026-12-12 (revisi 109) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
+Diperbarui: 2026-12-12 (revisi 110) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
 
 **ATURAN PEMELIHARAAN:** folder `serah-terima/` SELALU diperbarui oleh Claude pada setiap giliran yang mengubah apa pun, dan ikut di dalam ZIP update yang SAMA (bukan ZIP terpisah). Owner tidak perlu mengedit isinya.
 
@@ -140,6 +140,7 @@ Claude berperan sebagai **MASTER UI/UX**. Owner mengirim screenshot tampilan; bi
 * **Rev 107 (2026-12-17): Owner memasang 20; minta daftar kiri tidak terpotong (diperkecil) dan bilah Batal/Satukan (menutupi menu samping) diperbaiki. `langkah21.zip` DIKIRIM (`scripts/pasang-pesanan-21.php`, dipasang SETELAH 20; TANPA migration/APK/`buat-css.cjs`; belum dijalankan).**
 * **Rev 108 (2026-12-17): Owner konfirmasi 21 "sudah sesuai". Permintaan: hapus Mulai proses & Selesaikan pesanan (lunas = otomatis Selesai), hapus Cetak keduanya, percantik Atur printer/Batal. `langkah22.zip` DIKIRIM (`scripts/pasang-lunas-selesai.php` mengubah Order.php, OrderWorkflow.php, orders/show; `scripts/selesaikan-lunas.php` untuk data lama). Tombol Konfirmasi untuk pesanan website (PENDING) DIPERTAHANKAN. Batalkan tetap bisa untuk pesanan Selesai yang dibayar di shift terbuka. Meja langsung kosong setelah lunas. Lolos php -l, belum dijalankan di Laravel. Saat deploy: jalankan kedua skrip di laptop (commit), dan `selesaikan-lunas.php` juga di server.**
 * **Rev 109 (2026-12-17): Permintaan: Ubah pesanan dan Pisah bill jangan layar penuh, tetap di panel kanan. `langkah23.zip` DIKIRIM (`scripts/pasang-panel-ubah.php`: show/edit/split.blade + OrderController::splitStore; TANPA migration/APK). Belum dijalankan di Laravel; konfirmasi 22 juga belum ada.**
+* **Rev 110 (2026-12-17): Permintaan: tombol Tambah pesanan di detail pesanan. `langkah24.zip` DIKIRIM (`scripts/pasang-tambah.php`: orders/show + pos/index; tombol membuka Kasir layar penuh `?tambah=ID`; TANPA migration/APK). Konfirmasi 22 dan 23 belum ada.**
 * S13 offline: belum. S14 hosting: belum.
 
 ## Daftar langkah
@@ -187,4 +188,4 @@ Hasilnya `C:\laragon\www\kirim-ke-claude.zip`. Ini SATU-SATUNYA berkas yang perl
 
 ## NEXT EXACT STEP
 
-Owner memasang `langkah22.zip` (bila belum) lalu `langkah23.zip` (`php scripts/pasang-panel-ubah.php`), menguji Ubah pesanan dan Pisah bill di panel, lalu melapor. Juga masih menunggu: keluaran seeder langkah 17 di cPanel. Sesudahnya: thumbnail gambar produk, produk Frappe, merapikan `Catatan` (maks 2 -> 1), rancangan 14f.
+Owner memasang 22, 23, 24 berurutan (`pasang-lunas-selesai.php`+`selesaikan-lunas.php`, `pasang-panel-ubah.php`, `pasang-tambah.php`), menguji, lalu melapor. Juga masih menunggu: keluaran seeder langkah 17 di cPanel. Sesudahnya: thumbnail gambar produk, produk Frappe, merapikan `Catatan` (maks 2 -> 1), rancangan 14f.
