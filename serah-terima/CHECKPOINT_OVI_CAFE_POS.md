@@ -1,6 +1,6 @@
 # CHECKPOINT OVI CAFE POS
 
-Diperbarui: 2026-12-12 (revisi 110) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
+Diperbarui: 2026-12-12 (revisi 111) · Lokasi: `C:\laragon\www\ovi-cafe-pos\serah-terima\`
 
 **ATURAN PEMELIHARAAN:** folder `serah-terima/` SELALU diperbarui oleh Claude pada setiap giliran yang mengubah apa pun, dan ikut di dalam ZIP update yang SAMA (bukan ZIP terpisah). Owner tidak perlu mengedit isinya.
 
@@ -141,6 +141,7 @@ Claude berperan sebagai **MASTER UI/UX**. Owner mengirim screenshot tampilan; bi
 * **Rev 108 (2026-12-17): Owner konfirmasi 21 "sudah sesuai". Permintaan: hapus Mulai proses & Selesaikan pesanan (lunas = otomatis Selesai), hapus Cetak keduanya, percantik Atur printer/Batal. `langkah22.zip` DIKIRIM (`scripts/pasang-lunas-selesai.php` mengubah Order.php, OrderWorkflow.php, orders/show; `scripts/selesaikan-lunas.php` untuk data lama). Tombol Konfirmasi untuk pesanan website (PENDING) DIPERTAHANKAN. Batalkan tetap bisa untuk pesanan Selesai yang dibayar di shift terbuka. Meja langsung kosong setelah lunas. Lolos php -l, belum dijalankan di Laravel. Saat deploy: jalankan kedua skrip di laptop (commit), dan `selesaikan-lunas.php` juga di server.**
 * **Rev 109 (2026-12-17): Permintaan: Ubah pesanan dan Pisah bill jangan layar penuh, tetap di panel kanan. `langkah23.zip` DIKIRIM (`scripts/pasang-panel-ubah.php`: show/edit/split.blade + OrderController::splitStore; TANPA migration/APK). Belum dijalankan di Laravel; konfirmasi 22 juga belum ada.**
 * **Rev 110 (2026-12-17): Permintaan: tombol Tambah pesanan di detail pesanan. `langkah24.zip` DIKIRIM (`scripts/pasang-tambah.php`: orders/show + pos/index; tombol membuka Kasir layar penuh `?tambah=ID`; TANPA migration/APK). Konfirmasi 22 dan 23 belum ada.**
+* **Rev 111 (2026-12-17): Owner konfirmasi 23 "sudah sesuai" (22 ikut terpasang) dan melapor bahwa 24 hanya diberi berkas tanpa perintah. Permintaan baru: tombol filter halaman Pesanan (kotak merah: Aktif, Per tanggal, Selesai, Dibatalkan / Semua, Belum dibayar, Sudah dibayar) diperbarui, yang tidak terpakai dihapus. `langkah25.zip` DIKIRIM (`scripts/pasang-filter-pesanan.php`, mengubah `orders/index.blade.php`; TANPA migration/APK; controller TIDAK diubah; `buat-css.cjs` aman; JANGAN push/deploy).** Dua baris (7 tombol) menjadi SATU baris 4 tombol: **Aktif | Belum bayar (lencana merah) | Selesai | Dibatalkan**; dibuang: Per tanggal, Semua, Sudah dibayar (lunas otomatis Selesai sejak 22). Belum bayar = `?tab=active&pay=unpaid` (mode satukan otomatis tetap jalan); lencana dihitung dari semua pesanan aktif belum dibayar (tidak bergantung tab). Selesai/Dibatalkan membawa tanggal; kolom tanggal tetap di baris pencarian. Rute lama `tab=today`/`pay=paid` tetap dilayani controller. Gaya `.of-*` inline di berkas. **Diuji:** skrip pasang di salinan (TERPASANG lalu SUDAH, LF dan CRLF), `php -l`, keseimbangan @if/@foreach/@php; Blade tidak dirender di Laravel. 24 (`pasang-tambah.php`) diberi perintah lengkap pada giliran ini.
 * S13 offline: belum. S14 hosting: belum.
 
 ## Daftar langkah
@@ -188,4 +189,4 @@ Hasilnya `C:\laragon\www\kirim-ke-claude.zip`. Ini SATU-SATUNYA berkas yang perl
 
 ## NEXT EXACT STEP
 
-Owner memasang 22, 23, 24 berurutan (`pasang-lunas-selesai.php`+`selesaikan-lunas.php`, `pasang-panel-ubah.php`, `pasang-tambah.php`), menguji, lalu melapor. Juga masih menunggu: keluaran seeder langkah 17 di cPanel. Sesudahnya: thumbnail gambar produk, produk Frappe, merapikan `Catatan` (maks 2 -> 1), rancangan 14f.
+Owner memasang 24 (`pasang-tambah.php`) lalu 25 (`pasang-filter-pesanan.php`), menguji (tombol Tambah pesanan di detail; filter Pesanan 4 tombol), lalu melapor. Juga menunggu: keluaran seeder langkah 17 di cPanel. Sesudahnya: thumbnail gambar produk, produk Frappe, merapikan `Catatan` (maks 2 -> 1), rancangan 14f.
